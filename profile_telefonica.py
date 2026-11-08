@@ -1,6 +1,6 @@
 """RADAR-BCN | Structure-only profile of the Telefonica zips (run this LOCALLY, on the unzipped-or-zipped files).
 
-    python profile_telefonica.py PATH [PATH ...] [--sample-rows 500000] [--count-rows] [--out profile_report.txt]
+    python profile_telefonica.py PATH [PATH ...] [--sample-rows 500000] [--count-rows] [--all-files] [--out profile_report.txt]
 
 PATH is a .zip, a folder or a .csv.  The report lists, per file: header, delimiter/encoding, inferred table
 (M1..M3, T1..T9), column types, categories of the low-cardinality columns (origen, tipo_visitante, ...),
@@ -11,6 +11,7 @@ adapt the pipeline to the real files.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -25,6 +26,21 @@ CODE_HINTS = ("barrio", "municipio", "cod_")
 VALUE_COLS = ("viajes", "visitantes")
 DATE_COLS = ("day", "date_dt", "periodo")
 MAX_LEVELS = 15
+
+
+def representative(members):
+    """Folders can hold dozens of look-alike files (one per month): keep the first and last of each kind.
+
+    Returns (members to profile, {kind: number of files}); the kind is the file name with its digits blanked.
+    """
+    groups: dict[str, list] = {}
+    for m in members:
+        groups.setdefault(re.sub(r"\d+", "#", Path(m.name).name), []).append(m)
+    keep = []
+    for g in groups.values():
+        g = sorted(g, key=lambda m: m.name)
+        keep += g if len(g) <= 2 else [g[0], g[-1]]
+    return keep, {k: len(v) for k, v in groups.items()}
 
 
 def count_rows(member: T.Member, block: int = 1 << 24) -> int:
@@ -117,6 +133,7 @@ def main() -> None:
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--sample-rows", type=int, default=500_000)
     ap.add_argument("--count-rows", action="store_true", help="also count all data rows (reads the whole file once)")
+    ap.add_argument("--all-files", action="store_true", help="profile every file (by default only the first and last of look-alike files)")
     ap.add_argument("--pop", default="data/public/Padro_population_by_neighbourhood_2023_2025.csv")
     ap.add_argument("--out", default=None, help="also write the report to this file")
     args = ap.parse_args()
@@ -140,7 +157,15 @@ def main() -> None:
         for m in members:
             print(f"  - {m.name} ({'?' if m.size is None else f'{m.size / 1e6:,.1f} MB'})"
                   f"{'' if m.opener else '  [not readable]'}", file=out)
-        for m in members:
+        todo = members
+        if not args.all_files:
+            todo, kinds = representative(members)
+            if len(todo) < len(members):
+                print(f"  {len(members)} files of {len(kinds)} kind(s); profiling the first and last of each kind "
+                      f"(--all-files for all):", file=out)
+                for k, n in kinds.items():
+                    print(f"    {n:>4} x {k}", file=out)
+        for m in todo:
             profile_member(m, args.sample_rows, args.count_rows, official, out)
     if fh:
         fh.close()

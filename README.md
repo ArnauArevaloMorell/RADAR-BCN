@@ -45,11 +45,11 @@ python aggregate_mobility.py /tmp/fake_movilidad.zip --out /tmp/fake/monthly.csv
 
 **On the real data (locally, never through a third party; risk R10):**
 
-1. `python profile_telefonica.py PATH_TO_MOBILITY_ZIP PATH_TO_TOURISM_ZIP --out profile_report.txt`
+1. `python profile_telefonica.py PATH_TO_MOBILITY PATH_TO_TOURISM_ZIP --out profile_report.txt`
    Reads the first 500k rows of every file and prints **structure only** (header, delimiter, table type, date format,
    code lengths, categories such as `origen`, and how the barrio codes match the official names). No trip or visitor
    counts. Send that report to Arnau, who adapts the loaders if anything differs from the data dictionary.
-2. `python aggregate_mobility.py PATH_TO_MOBILITY_ZIP --out data/telefonica/mobility_monthly_od.csv`
+2. `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv`
    Streams the daily file in chunks (~1–2 GB RAM), keeps barrio-to-barrio rows, sums per month × visitor segment ×
    origin × destination, maps the codes to `01`–`73` **by name** (it stops if fewer than 95% of the 73 barris are
    covered), and writes the table plus `_coverage.csv` (days present per month), `_codemap.csv` and `_quality.txt`.
