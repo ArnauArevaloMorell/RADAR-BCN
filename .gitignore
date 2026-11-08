@@ -8,3 +8,4 @@ profile_report*.txt
 *_quality.txt
 *.zip
 .DS_Store
+_run_*.ipynb

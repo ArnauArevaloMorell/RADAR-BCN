@@ -280,3 +280,47 @@ def test_weight_check_reports_every_variant_and_the_baseline():
 def full_run_check():
     tv, tc, fm, _ = full_run()
     return P.run_weight_check(POP, tv, tc, fm)
+
+
+# ------------------------------------------------------------------ one file per month (the real layout)
+def _monthly_tourism_zip(tmp_path, sep=";"):
+    """FAKE copy of the real layout: output_limite_legal/<YYYYMM>/<table>.csv for T4, T1 and look-alikes."""
+    import io, zipfile
+    d, _ = world()
+    p = tmp_path / "turismo.zip"
+    def month_of(df):
+        return df["mes"].astype(str).str.slice(0, 6) if df["mes"].astype(str).str.fullmatch(r"\d{6}").all() else None
+    with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as zf:
+        for ym, g4 in d["T4"].groupby(month_of(d["T4"])):
+            g1 = d["T1"][month_of(d["T1"]) == ym]
+            for name, g in (("visitantes_unicos_barrio_yearmon.csv", g4), ("visitantes_unicos_municipio_yearmon.csv", g1)):
+                buf = io.BytesIO(); g.to_csv(buf, sep=sep, index=False); zf.writestr(f"output_limite_legal/{ym}/{name}", buf.getvalue())
+            nights = pd.DataFrame({"año": 2024, "mes": ym, "semana": [1, 2], "periodo": ["2024-01-01", "2024-01-08"],
+                                   "cod_municipio": "08019", "desc_municipio": "Barcelona", "origen": "Nacional",
+                                   "pernoctaciones": [1, 2], "visitantes": [100, 90]})
+            buf = io.BytesIO(); nights.to_csv(buf, sep=sep, index=False)
+            zf.writestr(f"output_limite_legal/{ym}/pernoctaciones_semana.csv", buf.getvalue())
+    return p
+
+
+def test_one_tourism_file_per_month_gives_the_same_tables(tmp_path):
+    d, _ = world()
+    one = tz(tmp_path)
+    many = _monthly_tourism_zip(tmp_path)
+    key = ["month", "barrio", "origen", "tipo"]
+    a, b = TM.load_barrio_month(one, cmap()), TM.load_barrio_month(many, cmap())
+    pd.testing.assert_frame_equal(a.sort_values(key).reset_index(drop=True), b.sort_values(key).reset_index(drop=True))
+    c, e = TM.load_city_month(one), TM.load_city_month(many)
+    k1 = ["month", "origen", "tipo"]
+    pd.testing.assert_frame_equal(c.sort_values(k1).reset_index(drop=True), e.sort_values(k1).reset_index(drop=True))
+    assert b["month"].nunique() == 32
+
+
+def test_overnight_stays_file_is_not_mistaken_for_t1():
+    sn = T.Sniff("utf-8", ";", ["año", "mes", "semana", "periodo", "cod_municipio", "desc_municipio", "origen", "pernoctaciones", "visitantes"],
+                 {T.norm_col(c): c for c in ["año", "mes", "semana", "periodo", "cod_municipio", "desc_municipio", "origen", "pernoctaciones", "visitantes"]})
+    assert T.classify(sn).startswith("T3")
+
+
+def test_na_in_the_day_column_does_not_hide_the_format():
+    assert T.detect_day_format(["2023-01-01", "NA", "2023-01-02", ""]) == "iso"
