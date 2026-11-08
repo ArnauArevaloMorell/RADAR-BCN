@@ -136,6 +136,8 @@ def sniff(member: Member, n_bytes: int = 1 << 16) -> Sniff:
 def classify(sn: Sniff) -> str:
     """Which table of the data dictionary a file is (from its header only)."""
     n = set(sn.norm)
+    if "pernoctaciones" in n:
+        return "T3 (pernoctaciones por semana)"
     if "viajes" in n:
         return "M1/M3 (barrio->barrio / barrio<->municipio)" if "barrio_origen" in n else "M2 (municipio->municipio)"
     if "visitantes" in n:
@@ -150,8 +152,6 @@ def classify(sn: Sniff) -> str:
         if "cod_barrio" in n:
             return "T5 (barrio, dia)" if ("date_dt" in n) else "T4 (barrio, mes)"
         return "T2 (municipio, dia)" if "date_dt" in n else "T1 (municipio, mes)"
-    if "pernoctaciones" in n:
-        return "T3 (pernoctaciones por semana)"
     return "unknown"
 
 
@@ -164,7 +164,7 @@ _YM_OK = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 def detect_day_format(values, explicit: Optional[str] = None) -> str:
     """'iso' (2023-01-31), 'compact' (20230131), 'dmy' (31/01/2023 or 31-01-2023) or 'strptime' (explicit)."""
-    vals = [str(v).strip() for v in list(values)[:2000] if str(v).strip()]
+    vals = [str(v).strip() for v in list(values)[:2000] if str(v).strip() not in ("", "NA", "NaN", "nan", "-")]
     if explicit:
         return "strptime"
     for name, rx in (("iso", _ISO), ("compact", _COMPACT), ("dmy", _DMY)):

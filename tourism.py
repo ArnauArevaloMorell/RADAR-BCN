@@ -14,7 +14,9 @@ Rules enforced here (Work Plan, requirement Rq10):
 * The city total comes from T1 (a true municipality-level unique count), never from adding up barrios.
 
 T4 has no barrio names, so its codes go through the map built from the mobility file (see codes.load_codemap).
-Written from the PDF, not yet run on the real files: run profile_telefonica.py first and check the T4/T1 sections.
+The real delivery is one file per month (output_limite_legal/YYYYMM/visitantes_unicos_barrio_yearmon.csv, ...), so
+every file of the table is read and the months are stacked.  A (month, barrio, origen, tipo) that appears twice
+is an error, never summed.
 """
 from __future__ import annotations
 
@@ -33,13 +35,14 @@ EXPECTED_SEGMENTS = 5
 MIN_BARRIOS = 70                       # >= 95% of 73
 
 
-def _pick(members, prefix: str, wanted: Optional[str]):
+def _pick(members, prefix: str, wanted: Optional[str]) -> list:
+    """All files of one table (T4 or T1), sorted by name; the real delivery has one file per month."""
     readable = [m for m in members if m.opener is not None]
     if wanted:
-        hit = [m for m in readable if wanted.lower() in m.name.lower()]
-        if len(hit) != 1:
-            raise ValueError(f"member {wanted!r} matches {len(hit)} files: {[m.name for m in readable]}")
-        return hit[0]
+        hit = sorted((m for m in readable if wanted.lower() in m.name.lower()), key=lambda m: m.name)
+        if not hit:
+            raise ValueError(f"member {wanted!r} matches no file: {[m.name for m in readable][:20]}")
+        return hit
     hits = []
     for m in readable:
         try:
@@ -47,9 +50,12 @@ def _pick(members, prefix: str, wanted: Optional[str]):
                 hits.append(m)
         except ValueError:
             continue
-    if len(hits) != 1:
-        raise ValueError(f"expected exactly one {prefix} table, found {[m.name for m in hits]}; pass member=")
-    return hits[0]
+    if not hits:
+        raise ValueError(f"no {prefix} table found among {len(readable)} files; run profile_telefonica.py")
+    kinds = {m.name.rsplit("/", 1)[-1] for m in hits}
+    if len(kinds) > 1:
+        raise ValueError(f"several different {prefix}-like files: {sorted(kinds)}; pass member=")
+    return sorted(hits, key=lambda m: m.name)
 
 
 def _read(member) -> tuple[pd.DataFrame, T.Sniff]:
@@ -82,8 +88,7 @@ def _standardise(df: pd.DataFrame, sn: T.Sniff) -> pd.DataFrame:
 
 def load_barrio_month(source, codemap: C.CodeMap, member: Optional[str] = None) -> pd.DataFrame:
     """T4 -> [month, barrio, origen, tipo, visitors]; visitors is NaN where the source says NA."""
-    df, sn = _read(_pick(T.list_members(source), "T4", member))
-    out = _standardise(df, sn)
+    out = pd.concat([_standardise(*_read(m)) for m in _pick(T.list_members(source), "T4", member)], ignore_index=True)
     if "raw_barrio" not in out:
         raise ValueError("no cod_barrio column: this is not T4")
     out["barrio"] = codemap.apply(out["raw_barrio"])
@@ -103,8 +108,7 @@ def load_barrio_month(source, codemap: C.CodeMap, member: Optional[str] = None) 
 
 def load_city_month(source, member: Optional[str] = None) -> pd.DataFrame:
     """T1 -> [month, origen, tipo, visitors] for Barcelona (true municipality-level unique visitors)."""
-    df, sn = _read(_pick(T.list_members(source), "T1", member))
-    out = _standardise(df, sn)
+    out = pd.concat([_standardise(*_read(m)) for m in _pick(T.list_members(source), "T1", member)], ignore_index=True)
     dup = out.duplicated(["month", "origen", "tipo"], keep=False)
     if dup.any():
         raise ValueError("duplicated (month, origen, tipo) rows in T1")
