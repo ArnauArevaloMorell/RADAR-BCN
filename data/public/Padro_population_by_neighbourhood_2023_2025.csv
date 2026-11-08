@@ -1,0 +1,220 @@
+reference_date,neighbourhood_code,neighbourhood_name,census_section_records_summed,resident_population
+2023-01-01,01,el Raval,21,45671
+2023-01-01,02,el Barri Gòtic,9,24460
+2023-01-01,03,la Barceloneta,11,14274
+2023-01-01,04,"Sant Pere, Santa Caterina i la Ribera",13,22041
+2023-01-01,05,el Fort Pienc,20,34403
+2023-01-01,06,la Sagrada Família,34,51712
+2023-01-01,07,la Dreta de l'Eixample,29,44105
+2023-01-01,08,l'Antiga Esquerra de l'Eixample,26,42751
+2023-01-01,09,la Nova Esquerra de l'Eixample,40,57584
+2023-01-01,10,Sant Antoni,24,38269
+2023-01-01,11,el Poble-sec,24,38778
+2023-01-01,12,la Marina del Prat Vermell,1,1678
+2023-01-01,13,la Marina de Port,17,30437
+2023-01-01,14,la Font de la Guatlla,7,10499
+2023-01-01,15,Hostafrancs,10,15969
+2023-01-01,16,la Bordeta,13,19728
+2023-01-01,17,Sants - Badal,16,24366
+2023-01-01,18,Sants,29,44508
+2023-01-01,19,les Corts,35,45965
+2023-01-01,20,la Maternitat i Sant Ramon,15,24059
+2023-01-01,21,Pedralbes,7,12130
+2023-01-01,22,"Vallvidrera, el Tibidabo i les Planes",3,4831
+2023-01-01,23,Sarrià,16,24858
+2023-01-01,24,les Tres Torres,11,16276
+2023-01-01,25,Sant Gervasi - la Bonanova,18,26135
+2023-01-01,26,Sant Gervasi - Galvany,31,47674
+2023-01-01,27,el Putxet i el Farró,19,30030
+2023-01-01,28,Vallcarca i els Penitents,11,16330
+2023-01-01,29,el Coll,5,7740
+2023-01-01,30,la Salut,10,13491
+2023-01-01,31,la Vila de Gràcia,36,50048
+2023-01-01,32,el Camp d'en Grassot i Gràcia Nova,25,35319
+2023-01-01,33,el Baix Guinardó,19,25719
+2023-01-01,34,Can Baró,7,9421
+2023-01-01,35,el Guinardó,25,37575
+2023-01-01,36,la Font d'en Fargues,7,9709
+2023-01-01,37,el Carmel,22,32512
+2023-01-01,38,la Teixonera,8,12087
+2023-01-01,39,Sant Genís dels Agudells,5,7385
+2023-01-01,40,Montbau,4,5174
+2023-01-01,41,la Vall d'Hebron,4,5874
+2023-01-01,42,la Clota,1,699
+2023-01-01,43,Horta,21,29395
+2023-01-01,44,Vilapicina i la Torre Llobeta,19,25919
+2023-01-01,45,Porta,18,28978
+2023-01-01,46,el Turó de la Peira,10,16295
+2023-01-01,47,Can Peguera,2,2170
+2023-01-01,48,la Guineueta,11,15265
+2023-01-01,49,Canyelles,5,6786
+2023-01-01,50,les Roquetes,10,16523
+2023-01-01,51,Verdun,8,12774
+2023-01-01,52,la Prosperitat,20,26664
+2023-01-01,53,la Trinitat Nova,5,7624
+2023-01-01,54,Torre Baró,2,2939
+2023-01-01,55,Ciutat Meridiana,6,10857
+2023-01-01,56,Vallbona,1,1421
+2023-01-01,57,la Trinitat Vella,5,10286
+2023-01-01,58,Baró de Viver,2,2582
+2023-01-01,59,el Bon Pastor,7,14434
+2023-01-01,60,Sant Andreu,39,57902
+2023-01-01,61,la Sagrera,20,29908
+2023-01-01,62,el Congrés i els Indians,9,14623
+2023-01-01,63,Navas,13,22064
+2023-01-01,64,el Camp de l'Arpa del Clot,25,38343
+2023-01-01,65,el Clot,17,26470
+2023-01-01,66,el Parc i la Llacuna del Poblenou,9,16413
+2023-01-01,67,la Vila Olímpica del Poblenou,5,9338
+2023-01-01,68,el Poblenou,20,34151
+2023-01-01,69,Diagonal Mar i el Front Marítim del Poblenou,7,13453
+2023-01-01,70,el Besòs i el Maresme,13,27892
+2023-01-01,71,Provençals del Poblenou,12,21273
+2023-01-01,72,Sant Martí de Provençals,18,26169
+2023-01-01,73,la Verneda i la Pau,21,29250
+2024-01-01,01,el Raval,21,46934
+2024-01-01,02,el Barri Gòtic,9,27222
+2024-01-01,03,la Barceloneta,11,14526
+2024-01-01,04,"Sant Pere, Santa Caterina i la Ribera",13,22473
+2024-01-01,05,el Fort Pienc,20,36119
+2024-01-01,06,la Sagrada Família,34,52825
+2024-01-01,07,la Dreta de l'Eixample,29,44887
+2024-01-01,08,l'Antiga Esquerra de l'Eixample,26,43808
+2024-01-01,09,la Nova Esquerra de l'Eixample,40,58299
+2024-01-01,10,Sant Antoni,24,38698
+2024-01-01,11,el Poble-sec,24,39177
+2024-01-01,12,la Marina del Prat Vermell,1,1977
+2024-01-01,13,la Marina de Port,17,30960
+2024-01-01,14,la Font de la Guatlla,7,10699
+2024-01-01,15,Hostafrancs,10,16192
+2024-01-01,16,la Bordeta,13,20392
+2024-01-01,17,Sants - Badal,16,24931
+2024-01-01,18,Sants,29,47063
+2024-01-01,19,les Corts,35,46740
+2024-01-01,20,la Maternitat i Sant Ramon,15,24313
+2024-01-01,21,Pedralbes,7,12498
+2024-01-01,22,"Vallvidrera, el Tibidabo i les Planes",3,4901
+2024-01-01,23,Sarrià,16,25113
+2024-01-01,24,les Tres Torres,11,16393
+2024-01-01,25,Sant Gervasi - la Bonanova,18,26750
+2024-01-01,26,Sant Gervasi - Galvany,31,48398
+2024-01-01,27,el Putxet i el Farró,19,30335
+2024-01-01,28,Vallcarca i els Penitents,11,16678
+2024-01-01,29,el Coll,5,7943
+2024-01-01,30,la Salut,10,13679
+2024-01-01,31,la Vila de Gràcia,36,51075
+2024-01-01,32,el Camp d'en Grassot i Gràcia Nova,25,36412
+2024-01-01,33,el Baix Guinardó,19,26280
+2024-01-01,34,Can Baró,7,9525
+2024-01-01,35,el Guinardó,25,38153
+2024-01-01,36,la Font d'en Fargues,7,9837
+2024-01-01,37,el Carmel,22,33037
+2024-01-01,38,la Teixonera,8,12433
+2024-01-01,39,Sant Genís dels Agudells,5,7766
+2024-01-01,40,Montbau,4,5286
+2024-01-01,41,la Vall d'Hebron,4,5889
+2024-01-01,42,la Clota,1,841
+2024-01-01,43,Horta,21,31091
+2024-01-01,44,Vilapicina i la Torre Llobeta,19,26293
+2024-01-01,45,Porta,18,31329
+2024-01-01,46,el Turó de la Peira,10,16820
+2024-01-01,47,Can Peguera,2,2180
+2024-01-01,48,la Guineueta,11,15373
+2024-01-01,49,Canyelles,5,6797
+2024-01-01,50,les Roquetes,10,16941
+2024-01-01,51,Verdun,8,13194
+2024-01-01,52,la Prosperitat,20,27291
+2024-01-01,53,la Trinitat Nova,5,7726
+2024-01-01,54,Torre Baró,2,3119
+2024-01-01,55,Ciutat Meridiana,6,11090
+2024-01-01,56,Vallbona,1,1437
+2024-01-01,57,la Trinitat Vella,5,10661
+2024-01-01,58,Baró de Viver,2,2612
+2024-01-01,59,el Bon Pastor,7,15798
+2024-01-01,60,Sant Andreu,39,58651
+2024-01-01,61,la Sagrera,20,30392
+2024-01-01,62,el Congrés i els Indians,9,14945
+2024-01-01,63,Navas,13,22411
+2024-01-01,64,el Camp de l'Arpa del Clot,25,39060
+2024-01-01,65,el Clot,17,26767
+2024-01-01,66,el Parc i la Llacuna del Poblenou,9,17039
+2024-01-01,67,la Vila Olímpica del Poblenou,5,9366
+2024-01-01,68,el Poblenou,20,34563
+2024-01-01,69,Diagonal Mar i el Front Marítim del Poblenou,7,13494
+2024-01-01,70,el Besòs i el Maresme,13,30485
+2024-01-01,71,Provençals del Poblenou,12,21512
+2024-01-01,72,Sant Martí de Provençals,18,26575
+2024-01-01,73,la Verneda i la Pau,21,30345
+2025-01-01,01,el Raval,21,49917
+2025-01-01,02,el Barri Gòtic,9,27878
+2025-01-01,03,la Barceloneta,11,14749
+2025-01-01,04,"Sant Pere, Santa Caterina i la Ribera",13,22767
+2025-01-01,05,el Fort Pienc,20,36621
+2025-01-01,06,la Sagrada Família,34,53555
+2025-01-01,07,la Dreta de l'Eixample,29,45667
+2025-01-01,08,l'Antiga Esquerra de l'Eixample,26,44021
+2025-01-01,09,la Nova Esquerra de l'Eixample,40,59122
+2025-01-01,10,Sant Antoni,24,39223
+2025-01-01,11,el Poble-sec,24,40300
+2025-01-01,12,la Marina del Prat Vermell,1,2876
+2025-01-01,13,la Marina de Port,17,31647
+2025-01-01,14,la Font de la Guatlla,7,10860
+2025-01-01,15,Hostafrancs,10,16798
+2025-01-01,16,la Bordeta,13,21242
+2025-01-01,17,Sants - Badal,16,25338
+2025-01-01,18,Sants,29,47239
+2025-01-01,19,les Corts,35,47057
+2025-01-01,20,la Maternitat i Sant Ramon,15,24687
+2025-01-01,21,Pedralbes,7,12649
+2025-01-01,22,"Vallvidrera, el Tibidabo i les Planes",3,4962
+2025-01-01,23,Sarrià,16,25282
+2025-01-01,24,les Tres Torres,11,16376
+2025-01-01,25,Sant Gervasi - la Bonanova,18,26836
+2025-01-01,26,Sant Gervasi - Galvany,31,49461
+2025-01-01,27,el Putxet i el Farró,19,30756
+2025-01-01,28,Vallcarca i els Penitents,11,16919
+2025-01-01,29,el Coll,5,8091
+2025-01-01,30,la Salut,10,14017
+2025-01-01,31,la Vila de Gràcia,36,51833
+2025-01-01,32,el Camp d'en Grassot i Gràcia Nova,25,36743
+2025-01-01,33,el Baix Guinardó,19,26536
+2025-01-01,34,Can Baró,7,9672
+2025-01-01,35,el Guinardó,25,39061
+2025-01-01,36,la Font d'en Fargues,7,9952
+2025-01-01,37,el Carmel,22,33694
+2025-01-01,38,la Teixonera,8,12605
+2025-01-01,39,Sant Genís dels Agudells,5,7826
+2025-01-01,40,Montbau,4,5343
+2025-01-01,41,la Vall d'Hebron,4,5990
+2025-01-01,42,la Clota,1,1071
+2025-01-01,43,Horta,21,31259
+2025-01-01,44,Vilapicina i la Torre Llobeta,19,26547
+2025-01-01,45,Porta,18,31363
+2025-01-01,46,el Turó de la Peira,10,17456
+2025-01-01,47,Can Peguera,2,2170
+2025-01-01,48,la Guineueta,11,15656
+2025-01-01,49,Canyelles,5,6817
+2025-01-01,50,les Roquetes,10,17321
+2025-01-01,51,Verdun,8,13511
+2025-01-01,52,la Prosperitat,20,27922
+2025-01-01,53,la Trinitat Nova,5,7965
+2025-01-01,54,Torre Baró,2,3224
+2025-01-01,55,Ciutat Meridiana,6,11351
+2025-01-01,56,Vallbona,1,1452
+2025-01-01,57,la Trinitat Vella,5,11160
+2025-01-01,58,Baró de Viver,2,2678
+2025-01-01,59,el Bon Pastor,7,15918
+2025-01-01,60,Sant Andreu,39,58988
+2025-01-01,61,la Sagrera,20,30965
+2025-01-01,62,el Congrés i els Indians,9,15175
+2025-01-01,63,Navas,13,22790
+2025-01-01,64,el Camp de l'Arpa del Clot,25,39804
+2025-01-01,65,el Clot,17,27103
+2025-01-01,66,el Parc i la Llacuna del Poblenou,9,17603
+2025-01-01,67,la Vila Olímpica del Poblenou,5,9345
+2025-01-01,68,el Poblenou,20,34818
+2025-01-01,69,Diagonal Mar i el Front Marítim del Poblenou,7,13691
+2025-01-01,70,el Besòs i el Maresme,13,30724
+2025-01-01,71,Provençals del Poblenou,12,21902
+2025-01-01,72,Sant Martí de Provençals,18,26976
+2025-01-01,73,la Verneda i la Pau,21,31173
