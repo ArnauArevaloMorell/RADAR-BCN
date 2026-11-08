@@ -227,3 +227,79 @@ def test_fixture_to_indicator_end_to_end(tmp_path):
     assert s["spillover_z"].notna().mean() >= 0.95          # Charter objective 4 on the fake file
     # visitors only: totals must be strictly below the all-segment totals
     assert fm["trips"].sum() < T.load_monthly_aggregate(out, segments=T.SEGMENTS_ALL)["trips"].sum()
+
+
+# --------------------------------------------------------------------------- one file per month (the real layout)
+import aggregate_mobility as AM
+import profile_telefonica as PT
+
+
+def _csv(g, path):
+    out = g[F.M1_COLUMNS].copy()
+    out["day"] = pd.to_datetime(out["day"]).dt.strftime("%Y-%m-%d")
+    out.to_csv(path, index=False)
+
+
+def _monthly_folder(tmp_path):
+    """FAKE copy of the real layout: <root>/<YYYY-MM>/movilidad_barrios_<YYYY-MM>_origen.csv plus an M3-style file."""
+    root = tmp_path / "output_limite_legal"
+    for ym, g in DF.groupby(DF["day"].dt.strftime("%Y-%m")):
+        (root / ym).mkdir(parents=True)
+        _csv(g, root / ym / f"movilidad_barrios_{ym}_origen.csv")
+        m3 = g.copy()
+        m3["barrio_origen"], m3["barrio_origen_name"] = "-", "-"            # municipality side: no barrio
+        _csv(m3, root / ym / f"movilidad_mun_barrios_{ym}_origen.csv")
+    return root
+
+
+def test_one_file_per_month_gives_the_same_result_as_one_big_file(tmp_path):
+    root = _monthly_folder(tmp_path)
+    members = AM.pick_members(T.list_members(root), None)
+    assert [m.name.split("/")[-1] for m in members] == [f"movilidad_barrios_{ym}_origen.csv" for ym in ("2024-01", "2024-02", "2024-03")]
+    merged = T.merge_mobility([T.aggregate_mobility(m, log=lambda s: None) for m in members])
+    same(as_truth_frame(merged), F.truth(DF))
+    assert merged.stats["n_files"] == 3
+
+
+def test_member_text_selects_only_the_matching_files(tmp_path):
+    root = _monthly_folder(tmp_path)
+    assert len(AM.pick_members(T.list_members(root), "movilidad_barrios_")) == 3
+    assert len(AM.pick_members(T.list_members(root), "2024-02")) == 2
+    with pytest.raises(SystemExit):
+        AM.pick_members(T.list_members(root), "no_such_file")
+
+
+def test_a_day_present_in_two_files_counts_once(tmp_path):
+    jan = DF[DF["day"].dt.strftime("%Y-%m") == "2024-01"]
+    days = sorted(jan["day"].unique())
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    _csv(jan[jan["day"].isin(days[:3])], a)
+    _csv(jan[jan["day"].isin(days[1:])], b)                                   # days 2 and 3 are in both files
+    parts = [T.aggregate_mobility(T.list_members(p)[0], log=lambda s: None) for p in (a, b)]
+    merged = T.merge_mobility(parts)
+    assert merged.days.set_index("ym")["n_days"].to_dict() == {"2024-01": len(days)}
+
+
+def test_merge_adds_the_counters_and_flags_differing_settings(tmp_path):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    _csv(DF[DF["day"].dt.strftime("%Y-%m") == "2024-01"], a)
+    _csv(DF[DF["day"].dt.strftime("%Y-%m") == "2024-02"], b)
+    pa, pb = [T.aggregate_mobility(T.list_members(p)[0], log=lambda s: None) for p in (a, b)]
+    m = T.merge_mobility([pa, pb])
+    assert m.stats["rows"] == pa.stats["rows"] + pb.stats["rows"]
+    assert m.stats["rows_kept"] == pa.stats["rows_kept"] + pb.stats["rows_kept"]
+    for seg, n in m.stats["segments"].items():
+        assert n == pa.stats["segments"].get(seg, 0) + pb.stats["segments"].get(seg, 0)
+    pb.stats["day_format"] = "%d/%m/%Y"
+    assert "|" in T.merge_mobility([pa, pb]).stats["day_format"]               # a changed format is visible, not hidden
+    assert T.merge_mobility([pa]) is pa
+
+
+def test_profile_keeps_the_first_and_last_file_of_each_kind():
+    mk = lambda n: T.Member(n, 1, lambda: io.BytesIO(b""))
+    months = [f"{y}-{m:02d}" for y in (2023, 2024) for m in range(1, 13)]
+    files = [mk(f"{ym}/movilidad_barrios_{ym}_origen.csv") for ym in months] + [mk("diccionario.csv")]
+    keep, kinds = PT.representative(files)
+    assert [m.name for m in keep] == [f"{months[0]}/movilidad_barrios_{months[0]}_origen.csv",
+                                      f"{months[-1]}/movilidad_barrios_{months[-1]}_origen.csv", "diccionario.csv"]
+    assert sorted(kinds.values()) == [1, 24]

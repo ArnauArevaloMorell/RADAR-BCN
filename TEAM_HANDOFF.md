@@ -29,9 +29,10 @@ jupyter nbconvert --to notebook --execute --inplace 06_outlook_and_drivers.ipynb
 
 ## Step 1 · Run it on the real data (Oriol, WBS 1.3.1 and 1.3.2; locally only)
 
-1. `python profile_telefonica.py PATH_TO_MOBILITY_ZIP PATH_TO_TOURISM_ZIP --out profile_report.txt`
+1. `python profile_telefonica.py PATH_TO_MOBILITY PATH_TO_TOURISM_ZIP --out profile_report.txt`
    prints **structure only** (header, delimiter, date format, code lengths, categories, whether barrio codes match the names). No counts. Send this report to Arnau so the loaders can be adapted if a file differs from the PDF.
-2. `python aggregate_mobility.py PATH_TO_MOBILITY_ZIP --out data/telefonica/mobility_monthly_od.csv` (streams the daily file; ~1–2 GB RAM). It stops if fewer than 95% of the 73 barris can be matched (risk R3).
+   The mobility data come as a folder with one sub-folder per month (`2023-01` ... `2025-08`), each holding three files: `movilidad_barrios_*` (barrio to barrio, the one the spillover indicator needs), `movilidad_mun_barrios_*` and `movilidad_municipios_*`. Give the folder (or its zip) as PATH_TO_MOBILITY; the profile then shows the first and last file of each kind (`--all-files` for every file).
+2. `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv` reads every barrio-to-barrio file (all 32 months), adds them up (~1-2 GB RAM, a few minutes) and writes four small files. It stops if fewer than 95% of the 73 barris can be matched (risk R3). `--member movilidad_barrios_` restricts it to files whose name contains that text.
 3. Put the tourism zip in `data/telefonica/`. In notebooks 05 and 06 set `MODE = "real"` and run top to bottom. Outputs go to `outputs/real/` (confidential).
 4. Read the data-quality block at the top of notebook 05 first, and copy its figures into the data dictionary (`docs/DATA_DICTIONARY_DRAFT.md`, column "Checked on real file").
 

@@ -1,6 +1,6 @@
 """RADAR-BCN | WBS 1.3.1 / 1.3.2 | Reading the Telefonica Smart Steps files without loading them.
 
-The mobility zip is ~880 MB compressed and the file is DAILY (barrio x barrio x visitor segment), so it
+The mobility data are DAILY (about 15 GB as 32 monthly folders, or ~880 MB as one zip in the PDF) (barrio x barrio x visitor segment), so it
 cannot be read into one DataFrame.  This module streams it in chunks and keeps only what the project
 needs: trips per MONTH x visitor segment x origin barrio x destination barrio.
 
@@ -224,6 +224,7 @@ class MobilityAgg:
     names: pd.DataFrame                # code, name  (raw code as read, name as read)
     days: pd.DataFrame                 # ym, n_days  (distinct days present)
     stats: dict = field(default_factory=dict)
+    day_keys: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=["ym", "day"]))  # distinct (ym, day)
 
 
 def aggregate_mobility(member: Member, chunksize: int = 2_000_000, date_format: Optional[str] = None,
@@ -321,8 +322,46 @@ def aggregate_mobility(member: Member, chunksize: int = 2_000_000, date_format: 
     agg = compact(parts)
     names = (pd.concat(names_parts).drop_duplicates().reset_index(drop=True)
              if names_parts else pd.DataFrame(columns=["code", "name"]))
-    days = pd.concat(days_parts).drop_duplicates().groupby("ym").size().rename("n_days").reset_index()
-    return MobilityAgg(agg=agg, names=names, days=days, stats=st)
+    day_keys = pd.concat(days_parts).drop_duplicates().reset_index(drop=True)
+    days = day_keys.groupby("ym").size().rename("n_days").reset_index()
+    return MobilityAgg(agg=agg, names=names, days=days, stats=st, day_keys=day_keys)
+
+
+def merge_mobility(parts: list["MobilityAgg"]) -> "MobilityAgg":
+    """Combine the results of several files (for example one file per month) as if they had been one file.
+
+    Trip totals add up; the distinct days are united (a day present in two files counts once); counters
+    in `stats` add up and any setting that differs between files (delimiter, day format, ...) is listed.
+    """
+    if not parts:
+        raise ValueError("no mobility results to merge")
+    if len(parts) == 1:
+        return parts[0]
+    agg = (pd.concat([p.agg for p in parts], ignore_index=True)
+           .groupby(["ym", "segment", "origin_raw", "dest_raw"], as_index=False, sort=False)[["viajes", "n_rows", "n_pos"]].sum())
+    names = pd.concat([p.names for p in parts]).drop_duplicates().reset_index(drop=True)
+    day_keys = pd.concat([p.day_keys for p in parts]).drop_duplicates().reset_index(drop=True)
+    days = day_keys.groupby("ym").size().rename("n_days").reset_index()
+    st: dict = {}
+    for key in parts[0].stats:
+        vals = [p.stats.get(key) for p in parts]
+        if key == "segments":
+            seg: dict = {}
+            for v in vals:
+                for k, n in (v or {}).items():
+                    seg[k] = seg.get(k, 0) + n
+            st[key] = seg
+        elif all(isinstance(v, (int, np.integer)) and not isinstance(v, bool) for v in vals):
+            st[key] = int(sum(vals))
+        elif key == "member":
+            st[key] = f"{len(parts)} files: {vals[0]} .. {vals[-1]}"
+        elif key == "columns":
+            st[key] = vals[0]
+        else:
+            distinct = list(dict.fromkeys(str(v) for v in vals))
+            st[key] = distinct[0] if len(distinct) == 1 else " | ".join(distinct)
+    st["n_files"] = len(parts)
+    return MobilityAgg(agg=agg, names=names, days=days, stats=st, day_keys=day_keys)
 
 
 def finalise_mobility(res: MobilityAgg, official: pd.DataFrame, scheme: Optional[str] = None,
