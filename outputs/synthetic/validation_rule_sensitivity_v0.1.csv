@@ -1,0 +1,4 @@
+hit_rule,index_hits,baseline_hits,chance_hits,index_beats_baseline
+top_quartile,9,3,2.58,True
+top_tercile,9,3,3.33,True
+above_city,9,4,5.3,True

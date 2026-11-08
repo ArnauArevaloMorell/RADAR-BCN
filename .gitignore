@@ -1,0 +1,10 @@
+# Telefonica data and anything derived from it must never reach GitHub (confidentiality agreement, risk R10)
+data/telefonica/
+outputs/real/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+profile_report*.txt
+*_quality.txt
+*.zip
+.DS_Store

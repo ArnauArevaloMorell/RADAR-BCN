@@ -1,0 +1,74 @@
+neighbourhood_code,risk_level,name
+01,Already saturated,el Raval
+02,Already saturated,el Barri Gòtic
+03,Already saturated,la Barceloneta
+04,Already saturated,"Sant Pere, Santa Caterina i la Ribera"
+05,Low,el Fort Pienc
+06,Already saturated,la Sagrada Família
+07,Already saturated,la Dreta de l'Eixample
+08,Very high,l'Antiga Esquerra de l'Eixample
+09,High,la Nova Esquerra de l'Eixample
+10,Moderate,Sant Antoni
+11,Already saturated,el Poble-sec
+12,Not rated,la Marina del Prat Vermell
+13,Low,la Marina de Port
+14,Moderate,la Font de la Guatlla
+15,Low,Hostafrancs
+16,High,la Bordeta
+17,Low,Sants - Badal
+18,Low,Sants
+19,Low,les Corts
+20,Moderate,la Maternitat i Sant Ramon
+21,Moderate,Pedralbes
+22,Not rated,"Vallvidrera, el Tibidabo i les Planes"
+23,Moderate,Sarrià
+24,High,les Tres Torres
+25,Low,Sant Gervasi - la Bonanova
+26,Low,Sant Gervasi - Galvany
+27,Low,el Putxet i el Farró
+28,Low,Vallcarca i els Penitents
+29,Low,el Coll
+30,Moderate,la Salut
+31,Already saturated,la Vila de Gràcia
+32,Very high,el Camp d'en Grassot i Gràcia Nova
+33,High,el Baix Guinardó
+34,High,Can Baró
+35,Low,el Guinardó
+36,Low,la Font d'en Fargues
+37,Low,el Carmel
+38,High,la Teixonera
+39,Moderate,Sant Genís dels Agudells
+40,Low,Montbau
+41,Moderate,la Vall d'Hebron
+42,Not rated,la Clota
+43,Low,Horta
+44,Low,Vilapicina i la Torre Llobeta
+45,Low,Porta
+46,Moderate,el Turó de la Peira
+47,Not rated,Can Peguera
+48,Moderate,la Guineueta
+49,Moderate,Canyelles
+50,Low,les Roquetes
+51,Low,Verdun
+52,Low,la Prosperitat
+53,High,la Trinitat Nova
+54,Not rated,Torre Baró
+55,Low,Ciutat Meridiana
+56,Not rated,Vallbona
+57,Moderate,la Trinitat Vella
+58,Not rated,Baró de Viver
+59,Low,el Bon Pastor
+60,Low,Sant Andreu
+61,Low,la Sagrera
+62,Low,el Congrés i els Indians
+63,Low,Navas
+64,Very high,el Camp de l'Arpa del Clot
+65,Very high,el Clot
+66,Very high,el Parc i la Llacuna del Poblenou
+67,Already saturated,la Vila Olímpica del Poblenou
+68,Already saturated,el Poblenou
+69,High,Diagonal Mar i el Front Marítim del Poblenou
+70,Moderate,el Besòs i el Maresme
+71,Moderate,Provençals del Poblenou
+72,High,Sant Martí de Provençals
+73,Low,la Verneda i la Pau
