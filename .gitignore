@@ -4,7 +4,7 @@ outputs/real/
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
-profile_report*.txt
+profile_*.txt
 *_quality.txt
 *.zip
 .DS_Store
