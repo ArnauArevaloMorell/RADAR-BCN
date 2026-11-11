@@ -30,7 +30,9 @@ FINAL_WINDOW = ("2024-09-01", "2025-08-01")      # last 12 months, against the s
 def run(pop: pd.DataFrame, tv_barrio: pd.DataFrame, tv_city: Optional[pd.DataFrame], flows_m: pd.DataFrame,
         ref=REF_MONTHS, train=TRAIN_MONTHS, test=TEST_MONTHS, k_saturated: int = 10,
         weights: Optional[dict] = None, saturated: Optional[Iterable[str]] = None, k: int = 10,
-        rule: str = "top_quartile") -> dict:
+        rule: str = "top_quartile", variants: Optional[dict] = None) -> dict:
+    """`variants` = {name: weights} compared in the validation; the FIRST one is the index being validated
+    (default eti.VARIANTS, whose first entry is equal weights). Pass the weights the team fixed in advance first."""
     ref_m, train_m, test_m = (pd.date_range(*x, freq="MS") for x in (ref, train, test))
     vp = I.visitor_pressure_table(tv_barrio, pop)
     cp = I.city_pressure_table(tv_city, pop) if tv_city is not None else None
@@ -49,9 +51,10 @@ def run(pop: pd.DataFrame, tv_barrio: pd.DataFrame, tv_city: Optional[pd.DataFra
 
     # --- test side: truth = relative growth of visitor pressure over the test months
     truth = I.build_indicators(vp, cp, test_m)
-    result = V.evaluate(comp, truth, k=k, rule=rule)
+    result = V.evaluate(comp, truth, k=k, rule=rule, variants=variants)
+    main_w = next(iter(variants.values())) if variants else None
     return {"saturated": sat, "indicators": ind, "spillover": spill, "components": comp, "index": ranked,
-            "truth": truth, "result": result, "sensitivity": V.rule_sensitivity(comp, truth, k=k),
+            "truth": truth, "result": result, "sensitivity": V.rule_sensitivity(comp, truth, k=k, weights=main_w),
             "visitor_pressure": vp, "city_pressure": cp}
 
 

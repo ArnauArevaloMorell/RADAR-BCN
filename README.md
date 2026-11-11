@@ -1,4 +1,4 @@
-# RADAR-BCN · Team 101C · code pack v0.5 (indicators, index, validation, clusters, map, outlook)
+# RADAR-BCN · Team 101C · code pack v0.6 (Iteration 3 runner; indicators, index, validation, clusters, map, profile sheets, outlook)
 
 Start with `TEAM_HANDOFF.md` (who can do what now) and `docs/` (drafts of the data dictionary, methodology and PM inputs).
 This file is the technical reference. Everything below is built and tested on synthetic data only unless it says otherwise.
@@ -7,10 +7,56 @@ This file is the technical reference. Everything below is built and tested on sy
 
 | | |
 |---|---|
-| Code runs end to end, 93/93 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
+| Code runs end to end, 122/122 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
 | Pipeline recovers a planted signal | **Yes**: 7 of 8 planted emerging areas land in the top 10; Spearman 0.53 vs later growth (7 of the top 10 match, ~1.8 expected by chance) |
-| Reads the real Telefónica files | **Written against the data dictionary (`Smart Steps -Challenge 2026.pdf`), not yet run on the real zips.** The zips (877 MB mobility, 9 MB tourism) are in the team Drive but cannot be opened from the assistant's side; run `profile_telefonica.py` and `aggregate_mobility.py` locally (below) |
+| Reads the real Telefónica files | **Yes** (Iteration 2 report): 32 of 32 months, 73 of 73 barris matched, loaders adapted to the monthly delivery |
 | The idea works on real data | **Unknown.** The synthetic generator plants the answer, so recovery shows the code is right, not that spillover predicts anything in Barcelona. That is what 1.4.7 will test |
+
+## Iteration 3: one command (WBS 1.4.1 - 1.4.10)
+
+```
+pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest
+python run_iteration3.py --mode synthetic      # check the code end to end on FAKE data (~15 s)
+python run_iteration3.py                       # real data, locally only (risk R10)
+```
+
+Before the real run, these must exist (Iteration 2 produced them):
+
+| File | Made by |
+|---|---|
+| `data/telefonica/mobility_monthly_od.csv` (+ `_codemap.csv`, `_coverage.csv`) | `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv` |
+| `data/telefonica/output_limite_legal_turismo_v2.zip` | copy the tourism zip there, or set `paths.tourism_zip` in `iteration3_config.json` |
+| `data/public/barris.geojson` | shipped (Ajuntament de Barcelona / CartoBCN, CC BY 4.0, via github.com/martgnz/bcn-geodata) |
+
+**The run stops before the 2025 validation until the team decisions are confirmed.** The first real run does the data-quality
+check and the 2023-2024 weight check (Follow-up Register R2), then exits with code 2. Agree with the mentor the hit rule, the
+saturated set and the visitor segments, read the weight check, write the decisions in `iteration3_config.json`, set
+`"decisions_confirmed": true` (with `decided_on` and `decided_with`) and run again. The run records the decisions in
+`decisions_lock.json`; if they change after the first 2025 run, every output says so (that would be tuning on the test).
+
+| Decision (`iteration3_config.json`) | Default | Options |
+|---|---|---|
+| `hit_rule` | `top_quartile` | `top_tercile`, `above_city` |
+| `k` | 10 | 3-30 |
+| `segments` (mobility) | Internacional, Nacional, Regional | any subset, `Residente` included |
+| `saturated.method` | `top_k_pressure`, k = 10 | `top_k_pressure_floor` (+ `min_mean_visitors`), `list` (+ codes) |
+| `weights` | equal | any non-negative weights, fixed before 2025 |
+| `risk_cuts` | 10% / 25% / 50% | three cumulative shares |
+| `profile_sheets.which` | `at_risk` (Very high + High) | `at_risk_and_saturated`, `all` |
+
+What it writes to `outputs/real/iteration3/` (gitignored):
+
+- `summary.md` (read first) and `summary.json`: decisions, data quality, saturated set, weight check, 2025 validation (index vs
+  baseline vs chance), Charter objectives 1, 2, 4, 5, sensitivity, the missing-days check (issue I17), top emerging barris, clusters
+- `tables/`: `risk_ranking.csv` (1.4.8: every barri with index, ranks, risk level, components, drivers, cluster), `validation_2025.csv`,
+  `weight_check_2023_2024.csv`, `sensitivity.csv`, `validation_hit_rule_sensitivity.csv`, `cluster_profiles.csv`, `data_quality.json`
+- `figures/`: validation precision, variants, index-vs-2025 scatter, sensitivity, top emerging barris, clusters, risk map (real geometry)
+- `profile_sheets.pdf` (1.4.10): one page per at-risk barri (risk, drivers, components, origin of visitor trips, pressure and mix over time)
+- `Team101C.Iteration3Results.v0.1.zip`: all of the above. Aggregated only: no trip or visitor counts (a test checks the columns),
+  but still derived from confidential data, so share it only as the team agreed.
+
+Sensitivity runs (hit rule, mobility segments, saturated set) are **reported, never used to choose**. Issue I17: spillover is a share of
+inbound trips, so scaling a month with a missing day cancels out; the run measures it instead of assuming it.
 
 ## Definition
 
@@ -30,7 +76,7 @@ An area is **eligible for ranking** if it is not in *S*, has ≥ 5,000 residents
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                      # 93 tests, ~40 s
+python -m pytest -q                      # 122 tests, ~75 s
 jupyter nbconvert --to notebook --execute --inplace 04_spillover_indicator.ipynb     # spillover, synthetic mode
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb    # index + 2025 validation, synthetic mode
 ```
@@ -141,7 +187,7 @@ other components add is the real question.
 
 `spillover.py` spillover indicator · `tourism.py` T1/T4 loaders · `indicators.py` pressure, growth, mix · `eti.py` baseline, index, ranking ·
 `validation.py` 2025 validation · `clusters.py` neighbourhood clusters · `outlook.py` direction, drivers and confidence · `riskmap.py` risk levels and map · `pipeline.py` the whole chain in one function · `codes.py` barrio-code matching (8/9 digits, name check) ·
-`telefonica_io.py` streaming reader/aggregator · `profile_telefonica.py` structure-only profiler · `aggregate_mobility.py` zip → monthly table ·
+`iteration3.py` + `run_iteration3.py` + `iteration3_config.json` Iteration 3 runner, decisions and profile sheets · `telefonica_io.py` streaming reader/aggregator · `profile_telefonica.py` structure-only profiler · `aggregate_mobility.py` zip → monthly table ·
 `fixture.py` fake files in the real layout · `make_synthetic.py` synthetic mobility + tourism with a planted story · `test_*.py` tests ·
 `build_notebook.py`, `build_notebook_05.py` → `04_spillover_indicator.ipynb`, `05_index_and_validation.ipynb` (index, validation, clusters, map), `06_outlook_and_drivers.ipynb` via `build_notebook_06.py` (all executed on synthetic data) ·
 `data/public/` real public population (Open Data BCN) · `outputs/synthetic/` sample outputs, **not real results**.

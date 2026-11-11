@@ -1,7 +1,9 @@
-# RADAR-BCN · Team 101C · Handoff pack (code v0.5, 08/11/2026)
+# RADAR-BCN · Team 101C · Handoff pack (code v0.6, 11/11/2026)
+
+> **Iteration 3:** `python run_iteration3.py` runs everything (indicators, index, weight check, 2025 validation, sensitivity, ranking, clusters, map, profile sheets). It stops before the 2025 validation until the decisions in `iteration3_config.json` are confirmed. See README, "Iteration 3: one command".
 
 **What this is.** All the project code written so far, plus drafts of the documents that depend on it. Everything runs end to end
-and is tested (93 tests), **but only on synthetic data and on fake files in the real layout. Nothing has been run on the real Telefónica
+and is tested (122 tests), **but only on synthetic data and on fake files in the real layout. Nothing has been run on the real Telefónica
 zips yet.** So every number in `outputs/synthetic/` is fake: it proves the code works, not that the idea works in Barcelona.
 
 | | Status |
@@ -22,7 +24,7 @@ zips yet.** So every number in `outputs/synthetic/` is fake: it proves the code 
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                                                                    # 93 tests, ~40 s
+python -m pytest -q                                                                    # 122 tests, ~75 s
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb      # index, validation, clusters, map (synthetic)
 jupyter nbconvert --to notebook --execute --inplace 06_outlook_and_drivers.ipynb       # recalculation + outlook (synthetic)
 ```
@@ -49,7 +51,7 @@ jupyter nbconvert --to notebook --execute --inplace 06_outlook_and_drivers.ipynb
 
 ## Wording that is true today
 
-- "The pipeline for the Emerging Touristification Index is implemented and tested on synthetic data and on fake files in the real file layout (93 automated tests); it has not yet been run on the Telefónica files."
+- "The pipeline for the Emerging Touristification Index is implemented and tested on synthetic data and on fake files in the real file layout (122 automated tests); it has not yet been run on the Telefónica files."
 - "The index uses four indicators (visitor pressure, growth, visitor mix, spillover), equal weights fixed in advance, robust z-scores, and is compared with a baseline that ranks by current visitor pressure."
 - "The 2025 validation uses data up to December 2024 only; an automated test rewrites all 2025 data and checks the index does not change."
 - "The outlook for Sep 2025 – Aug 2026 is a scenario reading of the index, not a forecast, and it cannot be validated with the available data (Work Plan, out of scope)."
