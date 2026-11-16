@@ -101,6 +101,16 @@ rewriting every 2025 value leaves the index unchanged (no look-ahead); the index
 The "truth" is built from the same visitor-pressure measure as the growth indicator, so a growth-only variant looks good by construction; what the
 other components add is the real question.
 
+**Experimental learned weights:** `run_ml_validation.py` fits a separate model for each of 16 predefined feature methods. It uses Jan-Jun 2024
+robust-z indicators to learn which barrios enter the top quartile of relative visitor-pressure growth in Jul-Dec 2024, then applies the frozen
+weights to Jan-Dec 2024 indicators and evaluates Jan-Aug 2025. `weight_learning.py` implements regularised logistic regression with non-negative
+weights that sum to one (`alpha = 0.05`). Alternative international-mix, per-resident spillover-growth, and international-only feature sets are
+included. The 2025 outputs are saved under `outputs/real/`.
+
+This is an experimental supervised model, not the default ETI in `eti.py`. The file begins in Jan 2023, so it has only one chronological
+pre-2025 training split with a complete year-on-year growth label; the 2023 months are the comparison period for the 2024 features and labels.
+The 2025 result files had already been run and inspected before this model was added, so this evaluation is not a blind final test.
+
 ## Clusters and risk map (notebook 05; WBS 1.4.9, 1.5.4)
 
 - **Clusters** (`clusters.py`): k-means on the four index components. k is chosen by silhouette among the k whose clusters are stable on bootstrap
@@ -143,6 +153,8 @@ other components add is the real question.
 `validation.py` 2025 validation · `clusters.py` neighbourhood clusters · `outlook.py` direction, drivers and confidence · `riskmap.py` risk levels and map · `pipeline.py` the whole chain in one function · `codes.py` barrio-code matching (8/9 digits, name check) ·
 `telefonica_io.py` streaming reader/aggregator · `profile_telefonica.py` structure-only profiler · `aggregate_mobility.py` zip → monthly table ·
 `fixture.py` fake files in the real layout · `make_synthetic.py` synthetic mobility + tourism with a planted story · `test_*.py` tests ·
+`weight_learning.py` constrained logistic weight fitting · `run_ml_validation.py` historical fit and 2025 evaluation ·
+`experiments/proposal_experiments_*.py` fixed-weight proposal comparisons on 2023–24 and 2025 periods ·
 `build_notebook.py`, `build_notebook_05.py` → `04_spillover_indicator.ipynb`, `05_index_and_validation.ipynb` (index, validation, clusters, map), `06_outlook_and_drivers.ipynb` via `build_notebook_06.py` (all executed on synthetic data) ·
 `data/public/` real public population (Open Data BCN) · `outputs/synthetic/` sample outputs, **not real results**.
 
