@@ -1,0 +1,29 @@
+{
+  "_readme": "Settings for run_periods.py (critical periods on daily data). Decide signal_check BEFORE looking at its result and record it in the Follow-up Register; everything else is exploratory.",
+  "calendar": "data/public/calendar_bcn_2023_2025.csv",
+  "ref_days": 35,
+  "min_window_coverage": 0.8,
+  "saturated": {"method": "top_k_pressure", "k": 10, "list": []},
+  "mobility_segments": ["Internacional", "Nacional", "Regional"],
+  "signal_check": {
+    "predictor_keys": ["easter", "summer"],
+    "outcome_keys": ["easter", "summer"],
+    "predictor_year": 2024,
+    "outcome_year": 2025,
+    "k": 10,
+    "hit_quantile": 0.75
+  },
+  "catalogue_z": 2.0,
+  "paths": {
+    "population": "data/public/Padro_population_by_neighbourhood_2023_2025.csv",
+    "tourism_zip": "data/telefonica/output_limite_legal_turismo_v2.zip",
+    "codemap": "data/telefonica/mobility_monthly_od_codemap.csv",
+    "mobility_daily": "data/telefonica/mobility_daily_od.csv.gz"
+  },
+  "_options": {
+    "ref_days": "ordinary days (not holiday, not in any period or event) within this many days before/after a window, weekday-matched, are its reference",
+    "saturated.method": "top_k_pressure (top k barris by mean daily visitors per resident up to predictor_year, >= 5,000 residents) | list",
+    "signal_check": "predictor = mean change (vs city) of predictor_keys windows in predictor_year vs the year before; outcome = same for outcome_keys one year later; hit = top (1 - hit_quantile) of the outcome",
+    "catalogue_z": "a barri gets a peak type when its uplift for that period is this many robust z above the other barris and at least 10% above the city in that period"
+  }
+}

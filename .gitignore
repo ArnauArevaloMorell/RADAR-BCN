@@ -10,3 +10,4 @@ profile_*.txt
 .DS_Store
 _run_*.ipynb
 outputs/synthetic/iteration3/
+outputs/synthetic/periods/

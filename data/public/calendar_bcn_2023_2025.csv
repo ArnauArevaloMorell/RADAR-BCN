@@ -1,0 +1,66 @@
+kind,key,name,start,end,scope,source,check
+holiday,new_year,Any Nou,2023-01-01,2023-01-01,city,calendari laboral Barcelona,ok
+holiday,epiphany,Reis,2023-01-06,2023-01-06,city,calendari laboral Barcelona,ok
+holiday,good_friday,Divendres Sant,2023-04-07,2023-04-07,city,calendari laboral Barcelona,ok
+holiday,easter_monday,Dilluns de Pasqua,2023-04-10,2023-04-10,city,calendari laboral Barcelona,ok
+holiday,labour_day,Festa del Treball,2023-05-01,2023-05-01,city,calendari laboral Barcelona,ok
+holiday,whit_monday,Segona Pasqua (local),2023-05-29,2023-05-29,city,calendari laboral Barcelona,verify
+holiday,sant_joan,Sant Joan,2023-06-24,2023-06-24,city,calendari laboral Barcelona,ok
+holiday,assumption,L'Assumpció,2023-08-15,2023-08-15,city,calendari laboral Barcelona,ok
+holiday,diada,Diada,2023-09-11,2023-09-11,city,calendari laboral Barcelona,ok
+holiday,merce,La Mercè (local),2023-09-25,2023-09-25,city,calendari laboral Barcelona,verify
+holiday,hispanidad,Festa Nacional d'Espanya,2023-10-12,2023-10-12,city,calendari laboral Barcelona,ok
+holiday,all_saints,Tots Sants,2023-11-01,2023-11-01,city,calendari laboral Barcelona,ok
+holiday,constitution,Constitució,2023-12-06,2023-12-06,city,calendari laboral Barcelona,ok
+holiday,immaculate,La Immaculada,2023-12-08,2023-12-08,city,calendari laboral Barcelona,ok
+holiday,christmas_day,Nadal,2023-12-25,2023-12-25,city,calendari laboral Barcelona,ok
+holiday,st_stephen,Sant Esteve,2023-12-26,2023-12-26,city,calendari laboral Barcelona,ok
+holiday,new_year,Any Nou,2024-01-01,2024-01-01,city,calendari laboral Barcelona,ok
+holiday,epiphany,Reis,2024-01-06,2024-01-06,city,calendari laboral Barcelona,ok
+holiday,good_friday,Divendres Sant,2024-03-29,2024-03-29,city,calendari laboral Barcelona,ok
+holiday,easter_monday,Dilluns de Pasqua,2024-04-01,2024-04-01,city,calendari laboral Barcelona,ok
+holiday,labour_day,Festa del Treball,2024-05-01,2024-05-01,city,calendari laboral Barcelona,ok
+holiday,whit_monday,Segona Pasqua (local),2024-05-20,2024-05-20,city,calendari laboral Barcelona,verify
+holiday,sant_joan,Sant Joan,2024-06-24,2024-06-24,city,calendari laboral Barcelona,ok
+holiday,assumption,L'Assumpció,2024-08-15,2024-08-15,city,calendari laboral Barcelona,ok
+holiday,diada,Diada,2024-09-11,2024-09-11,city,calendari laboral Barcelona,ok
+holiday,merce,La Mercè (local),2024-09-24,2024-09-24,city,calendari laboral Barcelona,ok
+holiday,hispanidad,Festa Nacional d'Espanya,2024-10-12,2024-10-12,city,calendari laboral Barcelona,ok
+holiday,all_saints,Tots Sants,2024-11-01,2024-11-01,city,calendari laboral Barcelona,ok
+holiday,constitution,Constitució,2024-12-06,2024-12-06,city,calendari laboral Barcelona,ok
+holiday,christmas_day,Nadal,2024-12-25,2024-12-25,city,calendari laboral Barcelona,ok
+holiday,st_stephen,Sant Esteve,2024-12-26,2024-12-26,city,calendari laboral Barcelona,ok
+holiday,new_year,Any Nou,2025-01-01,2025-01-01,city,calendari laboral Barcelona,ok
+holiday,epiphany,Reis,2025-01-06,2025-01-06,city,calendari laboral Barcelona,ok
+holiday,good_friday,Divendres Sant,2025-04-18,2025-04-18,city,calendari laboral Barcelona,ok
+holiday,easter_monday,Dilluns de Pasqua,2025-04-21,2025-04-21,city,calendari laboral Barcelona,ok
+holiday,labour_day,Festa del Treball,2025-05-01,2025-05-01,city,calendari laboral Barcelona,ok
+holiday,whit_monday,Segona Pasqua (local),2025-06-09,2025-06-09,city,calendari laboral Barcelona,verify
+holiday,sant_joan,Sant Joan,2025-06-24,2025-06-24,city,calendari laboral Barcelona,ok
+holiday,assumption,L'Assumpció,2025-08-15,2025-08-15,city,calendari laboral Barcelona,ok
+period,christmas,Nadal (22 Dec - 6 Jan),2022-12-22,2023-01-06,city,team definition,ok
+period,christmas,Nadal (22 Dec - 6 Jan),2023-12-22,2024-01-06,city,team definition,ok
+period,christmas,Nadal (22 Dec - 6 Jan),2024-12-22,2025-01-06,city,team definition,ok
+period,easter,Setmana Santa (Diumenge de Rams - Dilluns de Pasqua),2023-04-02,2023-04-10,city,team definition,ok
+period,easter,Setmana Santa (Diumenge de Rams - Dilluns de Pasqua),2024-03-24,2024-04-01,city,team definition,ok
+period,easter,Setmana Santa (Diumenge de Rams - Dilluns de Pasqua),2025-04-13,2025-04-21,city,team definition,ok
+period,summer,Estiu (juliol-agost),2023-07-01,2023-08-31,city,team definition,ok
+period,summer,Estiu (juliol-agost),2024-07-01,2024-08-31,city,team definition,ok
+period,summer,Estiu (juliol-agost),2025-07-01,2025-08-31,city,team definition,ok
+event,mwc,Mobile World Congress,2023-02-27,2023-03-02,city,event website,verify
+event,mwc,Mobile World Congress,2024-02-26,2024-02-29,city,event website,verify
+event,mwc,Mobile World Congress,2025-03-03,2025-03-06,city,event website,verify
+event,primavera,Primavera Sound,2023-05-31,2023-06-04,69,event website (Parc del Fòrum),verify
+event,primavera,Primavera Sound,2024-05-29,2024-06-02,69,event website (Parc del Fòrum),verify
+event,primavera,Primavera Sound,2025-06-04,2025-06-08,69,event website (Parc del Fòrum),verify
+event,sonar,Sónar,2023-06-15,2023-06-17,city,event website,verify
+event,sonar,Sónar,2024-06-13,2024-06-15,city,event website,verify
+event,sonar,Sónar,2025-06-12,2025-06-14,city,event website,verify
+event,sant_joan,Revetlla de Sant Joan,2023-06-23,2023-06-24,city,calendar,ok
+event,sant_joan,Revetlla de Sant Joan,2024-06-23,2024-06-24,city,calendar,ok
+event,sant_joan,Revetlla de Sant Joan,2025-06-23,2025-06-24,city,calendar,ok
+event,festa_gracia,Festa Major de Gràcia,2023-08-15,2023-08-21,31,Ajuntament (Vila de Gràcia),verify
+event,festa_gracia,Festa Major de Gràcia,2024-08-15,2024-08-21,31,Ajuntament (Vila de Gràcia),verify
+event,festa_gracia,Festa Major de Gràcia,2025-08-15,2025-08-21,31,Ajuntament (Vila de Gràcia),verify
+event,merce,Festes de la Mercè,2023-09-22,2023-09-25,city,Ajuntament,verify
+event,merce,Festes de la Mercè,2024-09-20,2024-09-24,city,Ajuntament,verify
