@@ -186,7 +186,7 @@ def load_city_day(source, member: Optional[str] = None) -> pd.DataFrame:
     return out[["day", "origen", "tipo", "visitors"]]
 
 
-def day_totals(td: pd.DataFrame, by: str = "barrio") -> pd.DataFrame:
+def day_totals(td: pd.DataFrame, by: str = "barrio", expected_segments: Optional[int] = None) -> pd.DataFrame:
     """Daily version of segment_totals: one row per (day[, barrio]) with visitors, intl, tourist, completeness."""
     keys = ["day"] if by == "city" else ["day", by]
     ok = td.dropna(subset=["visitors"])
@@ -195,5 +195,6 @@ def day_totals(td: pd.DataFrame, by: str = "barrio") -> pd.DataFrame:
                      ok[ok["origen"] == "Internacional"].groupby(keys)["visitors"].sum().rename("intl"),
                      ok[ok["tipo"] == "Turista"].groupby(keys)["visitors"].sum().rename("tourist"),
                      g.size().rename("n_segments_ok")], axis=1).fillna({"intl": 0, "tourist": 0})
-    out["completeness"] = out["n_segments_ok"] / EXPECTED_SEGMENTS
+    exp = expected_segments or min(EXPECTED_SEGMENTS, td[["origen", "tipo"]].drop_duplicates().shape[0])
+    out["completeness"] = out["n_segments_ok"] / exp
     return out.reset_index()
