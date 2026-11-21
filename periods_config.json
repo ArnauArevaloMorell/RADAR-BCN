@@ -14,6 +14,8 @@
     "hit_quantile": 0.75
   },
   "catalogue_z": 2.0,
+  "visitors": "all",
+  "min_ref_daily_trips": 100,
   "paths": {
     "population": "data/public/Padro_population_by_neighbourhood_2023_2025.csv",
     "tourism_zip": "data/telefonica/output_limite_legal_turismo_v2.zip",
@@ -24,6 +26,8 @@
     "ref_days": "ordinary days (not holiday, not in any period or event) within this many days before/after a window, weekday-matched, are its reference",
     "saturated.method": "top_k_pressure (top k barris by mean daily visitors per resident up to predictor_year, >= 5,000 residents) | list",
     "signal_check": "predictor = mean change (vs city) of predictor_keys windows in predictor_year vs the year before; outcome = same for outcome_keys one year later; hit = top (1 - hit_quantile) of the outcome",
+    "visitors": "all = every non-resident present | no_regional = drop Regional day visitors (mostly commuters) | international | overnight = tourists (Turista) only. Override with --visitors",
+    "min_ref_daily_trips": "flows: ignore destinations with fewer inbound visitor trips per ordinary day than this (censoring makes tiny volumes jump)",
     "catalogue_z": "a barri gets a peak type when its uplift for that period is this many robust z above the other barris and at least 10% above the city in that period"
   }
 }
