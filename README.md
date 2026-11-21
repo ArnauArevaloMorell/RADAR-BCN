@@ -7,7 +7,7 @@ This file is the technical reference. Everything below is built and tested on sy
 
 | | |
 |---|---|
-| Code runs end to end, 122/122 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
+| Code runs end to end, 134/134 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
 | Pipeline recovers a planted signal | **Yes**: 7 of 8 planted emerging areas land in the top 10; Spearman 0.53 vs later growth (7 of the top 10 match, ~1.8 expected by chance) |
 | Reads the real Telefónica files | **Yes** (Iteration 2 report): 32 of 32 months, 73 of 73 barris matched, loaders adapted to the monthly delivery |
 | The idea works on real data | **Unknown.** The synthetic generator plants the answer, so recovery shows the code is right, not that spillover predicts anything in Barcelona. That is what 1.4.7 will test |
@@ -58,6 +58,43 @@ What it writes to `outputs/real/iteration3/` (gitignored):
 Sensitivity runs (hit rule, mobility segments, saturated set) are **reported, never used to choose**. Issue I17: spillover is a share of
 inbound trips, so scaling a month with a missing day cancels out; the run measures it instead of assuming it.
 
+## New approach after the mentor session: critical periods (daily data)
+
+The 2023-2024 weight check and the 2025 validation showed that half-year averages over all barris blur the signal
+(years look alike: summer grows and other months compensate). Following the mentors, this approach catalogues the days
+first and looks at the critical periods (Christmas, Easter, summer, events) at daily and weekly grain, comparing each
+period with ordinary days of the same year as well as with the same period of the year before.
+
+```
+# once: daily trips by barri and segment (optional, only for the flow analysis; a few minutes)
+python aggregate_mobility_daily.py data/telefonica/output_limite_legal_M*.zip --out data/telefonica/mobility_daily_od.csv.gz
+
+python run_periods.py --mode synthetic      # FAKE data, ~10 s
+python run_periods.py                       # real data, locally only (risk R10)
+```
+
+It reads the DAILY tourism tables already inside the tourism zip (T5 `visitantes_unicos_barrio_date_dt`, T2
+`visitantes_unicos_municipio_date_dt`) with the code map from Iteration 2, and the calendar in
+`data/public/calendar_bcn_2023_2025.csv` (holidays, Christmas 22 Dec - 6 Jan, Holy Week, Jul-Aug, MWC, Primavera Sound,
+Sónar, Sant Joan, Festa de Gràcia, La Mercè; rows marked `verify` need a date check). Settings: `periods_config.json`.
+
+| Step | What it gives |
+|---|---|
+| Day catalogue | every day typed: ordinary weekday / weekend, holiday, critical period, event (`day_catalogue.csv`) |
+| Window uplift | per barri and window: visitors per resident vs weekday-matched ordinary days around it, beyond the city |
+| Sanity check | can the data see Primavera Sound at the Fòrum (69) and the Festa de Gràcia (31)? If not, it sees nothing |
+| Cross-year | Easter 2024 vs Easter 2023, summer 2025 vs summer 2024, ... relative to the city, next to the old Jan-Aug view |
+| Years look alike? | spread of the year-on-year change across barris, average vs peaks, and whether changes persist |
+| Barri catalogue | what drives each barri's peaks (summer, Christmas, Easter, an event, weekends, none), from 2023-2024 only |
+| Weekly heatmap | every barri's weeks against its own normal week, beyond the city |
+| Signal check | does peak growth 2023->24 anticipate peak growth 2024->25 better than the current peak level and the old view? |
+| Flows | with daily mobility: which barris receive extra visitor trips in each window and from where |
+
+Outputs in `outputs/real/periods/` (gitignored): `summary.md` (read first), `tables/`, `figures/` and
+`Team101C.CriticalPeriods.v0.1.zip` (ratios, uplifts, shares and ranks only; a test checks no count column is in it).
+Watch for regression to the mean: a window that was unusually high one year tends to fall back the next, so the
+persistence column often comes out negative. That is the bar a real signal has to clear.
+
 ## Definition
 
 For destination neighbourhood *j* and month *m*, with *S* = the set of already-saturated areas:
@@ -76,7 +113,7 @@ An area is **eligible for ranking** if it is not in *S*, has ≥ 5,000 residents
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                      # 122 tests, ~75 s
+python -m pytest -q                      # 134 tests, ~100 s
 jupyter nbconvert --to notebook --execute --inplace 04_spillover_indicator.ipynb     # spillover, synthetic mode
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb    # index + 2025 validation, synthetic mode
 ```
