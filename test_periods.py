@@ -176,3 +176,22 @@ def test_cli_end_to_end_without_counts(tmp_path):
         if n.endswith(".csv"):
             cols = set(pd.read_csv(z.open(n), nrows=1).columns)
             assert not cols & {"visitors", "trips", "viajes", "intl", "tourist", "trips_sat"}, (n, cols)
+
+
+def test_visitor_filters(syn):
+    tb = syn["tb"]
+    assert len(PR.filter_visitors(tb, "all")) == len(tb)
+    assert set(PR.filter_visitors(tb, "international")["origen"]) == {"Internacional"}
+    assert "Regional" not in set(PR.filter_visitors(tb, "no_regional")["origen"])
+    assert set(PR.filter_visitors(tb, "overnight")["tipo"]) == {"Turista"}
+    with pytest.raises(ValueError):
+        PR.filter_visitors(tb, "tourists")
+
+
+def test_flows_ignore_tiny_destinations(syn, pop):
+    from aggregate_mobility_daily import load_daily_od
+    od = load_daily_od(syn["paths"]["mobility_daily"])
+    sat = PR.saturated_set(syn["b"], syn["cat"], pop, {"method": "top_k_pressure", "k": 10}, 2024)
+    lo = PR.flow_windows(od, syn["cat"], syn["wins"], sat, min_ref_daily_trips=0)
+    hi = PR.flow_windows(od, syn["cat"], syn["wins"], sat, min_ref_daily_trips=1e9)
+    assert len(lo) > 0 and len(hi) == 0

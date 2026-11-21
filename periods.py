@@ -50,6 +50,8 @@ DEFAULT_CONFIG = {
     "signal_check": {"predictor_keys": ["easter", "summer"], "outcome_keys": ["easter", "summer"],
                      "predictor_year": 2024, "outcome_year": 2025, "k": 10, "hit_quantile": 0.75},
     "catalogue_z": 2.0,
+    "visitors": "all",
+    "min_ref_daily_trips": 100,
     "paths": {"population": "data/public/Padro_population_by_neighbourhood_2023_2025.csv",
               "tourism_zip": "data/telefonica/output_limite_legal_turismo_v2.zip",
               "codemap": "data/telefonica/mobility_monthly_od_codemap.csv",
@@ -68,8 +70,30 @@ def load_config(path=None) -> dict:
     return cfg
 
 
+VISITOR_FILTERS = {
+    "all": None,                                                         # every non-resident present (old definition)
+    "no_regional": [("Internacional", "Turista"), ("Internacional", "Excursionista"),
+                    ("Nacional", "Turista"), ("Nacional", "Excursionista")],
+    "international": [("Internacional", "Turista"), ("Internacional", "Excursionista")],
+    "overnight": [("Internacional", "Turista"), ("Nacional", "Turista")],
+}
+
+
+def filter_visitors(td: pd.DataFrame, which: str) -> pd.DataFrame:
+    """Keep only some visitor segments. 'Regional' visitors are day-trippers from the rest of Catalonia: many are
+    commuters, so they fall in holidays and summer and can hide the tourist signal."""
+    if which not in VISITOR_FILTERS:
+        raise ValueError(f"visitors must be one of {list(VISITOR_FILTERS)}")
+    keep = VISITOR_FILTERS[which]
+    if keep is None:
+        return td
+    k = pd.MultiIndex.from_frame(td[["origen", "tipo"]])
+    return td[k.isin(keep)].reset_index(drop=True)
+
+
 def config_hash(cfg: dict) -> str:
-    keep = {k: cfg[k] for k in ("ref_days", "min_window_coverage", "saturated", "mobility_segments", "signal_check")}
+    keep = {k: cfg.get(k) for k in ("ref_days", "min_window_coverage", "saturated", "mobility_segments", "signal_check",
+                                    "visitors", "min_ref_daily_trips")}
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -393,13 +417,14 @@ def saturated_set(panel: pd.DataFrame, cat: pd.DataFrame, pop: pd.DataFrame, sat
 
 
 def flow_windows(od: pd.DataFrame, cat: pd.DataFrame, wins: pd.DataFrame, saturated: list, ref_days: int = 35,
-                 min_coverage: float = 0.8) -> pd.DataFrame:
+                 min_coverage: float = 0.8, min_ref_daily_trips: float = 100) -> pd.DataFrame:
     """Per destination and window: uplift of inbound visitor trips, and the share arriving from the saturated set
     in the window vs on the reference days (no trip counts in the output)."""
     inbound = od.groupby(["day", "dest"], as_index=False)["trips"].sum()
     from_sat = od[od["origin"].isin(saturated)].groupby(["day", "dest"], as_index=False)["trips"].sum()
     panel = inbound.merge(from_sat, on=["day", "dest"], how="left", suffixes=("", "_sat")).fillna({"trips_sat": 0})
     a = window_stats(panel.rename(columns={"dest": "barrio"}), cat, wins, "trips", "barrio", ref_days, min_coverage)
+    a = a[a["ref"] >= min_ref_daily_trips]          # tiny inbound volumes (15-trip censoring) give absurd uplifts
     out = []
     for _, w in wins.iterrows():
         inw = panel[panel["day"].between(w["start"], w["end"])]

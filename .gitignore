@@ -11,3 +11,4 @@ profile_*.txt
 _run_*.ipynb
 outputs/synthetic/iteration3/
 outputs/synthetic/periods/
+outputs/synthetic/periods_*/

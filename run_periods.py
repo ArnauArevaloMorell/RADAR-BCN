@@ -156,11 +156,17 @@ def main():
     ap.add_argument("--mode", choices=("real", "synthetic"), default="real")
     ap.add_argument("--config", default="periods_config.json")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--visitors", choices=list(PR.VISITOR_FILTERS), default=None,
+                    help="which visitors count (default: periods_config.json 'visitors'): all | no_regional | "
+                         "international | overnight")
     args = ap.parse_args()
     t0 = time.time()
     cfg = PR.load_config(args.config)
+    if args.visitors:
+        cfg["visitors"] = args.visitors
     syn = args.mode == "synthetic"
-    out = Path(args.out or f"outputs/{args.mode}/periods")
+    suffix = "" if cfg["visitors"] == "all" else f"_{cfg['visitors']}"
+    out = Path(args.out or f"outputs/{args.mode}/periods{suffix}")
     tab, figd = out / "tables", out / "figures"
     for d in (tab, figd):
         d.mkdir(parents=True, exist_ok=True)
@@ -168,7 +174,7 @@ def main():
     pop = sp.load_population(paths["population"])
     names = pop.drop_duplicates("neighbourhood_code").set_index("neighbourhood_code")["neighbourhood_name"]
     cal = PR.load_calendar(cfg["calendar"])
-    log(f"RADAR-BCN critical periods · mode={args.mode} · config {PR.config_hash(cfg)}")
+    log(f"RADAR-BCN critical periods · mode={args.mode} · visitors={cfg['visitors']} · config {PR.config_hash(cfg)}")
 
     log("[1/7] loading daily data")
     if syn:
@@ -186,6 +192,13 @@ def main():
             "Run `python profile_telefonica.py <tourism zip>` and check that the visitantes_unicos_*_date_dt files "
             "are there; if they are in another zip, set paths.tourism_zip in periods_config.json.")
         sys.exit(1)
+    # who is in the city in each window (before filtering): share of Regional visitors (mostly commuters/day-trippers)
+    mix_city = tc.dropna(subset=["visitors"]).assign(reg=lambda d: d["visitors"].where(d["origen"] == "Regional", 0),
+                                                       intl=lambda d: d["visitors"].where(d["origen"] == "Internacional", 0)) \
+        .groupby("day", as_index=False)[["visitors", "reg", "intl"]].sum()
+    mix_city = mix_city.assign(barrio="city", regional_share=mix_city["reg"] / mix_city["visitors"],
+                               intl_share_all=mix_city["intl"] / mix_city["visitors"])
+    tb, tc = PR.filter_visitors(tb, cfg["visitors"]), PR.filter_visitors(tc, cfg["visitors"])
     b, c = PR.daily_panel(tb, tc, pop)
     have_od = Path(paths["mobility_daily"]).exists()
     od = None
@@ -212,6 +225,14 @@ def main():
 
     log("[3/7] critical windows: level and uplift over ordinary days")
     wins = PR.windows(cal)
+    mix_w = []
+    for col in ("regional_share", "intl_share_all"):
+        s = PR.window_stats(mix_city, cat, wins, value=col, ref_days=cfg["ref_days"], min_coverage=cfg["min_window_coverage"])
+        mix_w.append(s.set_index("window").assign(**{f"{col}_window": lambda d: d["level"] * 100,
+                                                     f"{col}_ordinary": lambda d: d["ref"] * 100})
+                     [[f"{col}_window", f"{col}_ordinary"]])
+    mix_w = pd.concat(mix_w, axis=1).round(1)
+    mix_w.to_csv(tab / "city_visitor_mix_by_window.csv")
     ws_b = PR.window_stats(b, cat, wins, ref_days=cfg["ref_days"], min_coverage=cfg["min_window_coverage"])
     ws_c = PR.window_stats(c, cat, wins, ref_days=cfg["ref_days"], min_coverage=cfg["min_window_coverage"]) if c is not None else None
     ws = PR.relative_to_city(ws_b, ws_c)
@@ -264,7 +285,8 @@ def main():
     sat = PR.saturated_set(b, cat, pop, cfg["saturated"], upto)
     flows = None
     if od is not None:
-        flows = PR.flow_windows(od, cat, wins, sat, cfg["ref_days"], cfg["min_window_coverage"])
+        flows = PR.flow_windows(od, cat, wins, sat, cfg["ref_days"], cfg["min_window_coverage"],
+                                cfg.get("min_ref_daily_trips", 100))
         flows.assign(name=flows["unit"].map(names)).round(4).rename(columns={"unit": "neighbourhood_code"}) \
             .to_csv(tab / "flows_windows.csv", index=False)
         shifts = []
@@ -287,7 +309,7 @@ def main():
         fig_signal(sig, figd / "signal_check.png")
 
     # summary
-    L = [f"# RADAR-BCN critical periods ({args.mode} data) · config {PR.config_hash(cfg)}", ""]
+    L = [f"# RADAR-BCN critical periods ({args.mode} data) · visitors = {cfg['visitors']} · config {PR.config_hash(cfg)}", ""]
     if syn:
         L += ["> **SYNTHETIC DATA. The generator plants the answer; nothing below is a finding.**", ""]
     L += ["## Data", ""] + [f"- {k}: {v}" for k, v in dq.items()]
@@ -302,6 +324,10 @@ def main():
     if ws_c is not None:
         L += [X.md_table(ws_c.assign(pct=(np.exp(ws_c["uplift"]) - 1) * 100)[["window", "pct", "n_days"]]
                          .rename(columns={"pct": "% above ordinary"})), ""]
+    L += ["## Who is in the city in each window (all visitors, % of unique visitors)", "",
+          "Regional = day visitors from the rest of Catalonia (many are commuters). If their share drops in holidays "
+          "and summer, a measure that includes them falls exactly when tourism peaks.", "",
+          X.md_table(mix_w.reset_index()), ""]
     L += ["## Years look alike on average, not in their peaks", "",
           "Spread across barris of the year-on-year change (IQR) and persistence (Spearman of the 2023->24 change "
           "with the 2024->25 change). Jan-Aug average = the old half-year view.", "",
@@ -335,13 +361,13 @@ def main():
           "barri_catalogue, signal_check, event_sanity, flows_windows, flows_origin_shifts", "",
           "figures/: city_daily, weekly_heatmap, uplift_by_period, dispersion, barri_catalogue, signal_check"]
     (out / "summary.md").write_text("\n".join(L) + "\n", encoding="utf-8")
-    summ = {"mode": args.mode, "config_hash": PR.config_hash(cfg), "config": cfg, "data": dq,
+    summ = {"mode": args.mode, "visitors": cfg["visitors"], "config_hash": PR.config_hash(cfg), "config": cfg, "data": dq,
             "day_types": cat["day_type"].value_counts().to_dict(), "event_sanity": sanity.to_dict(orient="records"),
             "catalogue_types": catb["type"].value_counts().to_dict(), "saturated": sat,
             "signal_check": ({k: v for k, v in sig.items() if k != "table"} | {"table": sig["table"].to_dict(orient="records")})
             if sig["run"] else sig, "runtime_s": round(time.time() - t0, 1)}
     (out / "summary.json").write_text(json.dumps(X.to_jsonable(summ), indent=2, ensure_ascii=False), encoding="utf-8")
-    bundle = X.zip_dir(out, out / "Team101C.CriticalPeriods.v0.1.zip")
+    bundle = X.zip_dir(out, out / f"Team101C.CriticalPeriods{suffix}.v0.1.zip")
     log(f"\nDone in {time.time() - t0:.0f} s. Read {out / 'summary.md'} first. Bundle: {bundle}")
     if not syn:
         log("The bundle is derived from confidential Telefónica data: share it only as the team agreed (risk R10).")
