@@ -130,6 +130,19 @@ other components add is the real question.
   objective 1 (>= 5 outside Ciutat Vella) is nearly guaranteed by construction. The notebook also reports how many of them keep their level under the scenarios.
 - **Not computed: the recommended action level** (Charter objective 3, WBS 1.5.7). It should combine level, direction and confidence.
 
+## Daily event impact (exploratory addendum)
+
+`event_impact.py` models daily unique visitors for every event date × barri. It compares the prediction with a seasonal ordinary-day baseline, then estimates citywide, direct-venue and mobility-linked associations. Historical event dates use day-ahead rolling fits; dates after the visitor-data cutoff use the full available history. Actual attendance is not a predictor. The script reports `international`, `no_regional` and `all_visitors` as fixed sensitivity variants, without choosing the best-performing one.
+
+Run locally with the confidential files:
+
+```powershell
+python event_impact.py --variant all
+python visualize_event_impact.py
+```
+
+Before any visitor or mobility data is read, the event runner checks every neighborhood label against the official names in `mobility_monthly_od_codemap.csv`. Any blank, generic or unmatched label stops the run and lists all affected event IDs, names, locations and dates. Predictions, coefficients and coverage go to `outputs/real/events/` (gitignored). `visualize_event_impact.py` reads those prediction files and writes PNG charts to `outputs/real/events/figures/`. Visitor sums with suppressed T5 cells are lower bounds and include segment completeness. The event CSV's schedule evidence and publication dates are included in the outputs. Interpretation limits, equations, charts and output columns are documented in [docs/EVENT_IMPACT.md](docs/EVENT_IMPACT.md); the estimates are associations, not causal effects.
+
 ## Not done yet
 
 - **All tourism code is written from the PDF and has not met the real T1/T4 files** (column names, how `año`/`mes` are stored, how `NA` appears, what the
