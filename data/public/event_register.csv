@@ -1,5 +1,21 @@
 key,venue,lat,lon,setting,attendance_per_day,source,check
-primavera,Parc del Forum,41.4100,2.2200,open-air festival site,,approximate coordinates; the site sits close to the 69/70 barri boundary; verify on OpenStreetMap; add attendance from the organiser's press release,verify
-festa_gracia,Placa de la Vila de Gracia,41.4036,2.1565,street festival spread over the barri,,approximate coordinates; verify,verify
-sonar,Fira Montjuic (Sonar de Dia),41.3743,2.1500,trade-fair venue (Sonar de Nit is at Fira Gran Via; one venue per key here),,approximate coordinates; verify,verify
-mwc,Fira Gran Via (L'Hospitalet),41.3544,2.1280,trade-fair venue OUTSIDE Barcelona (effect on the city comes through hotels and transport),,approximate coordinates; verify,verify
+primavera,Parc del Fòrum (Esplanada),41.4112,2.2254,open-air festival site (sits on the 69 Diagonal Mar / 70 Besòs i el Maresme boundary; treat ring <=1 km alongside host),,OpenStreetMap / Parc del Fòrum main esplanade,ok
+cruilla,Parc del Fòrum (Esplanada),41.4107,2.2263,open-air festival site (sits on the 69 Diagonal Mar / 70 Besòs i el Maresme boundary),,events_bcn_2023_2025.csv / Parc del Fòrum,ok
+festa_gracia,Plaça de la Vila de Gràcia,41.4003,2.1576,street festival spread across barri 31 (Vila de Gràcia),,OpenStreetMap / Ajuntament de Barcelona (barri 31),ok
+sants,Parc de l'Espanya Industrial / Carrers de Sants,41.3775,2.1408,street festival spread across barri 18 (Sants),,Ajuntament de Barcelona (barri 18),ok
+sonar,Fira Montjuïc (Sónar de Dia),41.3725,2.1515,trade-fair venue in barri 11 el Poble-sec (Sónar de Nit is at Fira Gran Via; one primary venue per key),,OpenStreetMap / Av. Reina Maria Cristina pavilions,ok
+automobile,Fira Barcelona – Montjuïc,41.3739,2.1499,trade-fair venue in barri 11 el Poble-sec,,events_bcn_2023_2025.csv / Fira Barcelona,ok
+comic,Fira Barcelona – Montjuïc,41.3739,2.1499,trade-fair venue in barri 11 el Poble-sec,,events_bcn_2023_2025.csv / Fira Barcelona,ok
+infancia,Fira Barcelona – Montjuïc,41.3739,2.1499,trade-fair venue in barri 11 el Poble-sec,,events_bcn_2023_2025.csv / Fira Barcelona,ok
+wine_week,Fira Barcelona – Montjuïc,41.3739,2.1499,trade-fair venue in barri 11 el Poble-sec,,events_bcn_2023_2025.csv / Fira Barcelona,ok
+godo,Reial Club de Tennis Barcelona 1899,41.3926,2.1176,sports venue in barri 21 (Pedralbes),,events_bcn_2023_2025.csv / RCTB 1899,ok
+mwc,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (effect on BCN is indirect via hotels and transport),,Fira Barcelona / OpenStreetMap (Av. Joan Carles I 64),ok
+ise,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+alimentaria,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+hispack,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+ice,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+labelexpo,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+manga,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+seafood,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+smart_city,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
+vitafoods,Fira Barcelona – Gran Via (L'Hospitalet),41.3545,2.1270,trade-fair venue OUTSIDE Barcelona municipality (adjacent to barris 12 and 13),,events_bcn_2023_2025.csv / Fira Barcelona,ok
