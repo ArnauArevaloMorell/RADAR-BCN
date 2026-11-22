@@ -1,0 +1,38 @@
+{
+  "_readme": "Team decisions for Iteration 3. Edit the values, then set decisions_confirmed to true. Once the 2025 validation has run, do not change hit_rule, k, segments, saturated or weights: the run records them and flags any later change as tuning on the test.",
+
+  "decisions_confirmed": false,
+  "decided_on": "",
+  "decided_with": "",
+
+  "hit_rule": "top_quartile",
+  "k": 10,
+  "segments": ["Internacional", "Nacional", "Regional"],
+  "saturated": {
+    "method": "top_k_pressure",
+    "k": 10,
+    "min_mean_visitors": null,
+    "list": []
+  },
+  "weights": {"pressure": 1, "growth": 1, "mix": 1, "spill": 1},
+  "risk_cuts": [0.10, 0.25, 0.50],
+
+  "profile_sheets": {"which": "at_risk", "max": 25},
+
+  "paths": {
+    "population": "data/public/Padro_population_by_neighbourhood_2023_2025.csv",
+    "mobility_monthly": "data/telefonica/mobility_monthly_od.csv",
+    "codemap": "data/telefonica/mobility_monthly_od_codemap.csv",
+    "coverage": "data/telefonica/mobility_monthly_od_coverage.csv",
+    "tourism_zip": "data/telefonica/output_limite_legal_turismo_v2.zip",
+    "geometry": "data/public/barris.geojson"
+  },
+
+  "_options": {
+    "hit_rule": "top_quartile | top_tercile | above_city",
+    "segments": "any of Internacional, Nacional, Regional, Residente (mentor question: Internacional only?)",
+    "saturated.method": "top_k_pressure (top k by visitors per resident, 2023-2024) | top_k_pressure_floor (same, only barris with mean monthly unique visitors >= min_mean_visitors) | list (the codes in saturated.list, e.g. [\"01\",\"02\",\"03\",\"04\"])",
+    "weights": "fixed BEFORE the 2025 validation; the 2023-2024 weight check is the only evidence allowed to change them",
+    "profile_sheets.which": "at_risk (Very high + High) | at_risk_and_saturated | all"
+  }
+}

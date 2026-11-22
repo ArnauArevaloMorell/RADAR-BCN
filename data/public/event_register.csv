@@ -1,0 +1,5 @@
+key,venue,lat,lon,setting,attendance_per_day,source,check
+primavera,Parc del Forum,41.4100,2.2200,open-air festival site,,approximate coordinates; the site sits close to the 69/70 barri boundary; verify on OpenStreetMap; add attendance from the organiser's press release,verify
+festa_gracia,Placa de la Vila de Gracia,41.4036,2.1565,street festival spread over the barri,,approximate coordinates; verify,verify
+sonar,Fira Montjuic (Sonar de Dia),41.3743,2.1500,trade-fair venue (Sonar de Nit is at Fira Gran Via; one venue per key here),,approximate coordinates; verify,verify
+mwc,Fira Gran Via (L'Hospitalet),41.3544,2.1280,trade-fair venue OUTSIDE Barcelona (effect on the city comes through hotels and transport),,approximate coordinates; verify,verify

@@ -1,0 +1,13 @@
+window,key,year,name,venue_status,host,scope_check,status,n_placebo,host_observed,host_null_median,host_null_p95,host_excess,host_p_value
+mwc_2023,mwc,2023,Mobile World Congress,outside Barcelona,,n/a,ok,30,,,,,
+mwc_2024,mwc,2024,Mobile World Congress,outside Barcelona,,n/a,ok,30,,,,,
+mwc_2025,mwc,2025,Mobile World Congress,outside Barcelona,,n/a,ok,30,,,,,
+primavera_2023,primavera,2023,Primavera Sound,inside Barcelona (only 29 m from the barri boundary: host assignment is fragile),69,scope = computed host,ok,30,0.5012784617146104,-0.0004776409811609657,0.04083096144631157,0.5017561026957714,0.03225806451612903
+primavera_2024,primavera,2024,Primavera Sound,inside Barcelona (only 29 m from the barri boundary: host assignment is fragile),69,scope = computed host,ok,30,0.43452168794361135,0.0024382983866203874,0.03647413823583447,0.43208338955699094,0.03225806451612903
+primavera_2025,primavera,2025,Primavera Sound,inside Barcelona (only 29 m from the barri boundary: host assignment is fragile),69,scope = computed host,ok,30,0.4959129590548963,-0.0038943833629629483,0.03779764333609742,0.49980734241785923,0.03225806451612903
+sonar_2023,sonar,2023,Sónar,inside Barcelona (only 85 m from the barri boundary: host assignment is fragile),11,n/a,ok,30,0.06436847711351687,-0.0052593233521955685,0.03294648383215526,0.06962780046571244,0.03225806451612903
+sonar_2024,sonar,2024,Sónar,inside Barcelona (only 85 m from the barri boundary: host assignment is fragile),11,n/a,ok,30,0.009052811552812894,-0.0011737075662258548,0.06487845217718609,0.010226519119038747,0.3870967741935484
+sonar_2025,sonar,2025,Sónar,inside Barcelona (only 85 m from the barri boundary: host assignment is fragile),11,n/a,ok,30,0.0004973022194293547,0.005330750184712048,0.05758675670257935,-0.0048334479652826935,0.5483870967741935
+festa_gracia_2023,festa_gracia,2023,Festa Major de Gràcia,inside Barcelona,31,scope = computed host,ok,16,0.5388008320194654,0.0012250121898858875,0.017501046128838616,0.5375758198295795,0.058823529411764705
+festa_gracia_2024,festa_gracia,2024,Festa Major de Gràcia,inside Barcelona,31,scope = computed host,ok,16,0.49722769726598115,-0.0020404238672227927,0.0184527375231247,0.49926812113320396,0.058823529411764705
+festa_gracia_2025,festa_gracia,2025,Festa Major de Gràcia,inside Barcelona,31,scope = computed host,ok,16,0.5029221070061469,-0.0026534749640787655,0.023346103914324,0.5055755819702257,0.058823529411764705

@@ -103,11 +103,12 @@ def evaluate(comp: pd.DataFrame, truth: pd.DataFrame, k: int = 10, rule: str = "
     return {"table": table, "objectives": obj, "universe": list(universe), "hits": hits}
 
 
-def rule_sensitivity(comp: pd.DataFrame, truth: pd.DataFrame, k: int = 10) -> pd.DataFrame:
+def rule_sensitivity(comp: pd.DataFrame, truth: pd.DataFrame, k: int = 10, weights: Optional[dict] = None) -> pd.DataFrame:
     """Index vs baseline precision@k under each hit rule (shows how much the verdict depends on the threshold)."""
     rows = []
     for rule in HIT_RULES:
-        t = evaluate(comp, truth, k=k, rule=rule, variants={"ETI (equal weights)": IX.DEFAULT_WEIGHTS}, ks=(k,))["table"]
+        t = evaluate(comp, truth, k=k, rule=rule, variants={"ETI (equal weights)": weights or IX.DEFAULT_WEIGHTS},
+                     ks=(k,))["table"]
         e = t[t["method"] == "ETI (equal weights)"].iloc[0]
         b = t[t["method"].str.startswith("baseline")].iloc[0]
         rows.append({"hit_rule": rule, "index_hits": e["hits"], "baseline_hits": b["hits"],

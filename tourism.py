@@ -131,3 +131,70 @@ def segment_totals(tv: pd.DataFrame, by: str = "barrio") -> pd.DataFrame:
     out = pd.concat([tot, intl, tour, nseg], axis=1).fillna({"intl": 0, "tourist": 0}).reset_index()
     out["completeness"] = (out["n_segments_ok"] / EXPECTED_SEGMENTS).clip(upper=1.0)
     return out
+
+
+# --------------------------------------------------------------------------- daily tables (T5 barri x day, T2 city x day)
+def _standardise_day(df: pd.DataFrame, sn: T.Sniff) -> pd.DataFrame:
+    """T5/T2 rows -> [day, origen, tipo, visitors (+ raw_barrio)] for Barcelona. The day column is `date_dt`."""
+    need = {k: sn.col(k) for k in ("origen", "tipo_visitante", "visitantes", "cod_municipio")}
+    dcol = sn.col("date_dt", "day", "fecha", "date")
+    miss = [k for k, v in need.items() if v is None] + ([] if dcol else ["date_dt"])
+    if miss:
+        raise ValueError(f"missing columns {miss}; header is {sn.columns}")
+    raw_day = df[dcol].astype(str).str.strip()
+    fmt = T.detect_day_format(raw_day.unique(), None)
+    if fmt == "iso":
+        day = pd.to_datetime(raw_day.str.slice(0, 10), format="%Y-%m-%d", errors="coerce")
+    elif fmt == "compact":
+        day = pd.to_datetime(raw_day, format="%Y%m%d", errors="coerce")
+    else:
+        day = pd.to_datetime(raw_day.str.slice(0, 10).str.replace("-", "/"), format="%d/%m/%Y", errors="coerce")
+    out = pd.DataFrame({
+        "day": day,
+        "muni": pd.to_numeric(df[need["cod_municipio"]], errors="coerce"),
+        "origen": df[need["origen"]].str.strip(),
+        "tipo": df[need["tipo_visitante"]].str.strip(),
+        "visitors": pd.to_numeric(df[need["visitantes"]], errors="coerce"),
+    })
+    cb = sn.col("cod_barrio")
+    if cb:
+        out["raw_barrio"] = df[cb]
+    out = out[(out["muni"] == 8019) & out["day"].notna()].drop(columns="muni")
+    return out
+
+
+def load_barrio_day(source, codemap: C.CodeMap, member: Optional[str] = None) -> pd.DataFrame:
+    """T5 -> [day, barrio, origen, tipo, visitors]; visitors is NaN where the source says NA (< 15 people)."""
+    out = pd.concat([_standardise_day(*_read(m)) for m in _pick(T.list_members(source), "T5", member)],
+                    ignore_index=True)
+    if "raw_barrio" not in out:
+        raise ValueError("no cod_barrio column: this is not T5")
+    out["barrio"] = codemap.apply(out["raw_barrio"])
+    dropped = out["barrio"].isna()
+    if out.loc[~dropped, "barrio"].nunique() < MIN_BARRIOS:
+        raise RuntimeError("fewer than 70 barris mapped from T5 cod_barrio (risk R3): compare with the T4 codes")
+    out = out[~dropped].drop(columns="raw_barrio")
+    out = out.groupby(["day", "barrio", "origen", "tipo"], as_index=False)["visitors"].sum(min_count=1)
+    return out[["day", "barrio", "origen", "tipo", "visitors"]]
+
+
+def load_city_day(source, member: Optional[str] = None) -> pd.DataFrame:
+    """T2 -> [day, origen, tipo, visitors] for Barcelona (municipality-level unique visitors per day)."""
+    out = pd.concat([_standardise_day(*_read(m)) for m in _pick(T.list_members(source), "T2", member)],
+                    ignore_index=True)
+    out = out.groupby(["day", "origen", "tipo"], as_index=False)["visitors"].sum(min_count=1)
+    return out[["day", "origen", "tipo", "visitors"]]
+
+
+def day_totals(td: pd.DataFrame, by: str = "barrio", expected_segments: Optional[int] = None) -> pd.DataFrame:
+    """Daily version of segment_totals: one row per (day[, barrio]) with visitors, intl, tourist, completeness."""
+    keys = ["day"] if by == "city" else ["day", by]
+    ok = td.dropna(subset=["visitors"])
+    g = ok.groupby(keys)
+    out = pd.concat([g["visitors"].sum().rename("visitors"),
+                     ok[ok["origen"] == "Internacional"].groupby(keys)["visitors"].sum().rename("intl"),
+                     ok[ok["tipo"] == "Turista"].groupby(keys)["visitors"].sum().rename("tourist"),
+                     g.size().rename("n_segments_ok")], axis=1).fillna({"intl": 0, "tourist": 0})
+    exp = expected_segments or min(EXPECTED_SEGMENTS, td[["origen", "tipo"]].drop_duplicates().shape[0])
+    out["completeness"] = out["n_segments_ok"] / exp
+    return out.reset_index()
