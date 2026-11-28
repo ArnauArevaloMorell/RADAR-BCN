@@ -1,0 +1,113 @@
+{
+  "_readme": "Alert levels and recommended measures (actions.py, run_forecast.py). Fixed on 28/11/2026 BEFORE any real run of the alerts. Changing a threshold after reading a real result is tuning: record it in the Follow-up Register first.",
+  "fixed_on": "2026-11-28",
+  "rated": "barris with >= 5,000 residents and no data-quality flag; percentiles are taken among them, within each window",
+  "signals": {
+    "peak": "expected load in the window: the barri's current visitors per resident (anchor) times its forecast rise, as a percentile among rated barris",
+    "surge": "the barri's forecast rise minus the city's (median rated barri), as a percentile among rated barris"
+  },
+  "levels": {
+    "act": {
+      "peak_pct_min": 0.9,
+      "surge_pct_min": 0.5,
+      "or_surge_pct_min": 0.95
+    },
+    "prepare": {
+      "peak_pct_min": 0.75,
+      "surge_pct_min": 0.5,
+      "or_surge_pct_min": 0.9
+    },
+    "watch": {
+      "surge_pct_min": 0.75,
+      "or_peak_pct_min": 0.9
+    }
+  },
+  "provisional_below": "medium",
+  "validation": {
+    "lead": 14,
+    "alert": [
+      "prepare",
+      "act"
+    ],
+    "comparators": {
+      "usual suspects": "no forecast: alert (PREPARE+ACT) the 25% most loaded barris now, every window (what a static pressure map gives)",
+      "last year": "the same rules with each barri's own uplift in the same window last year (B2)"
+    },
+    "metrics": "precision and recall of PREPARE+ACT against the levels the actual outcome would have given; recall on the 'new' hotspots: actual PREPARE+ACT barris outside the usual suspects"
+  },
+  "measures": {
+    "act": {
+      "event_host": [
+        "Coordinate access routes, stewards and closing times with the organiser and Guàrdia Urbana",
+        "Add TMB capacity on the lines serving the barri on event days and at closing time",
+        "Reinforce street cleaning and waste collection during and right after the event",
+        "Tell residents in advance: dates, street closures, noise hours"
+      ],
+      "summer": [
+        "Reinforce cleaning and waste collection, with extra shifts at night",
+        "Crowd management at the known hotspots (stewards, one-way flows on narrow streets)",
+        "Extra bus and metro frequency; real-time messages that steer visitors to less loaded areas",
+        "Water points, public toilets and shade at the busiest squares and beaches"
+      ],
+      "easter": [
+        "Reinforce cleaning and waste collection",
+        "Crowd management at monuments and main streets",
+        "Extra public transport frequency on holiday timetables",
+        "Real-time messages that steer visitors to less loaded areas"
+      ],
+      "christmas": [
+        "Extra cleaning and transport around shopping streets, markets and lights",
+        "Crowd management at Christmas markets and lights events",
+        "Coordinate with traders' associations on opening hours and deliveries"
+      ],
+      "event_nearby": [
+        "Prepare for overflow from the nearby event: transport capacity and cleaning on its access routes",
+        "Inform residents of expected crowds and closures"
+      ],
+      "other": [
+        "Reinforce cleaning and waste collection",
+        "Extra public transport capacity",
+        "Crowd management at the busiest points"
+      ]
+    },
+    "prepare": {
+      "event_host": [
+        "Schedule extra cleaning and transport for the event days",
+        "Agree a mobility plan with the organiser",
+        "Prepare resident communication"
+      ],
+      "summer": [
+        "Schedule extra cleaning shifts and check waste capacity",
+        "Alert TMB and Guàrdia Urbana to the expected rise",
+        "Prepare visitor messaging for the busiest days"
+      ],
+      "easter": [
+        "Schedule extra cleaning shifts",
+        "Alert TMB and Guàrdia Urbana to the expected rise",
+        "Prepare visitor messaging"
+      ],
+      "christmas": [
+        "Schedule extra cleaning around shopping streets",
+        "Alert TMB to the expected rise",
+        "Talk to traders' associations"
+      ],
+      "event_nearby": [
+        "Check transport and cleaning capacity on the routes to the nearby event"
+      ],
+      "other": [
+        "Schedule extra cleaning shifts",
+        "Alert TMB and Guàrdia Urbana to the expected rise"
+      ]
+    },
+    "watch": {
+      "any": [
+        "Follow the barri day by day with the Telefónica data",
+        "Re-run the forecast 14 days before the window; no extra resources yet"
+      ]
+    },
+    "provisional": "Forecast far ahead (low confidence): treat the level as a planning hint and re-run within 4 months of the window.",
+    "not_rated": "Not rated: fewer than 5,000 residents or a break in the data."
+  },
+  "principle": "An alert means extra resources beyond what the barri usually gets. The most loaded barris already have their everyday operations; they escalate only when they also rise in the window.",
+  "_levels": "ACT: load >= p90 and rising more than the city (surge >= p50), or surge >= p95. PREPARE: load >= p75 and rising, or surge >= p90. WATCH: surge >= p75, or load >= p90 but steady. NORMAL otherwise."
+}

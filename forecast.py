@@ -187,7 +187,7 @@ def examples(p: Panel, tg: pd.DataFrame, lead: int, anchor_days: int = 28, min_c
         rows.append(pd.DataFrame({
             "target": t["target"], "key": t["key"], "kind": t["kind"], "year": int(t["year"]), "lead": lead,
             "start": t["start"], "end": t["end"], "cutoff": cutoff, "barri": p.barris,
-            "y": y, "y_city": y_c, "ly": ly, "ly_city": ly_c, "trend_rel": tr - tr_c, "trend_city": tr_c,
+            "y": y, "y_city": y_c, "anchor_log": anc, "ly": ly, "ly_city": ly_c, "trend_rel": tr - tr_c, "trend_city": tr_c,
             "intl_share": intl, "weekend": weekend, "host": (np.array(p.barris) == str(t["scope"])).astype(float),
             "log_pop": logpop, "log_days": np.log((t["end"] - t["start"]).days + 1)}))
     ex = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
@@ -264,7 +264,7 @@ def backtest(ex: pd.DataFrame, eval_years, alpha: float = 3.0, eval_kinds=("peri
         cutoff = te["cutoff"].iloc[0]
         tr = ex[(ex["lead"] == lead) & (ex["end"] < cutoff)]
         preds = predict_all(tr, te, alpha)
-        r = te[["target", "key", "kind", "year", "lead", "barri", "y", "y_city", "host"]].copy()
+        r = te[["target", "key", "kind", "year", "lead", "barri", "y", "y_city", "host", "anchor_log"]].copy()
         r["n_train_windows"] = tr["target"].nunique()
         for m, v in preds.items():
             r[m] = v
@@ -345,6 +345,7 @@ def live_forecast(p: Panel, past: pd.DataFrame, future: pd.DataFrame, anchor_day
         out.append(pd.DataFrame({"target": t["target"], "key": t["key"], "kind": t["kind"], "start": t["start"].date(),
                                  "end": t["end"].date(), "lead": L, "barri": te["barri"].to_numpy(),
                                  "host": te["host"].to_numpy(), "has_last_year": te["ly"].notna().to_numpy(),
+                                 "anchor_log": te["anchor_log"].to_numpy(),
                                  "radar": preds["RADAR"], "b2": preds["B2 own last year"],
                                  "model_used": "RADAR" if n_rows >= 200 else "B2 (too little training at this lead)"}))
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()

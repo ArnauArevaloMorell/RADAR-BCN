@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RADAR-BCN</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#17160f;--ink2:#5d5b54;--ink3:#8c8a82;--line:#e3e1d9;--accent:#2a63d6;--up:#d9572b;--down:#2a78d6;--na:#d9d7cf;
+--l0:#ecebe5;--l1:#f3c94b;--l2:#ef8a2f;--l3:#d23a2f;--ok:#1d8a4e;--hi:#1d8a4e;--md:#d49a12;--lo:#9a988f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111210;--card:#1a1b17;--ink:#f1efe8;--ink2:#aaa89f;--ink3:#7c7a72;--line:#2e2f29;--accent:#7aa2ff;--up:#ff8a5c;--down:#6aa7ff;--na:#34352f;--l0:#272824;--l1:#e6bd3f;--l2:#ff9a45;--l3:#ff5a4e;--ok:#4cc28a;--hi:#4cc28a;--md:#e6b43a;--lo:#7c7a72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111210;--card:#1a1b17;--ink:#f1efe8;--ink2:#aaa89f;--ink3:#7c7a72;--line:#2e2f29;--accent:#7aa2ff;--up:#ff8a5c;--down:#6aa7ff;--na:#34352f;--l0:#272824;--l1:#e6bd3f;--l2:#ff9a45;--l3:#ff5a4e;--ok:#4cc28a;--hi:#4cc28a;--md:#e6b43a;--lo:#7c7a72;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header{padding:18px 24px 6px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}h1 b{color:var(--accent)}.sub{color:var(--ink2);margin:0;flex:1 1 320px}
+.badge{background:#c0392b;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600}
+.hdr-btns{display:flex;gap:8px}
+details.how{margin:4px 24px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.how summary{cursor:pointer;font-weight:600}details.how ul{margin:8px 0 0;padding-left:18px;color:var(--ink2)}
+.bar{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:10px 24px;border-bottom:1px solid var(--line)}
+.timeline{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin;align-items:stretch}
+.tl-sep{flex:0 0 auto;align-self:center;font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;padding:0 6px;border-left:1px solid var(--line)}
+.tl-sep:first-child{border-left:0;padding-left:0}
+.chip{flex:0 0 auto;display:flex;flex-direction:column;gap:1px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:var(--card);cursor:pointer;min-width:84px}
+.chip small{color:var(--ink3);font-size:11px}.chip .nm{font-weight:600;font-size:12.5px;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.chip .dot{width:8px;height:8px;border-radius:50%;display:inline-block}.chip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.chip.sealed{border-style:dashed}.chip.sealed.on{border-style:solid}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;padding:5px 10px}
+.seg button.on{background:var(--accent);color:#fff}.seg button:disabled{opacity:.35;cursor:not-allowed}
+.lbl{color:var(--ink2);font-size:12px;margin-right:4px}
+.search{position:relative}.search input{width:210px}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:16px;padding:16px 24px 24px}
+main>section{min-width:0}.full{grid-column:1/-1}
+@media (max-width:920px){.bar{position:static}main{grid-template-columns:1fr;padding:12px 14px}header,.bar{padding-left:14px;padding-right:14px}details.how{margin:4px 14px 0}.search input{width:160px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:15px;margin:0 0 4px}.card h3{font-size:13px;margin:14px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+.note{color:var(--ink2);margin:0 0 10px;font-size:13px}.small{font-size:12px;color:var(--ink2)}
+svg.map{width:100%;height:auto;display:block;max-height:72vh}svg.map path{stroke:var(--card);stroke-width:.7;cursor:pointer;transition:opacity .15s}
+svg.map path.host{stroke:var(--ink);stroke-width:1.8}svg.map path.qf{stroke:var(--ink2);stroke-dasharray:3 2}
+svg.map path.sel{stroke:var(--accent);stroke-width:2.6}svg.map.dim path:not(.hov){opacity:.55}svg.map path.hov{stroke:var(--ink);stroke-width:2}
+.legend{display:flex;align-items:center;gap:6px 12px;font-size:12px;color:var(--ink2);margin-top:8px;flex-wrap:wrap}
+.legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+.legend .grad{height:10px;width:170px;border-radius:3px}
+.banner{border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px;background:color-mix(in srgb,var(--l1) 22%,var(--card));border:1px solid color-mix(in srgb,var(--l1) 55%,var(--card))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:8px 0 6px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:7px 10px}.kpi b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.kpi span{font-size:11.5px;color:var(--ink2)}
+.lvl{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:1px 7px;color:#111}
+.lvl.l3{background:var(--l3);color:#fff}.lvl.l2{background:var(--l2)}.lvl.l1{background:var(--l1)}.lvl.l0{background:var(--l0);color:var(--ink2)}.lvl.lx{background:var(--na);color:var(--ink2)}
+.alist{max-height:430px;overflow:auto;margin-top:6px}
+.grp{font-size:12px;font-weight:700;margin:10px 0 4px;display:flex;align-items:center;gap:8px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.row:hover,.row.sel{background:color-mix(in srgb,var(--accent) 10%,var(--card))}.row .v{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12px;text-align:right}
+.ok{color:var(--ok);font-weight:700}.miss{color:var(--ink3)}
+.tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 6px 22px rgba(0,0,0,.18);display:none;max-width:280px;z-index:9}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink2);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bcard .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.bcard .head h2{margin:0;font-size:18px}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.why div{border:1px solid var(--line);border-radius:8px;padding:7px 10px}.why b{display:block;font-size:15px}.why span{font-size:11.5px;color:var(--ink2)}
+.measures{margin:6px 0 0;padding-left:18px}.measures li{margin:3px 0}
+.hist svg{width:100%;height:auto;display:block}
+.cal-wrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+table.cal{border-collapse:separate;border-spacing:0;font-size:11px;width:auto}
+table.cal th,table.cal td{border-bottom:0;padding:0}
+table.cal thead th{position:sticky;top:0;background:var(--card);z-index:2;height:96px;vertical-align:bottom;padding:0 1px}
+table.cal thead th div{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding:4px 0;color:var(--ink2);font-weight:500}
+table.cal thead th.on div{color:var(--accent);font-weight:700}
+table.cal th.bn{position:sticky;left:0;background:var(--card);z-index:1;padding:0 8px 0 4px;white-space:nowrap;font-weight:500;text-align:left;max-width:190px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+table.cal thead th.bn{z-index:3}table.cal th.bn.on{color:var(--accent);font-weight:700}
+table.cal td i{display:block;width:15px;height:15px;margin:1px;border-radius:3px;cursor:pointer}
+table.cal td i.on{outline:2px solid var(--accent);outline-offset:-1px}table.cal td.sep{border-left:2px solid var(--line)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+code{font-size:11px;word-break:break-all}.muted{color:var(--ink3)}
+.kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:11px}
+</style></head><body>
+<header><h1>RADAR<b>·</b>BCN</h1><p class="sub">Which barris will be under tourist pressure in the next peak, weeks ahead, and what to do about it. Built on Telefónica mobile data.</p>
+<span id="badge"></span><div class="hdr-btns"><button id="share" title="Copy a link to this view">Copy link</button><button id="theme" title="Light / dark" aria-label="Toggle light or dark theme">◐</button></div></header>
+<details class="how"><summary>How to read this</summary><ul>
+<li><b>Pick a window</b> on the timeline: dashed = sealed forecasts made from data up to <span id="dend"></span>; solid = 2024–2025 windows where you can compare the forecast with what happened. <span class="kbd">←</span> <span class="kbd">→</span> move between windows.</li>
+<li><b>Alert levels</b> mean extra resources beyond a barri's usual: <span class="lvl l3">act</span> heavily loaded and rising, or an extreme surge; <span class="lvl l2">prepare</span> loaded and rising, or a strong surge; <span class="lvl l1">watch</span> rising more than most, or very loaded but steady.</li>
+<li><b>Load</b> = visitors per resident expected in the window, ranked among barris. <b>Surge</b> = rise beyond the city. Only percentiles and percentages are shown.</li>
+<li><b>Click a barri</b> (map, list, calendar or search <span class="kbd">/</span>) for its level, why, recommended measures and history. Grey hatched = not rated (under 5,000 residents); dashed outline = break in the data.</li>
+<li><b>Confidence</b> comes from the backtest at the same distance ahead: forecasts are reliable up to about 4 months.</li></ul></details>
+<div class="bar"><div class="timeline" id="tl" role="listbox" aria-label="Windows"></div>
+<div class="ctrls">
+ <span><span class="lbl">Colour</span><span class="seg" id="colour"><button data-v="alert" class="on">Alert level</button><button data-v="rise">Rise vs city</button></span></span>
+ <span><span class="lbl">Show</span><span class="seg" id="show"><button data-v="forecast" class="on">Forecast</button><button data-v="actual">Actual</button><button data-v="error">Error</button></span></span>
+ <span id="leadwrap"><span class="lbl">Days ahead</span><span class="seg" id="lead"></span></span>
+ <span class="search"><input id="q" list="barris" placeholder="Search a barri…" aria-label="Search a barri"><datalist id="barris"></datalist></span>
+ <button id="csv" title="Download this window's alerts as CSV">Export CSV</button>
+</div></div>
+<main>
+ <section class="card"><h2 id="maptitle"></h2><p class="note" id="mapnote"></p>
+  <svg class="map" id="map" role="img" aria-label="Map of Barcelona's 73 barris"><defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--na)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--card)" stroke-width="1.6"/></pattern></defs></svg>
+  <div class="legend" id="legend"></div></section>
+ <section class="card"><h2 id="wtitle"></h2><p class="note" id="wsub"></p><div id="wbanner"></div><div class="kpis" id="kpis"></div><div class="alist" id="alist"></div></section>
+ <section class="card full bcard" id="bcard"><h2>Barri</h2><p class="note">Click a barri on the map, in the alert list or in the calendar, or search for it.</p></section>
+ <section class="card full"><h2>Pressure calendar</h2><p class="note">Every rated barri (rows) in every window (columns), coloured by alert level. Click a cell to open that window and barri. <span id="calnote"></span></p>
+  <div class="ctrls" style="margin-bottom:8px"><span class="lbl">Backtest cells</span><span class="seg" id="calmode"><button data-v="forecast" class="on">Forecast</button><button data-v="actual">Actual</button></span>
+  <span class="lbl">Rows</span><span class="seg" id="calrows"><button data-v="alerts" class="on">With alerts</button><button data-v="all">All</button></span></div>
+  <div class="cal-wrap"><table class="cal" id="cal"></table></div></section>
+ <section class="card full" id="track"><h2>Track record</h2><p class="note" id="vnote"></p><div class="two">
+  <div><h3>Do the alerts work?</h3><table id="valt"></table><p class="small" id="valn"></p></div>
+  <div><h3>Forecast accuracy by days ahead</h3><table id="ev"></table></div></div>
+  <div class="two"><div><h3>Hotspots caught beyond the usual suspects</h3><p class="small">Flagged PREPARE/ACT ahead of time, not among the 25% most loaded barris, and it did happen. Click to open.</p><table id="caught"></table></div>
+  <div><h3>Recurring hotspots 2024–2025</h3><p class="small">Actually at PREPARE or ACT in at least half of the windows.</p><table id="recur"></table>
+  <h3>Data quality</h3><p class="small" id="qnote"></p></div></div>
+  <p class="small" id="seal"></p></section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id),N=D.names,ELIG=new Set(D.eligible),QF=new Set(D.quality||[]);
+const RATED=c=>ELIG.has(c)&&!QF.has(c);
+const LV=['normal','watch','prepare','act'],LVN={'-1':'not rated',0:'normal',1:'watch',2:'prepare',3:'act'};
+const SHORT={christmas:'Christmas',easter:'Easter',summer:'Summer',mwc:'MWC',primavera:'Primavera Sound',sonar:'Sónar',sant_joan:'Sant Joan',festa_gracia:'Festa de Gràcia',merce:'La Mercè',cruilla:'Cruïlla',godo:'Godó',ise:'ISE',marathon:'Marathon',sants:'Festa de Sants',smart_city:'Smart City Expo',sant_jordi:'Sant Jordi',seafood:'Seafood Expo',wine_week:'Wine Week'};
+const CTX={event_host:'hosts the event',event_nearby:'near an event',summer:'summer peak',easter:'Easter peak',christmas:'Christmas',other:'peak'};
+const fmt=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+(+v).toFixed(1)+'%',pp=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+(+v).toFixed(1)+' pp';
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const short=w=>{const y=+w.target.split('_').pop();const k=SHORT[w.key]||w.label;return w.key==='christmas'?`${k} ${y-1}–${String(y).slice(2)}`:`${k} ${y}`};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+if(D.mode==='synthetic')$('badge').innerHTML='<span class="badge">SYNTHETIC DATA · not a finding</span>';
+$('dend').textContent=D.seal.data_end||'the end of the data';
+// ---------------------------------------------------------------- state
+const S={w:null,b:null,lead:String(D.verdict.lead),colour:'alert',show:'forecast',cal:'forecast',rows:'alerts'};
+const WIN=D.windows,byId=Object.fromEntries(WIN.map(w=>[w.id,w]));
+function cur(){return byId[S.w]}
+function L(w=cur()){const ks=Object.keys(w.leads);return w.leads[ks.includes(S.lead)?S.lead:ks[0]]}
+function leadOf(w){const ks=Object.keys(w.leads);return ks.includes(S.lead)?S.lead:ks[0]}
+function level(w,c,mode){const d=L(w);if(!RATED(c))return -1;const m=(mode||S.show)==='actual'?d.al:d.lv;return m&&m[c]!=null?m[c]:null}
+function rise(w,c){const d=L(w);if(S.show==='actual')return d.ar?.[c];if(S.show==='error')return d.rv?.[c]==null||d.ar?.[c]==null?null:d.rv[c]-d.ar[c];return d.rv?.[c]}
+// ---------------------------------------------------------------- theme, URL
+try{const t=localStorage.getItem('radar-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+$('theme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('radar-theme',r.dataset.theme)}catch(e){};render()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+function toHash(){const p=new URLSearchParams({w:S.w,c:S.colour,s:S.show,l:S.lead});if(S.b)p.set('b',S.b);history.replaceState(null,'','#'+p)}
+function fromHash(){const p=new URLSearchParams(location.hash.slice(1));if(p.get('w')&&byId[p.get('w')])S.w=p.get('w');if(p.get('b')&&N[p.get('b')])S.b=p.get('b');
+ if(['alert','rise'].includes(p.get('c')))S.colour=p.get('c');if(['forecast','actual','error'].includes(p.get('s')))S.show=p.get('s');if(p.get('l'))S.lead=p.get('l')}
+$('share').onclick=async()=>{toHash();try{await navigator.clipboard.writeText(location.href);$('share').textContent='Link copied'}catch(e){$('share').textContent='Copy from the address bar'}setTimeout(()=>$('share').textContent='Copy link',1600)};
+// ---------------------------------------------------------------- map
+let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;D.geo.features.forEach(f=>f.rings.forEach(r=>r.forEach(([x,y])=>{mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mny=Math.min(mny,y);mxy=Math.max(mxy,y)})));
+const kx=Math.cos((mny+mxy)/2*Math.PI/180),sc=Math.min(1000/((mxx-mnx)*kx),800/(mxy-mny));
+$('map').setAttribute('viewBox',`0 0 ${Math.ceil((mxx-mnx)*kx*sc)} ${Math.ceil((mxy-mny)*sc)}`);
+const P=([x,y])=>((x-mnx)*kx*sc).toFixed(1)+','+((mxy-y)*sc).toFixed(1),paths={};
+D.geo.features.forEach(f=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',f.rings.map(r=>'M'+r.map(P).join('L')+'Z').join(''));
+ p.dataset.code=f.code;p.setAttribute('tabindex','-1');$('map').appendChild(p);paths[f.code]=p;
+ p.addEventListener('mousemove',e=>tip(e,f.code));p.addEventListener('mouseleave',()=>{$('tip').style.display='none';hover(null)});p.addEventListener('mouseenter',()=>hover(f.code));
+ p.addEventListener('click',()=>select(f.code))});
+function hover(c){$('map').classList.toggle('dim',!!c);Object.values(paths).forEach(p=>p.classList.remove('hov'));if(c&&paths[c])paths[c].classList.add('hov');
+ document.querySelectorAll('.row').forEach(r=>r.classList.toggle('sel',r.dataset.b===c||r.dataset.b===S.b))}
+function fillOf(w,c,scale){if(!ELIG.has(c)||QF.has(c))return 'url(#hatch)';
+ if(S.colour==='alert'){const l=level(w,c);return l==null?css('--na'):css('--l'+Math.max(0,l))}
+ const v=rise(w,c);if(v==null)return css('--na');const t=Math.max(-1,Math.min(1,v/scale));
+ return `color-mix(in srgb, ${t>=0?css('--up'):css('--down')} ${Math.round(Math.abs(t)*100)}%, ${css('--card')})`}
+// ---------------------------------------------------------------- timeline
+function buildTimeline(){const tl=$('tl');tl.innerHTML='';let grp=null;
+ WIN.forEach(w=>{if(w.group!==grp){grp=w.group;const s=document.createElement('span');s.className='tl-sep';s.textContent=grp==='sealed'?'Sealed forecasts →':'Backtest 2024–25';tl.appendChild(s)}
+  const b=document.createElement('button');b.className='chip'+(w.group==='sealed'?' sealed':'');b.dataset.id=w.id;b.setAttribute('role','option');
+  b.onclick=()=>{S.w=w.id;render()};tl.appendChild(b)});}
+function chipDot(w){if(w.group==='sealed')return {high:css('--hi'),medium:css('--md'),low:css('--lo')}[w.conf]||css('--lo');
+ const r=L(w).score?.RADAR?.rho;return r==null?css('--lo'):r>=.5?css('--hi'):r>=.3?css('--md'):css('--lo')}
+function renderTimeline(){document.querySelectorAll('.chip').forEach(b=>{const w=byId[b.dataset.id];b.classList.toggle('on',w.id===S.w);b.setAttribute('aria-selected',w.id===S.w);
+ const sub=w.group==='sealed'?`${leadOf(w)} days ahead · ${w.conf||''}`:`rank corr. ${(L(w).score?.RADAR?.rho??0).toFixed(2)}`;
+ b.innerHTML=`<span class="nm"><span class="dot" style="background:${chipDot(w)}"></span>${esc(short(w))}</span><small>${w.start.slice(5).split('-').reverse().join('/')}${w.end!==w.start?'–'+w.end.slice(5).split('-').reverse().join('/'):''} · ${sub}</small>`});
+ const on=document.querySelector('.chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}
+// ---------------------------------------------------------------- controls
+function seg(id,key,after){document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{if(b.disabled)return;S[key]=b.dataset.v;(after||render)()})}
+seg('colour','colour');seg('show','show');seg('calmode','cal',renderCal);seg('calrows','rows',renderCal);
+function syncSeg(id,val){document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
+function renderControls(){const w=cur(),bt=w.group==='backtest';
+ document.querySelectorAll('#show button').forEach(b=>{b.disabled=!bt&&b.dataset.v!=='forecast'||(b.dataset.v==='error'&&S.colour==='alert')});
+ if(!bt||(S.show==='error'&&S.colour==='alert'))S.show=bt&&S.show!=='error'?S.show:'forecast';
+ syncSeg('colour',S.colour);syncSeg('show',S.show);syncSeg('calmode',S.cal);syncSeg('calrows',S.rows);
+ const ls=Object.keys(w.leads).sort((a,b)=>a-b);$('leadwrap').style.display=bt?'':'none';
+ $('lead').innerHTML=ls.map(x=>`<button data-v="${x}" class="${x===leadOf(w)?'on':''}">${x} d</button>`).join('');
+ document.querySelectorAll('#lead button').forEach(b=>b.onclick=()=>{S.lead=b.dataset.v;render()})}
+const dl=$('barris');Object.entries(N).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([c,n])=>{const o=document.createElement('option');o.value=n;dl.appendChild(o)});
+$('q').addEventListener('change',e=>{const c=Object.keys(N).find(k=>N[k].toLowerCase()===e.target.value.trim().toLowerCase());if(c){select(c);e.target.value=''}});
+// ---------------------------------------------------------------- render
+function select(c){S.b=c;render();$('bcard').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function render(){renderControls();renderTimeline();renderMap();renderWindow();renderBarri();renderCal();toHash()}
+function renderMap(){const w=cur(),d=L(w);const vs=Object.keys(N).filter(RATED).map(c=>Math.abs(rise(w,c)??0)).sort((a,b)=>a-b);const scale=Math.max(1,vs[Math.floor(vs.length*.95)]||1);
+ Object.entries(paths).forEach(([c,p])=>{p.style.fill=fillOf(w,c,scale);p.classList.toggle('host',w.host.includes(c));p.classList.toggle('qf',QF.has(c));p.classList.toggle('sel',c===S.b)});
+ const what={forecast:'forecast',actual:'what happened',error:'forecast minus actual'}[S.show];
+ $('maptitle').textContent=`${short(w)} · ${S.colour==='alert'?'alert level':'rise vs city'}, ${what}`;
+ $('mapnote').textContent=(w.group==='sealed'?`Sealed forecast made ${leadOf(w)} days ahead.`:`Forecast made ${leadOf(w)} days ahead with the data available then.`)+` Bold outline: event venue barri.`;
+ if(S.colour==='alert'){const cnt=[0,0,0,0];Object.keys(N).forEach(c=>{const l=level(w,c);if(l!=null&&l>=0)cnt[l]++});
+  $('legend').innerHTML=[3,2,1,0].map(l=>`<span><span class="sw" style="background:var(--l${l})"></span>${LV[l]} <b>${cnt[l]}</b></span>`).join('')+`<span><span class="sw" style="background:url(#hatch);background:var(--na)"></span>not rated</span>`}
+ else $('legend').innerHTML=`<span>${S.show==='error'?'forecast too low':'rises less'}</span><span class="grad" style="background:linear-gradient(90deg,var(--down),var(--card),var(--up))"></span><span>${S.show==='error'?'forecast too high':'rises more'}</span><span class="muted">±${scale.toFixed(0)} pp</span>`}
+function renderWindow(){const w=cur(),d=L(w),bt=w.group==='backtest';
+ $('wtitle').textContent=short(w);$('wsub').textContent=`${w.label} · ${w.start}${w.end!==w.start?' → '+w.end:''} · ${bt?'backtest: forecast vs what happened':'sealed forecast'}`;
+ const evr=D.evidence.filter(e=>e.model==='RADAR'),near=evr.reduce((a,e)=>Math.abs(e.lead-(+leadOf(w)))<Math.abs(a.lead-(+leadOf(w)))?e:a,evr[0]||{lead:0,rho:0});
+ $('wbanner').innerHTML=!bt&&w.conf==='low'?`<div class="banner"><b>Provisional.</b> Forecast ${leadOf(w)} days ahead; at that distance the backtest rank correlation is only ${near.rho.toFixed(2)} (tested at ${near.lead} days). Treat the levels as a planning hint and re-run closer to the window.</div>`:'';
+ const cnt=[0,0,0,0];Object.keys(N).forEach(c=>{const l=level(w,c,'forecast');if(l!=null&&l>=0)cnt[l]++});
+ let k=`<div class="kpi"><b style="color:var(--l3)">${cnt[3]}</b><span>act</span></div><div class="kpi"><b style="color:var(--l2)">${cnt[2]}</b><span>prepare</span></div><div class="kpi"><b>${cnt[1]}</b><span>watch</span></div>`;
+ if(bt){const al=d.al||{},F=Object.keys(d.lv||{}).filter(c=>RATED(c)&&d.lv[c]>=2),hit=F.filter(c=>al[c]>=2).length;
+  k+=`<div class="kpi"><b>${(d.score?.RADAR?.rho??0).toFixed(2)}</b><span>rank correlation</span></div><div class="kpi"><b>${hit}/${F.length}</b><span>alerts right</span></div>`}
+ else{const ev=D.evidence.filter(e=>e.model==='RADAR'),lead=+leadOf(w),nr=ev.reduce((a,e)=>Math.abs(e.lead-lead)<Math.abs(a.lead-lead)?e:a,ev[0]||{lead:0,rho:0});
+  k+=`<div class="kpi"><b>${w.conf||'–'}</b><span>confidence (${nr.rho.toFixed(2)} at ${nr.lead} d)</span></div>`}
+ $('kpis').innerHTML=k;
+ const rows=c=>{const l=d.lv?.[c],a=d.al?.[c];return `<div class="row" data-b="${c}"><span>${esc(N[c])}${w.host.includes(c)?' ★':''}</span><span class="v">${pp(d.rv?.[c])}</span><span class="v">${bt?(a>=2?'<span class="ok" title="really PREPARE/ACT">✓</span>':`<span class="miss" title="actual: ${LVN[a]}">·</span>`):''}</span></div>`};
+ let h='';[3,2,1].forEach(l=>{const cs=Object.keys(d.lv||{}).filter(c=>RATED(c)&&d.lv[c]===l).sort((a,b)=>(d.pk[b]??0)-(d.pk[a]??0));
+  if(cs.length)h+=`<div class="grp"><span class="lvl l${l}">${LV[l]}</span><span class="muted">${cs.length} · rise vs city${bt?' · ✓ really alerted':''}</span></div>`+cs.map(rows).join('')});
+ if(bt){const missed=Object.keys(d.al||{}).filter(c=>RATED(c)&&d.al[c]>=2&&!(d.lv?.[c]>=2));
+  if(missed.length)h+=`<div class="grp"><span class="lvl l0">missed</span><span class="muted">really PREPARE/ACT, not flagged</span></div>`+missed.map(c=>`<div class="row" data-b="${c}"><span>${esc(N[c])}</span><span class="v">${pp(d.ar?.[c])}</span><span class="v">${LVN[d.al[c]]}</span></div>`).join('')}
+ $('alist').innerHTML=h||'<p class="small">No alerts in this window.</p>';
+ document.querySelectorAll('#alist .row').forEach(r=>{r.onclick=()=>select(r.dataset.b);r.onmouseenter=()=>hover(r.dataset.b);r.onmouseleave=()=>hover(null);r.classList.toggle('sel',r.dataset.b===S.b)})}
+function measures(l,ctx){const m=D.measures;if(l===1)return m.watch.any;if(l>=2)return (m[LV[l]][ctx]||m[LV[l]].other);return []}
+function renderBarri(){const c=S.b,box=$('bcard');if(!c){return}
+ const w=cur(),d=L(w),bt=w.group==='backtest',l=level(w,c,'forecast'),ctx=d.ctx?.[c]||'other',rated=RATED(c);
+ const ms=rated?measures(l,ctx):[];const lv=l==null?'<span class="lvl lx">no level</span>':l<0?'<span class="lvl lx">not rated</span>':`<span class="lvl l${l}">${LV[l]}</span>`;
+ let why=`<div><b>${d.pk?.[c]!=null?'top '+Math.max(1,100-d.pk[c])+'%':'–'}</b><span>load in this window (percentile ${d.pk?.[c]??'–'})</span></div>
+ <div><b>${pp(d.rv?.[c])}</b><span>forecast rise vs city</span></div><div><b>${fmt(d.f?.[c])}</b><span>forecast rise over its own level</span></div>
+ <div><b>${fmt(d.s?.[c])}</b><span>same window last year</span></div>`;
+ if(bt)why+=`<div><b>${fmt(d.a?.[c])}</b><span>what happened (${LVN[d.al?.[c]]??'–'})</span></div>`;
+ why+=`<div><b>${d.us?.[c]>=2?'yes':'no'}</b><span>among the usual suspects (25% most loaded now)</span></div>`;
+ const notes=[];if(!ELIG.has(c))notes.push(D.measures.not_rated);if(QF.has(c))notes.push('Data break: its level vs the city doubles or halves between years, so it is left out of rankings.');
+ if(!bt&&w.conf==='low')notes.push(D.measures.provisional);
+ box.innerHTML=`<div class="head"><h2>${esc(N[c])}</h2>${lv}<span class="small">${esc(short(w))} · ${CTX[ctx]||''}${w.host.includes(c)?' · event venue':''}</span><button id="clr" style="margin-left:auto">Close</button></div>
+ ${notes.map(n=>`<div class="banner">${esc(n)}</div>`).join('')}<div class="why">${why}</div>
+ ${ms.length?`<h3>Recommended measures</h3><ul class="measures">${ms.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:rated&&l===0?'<p class="small">Normal: no extra resources needed for this window.</p>':''}
+ <h3>History: rise vs city in every window (forecast vs actual)</h3><div class="hist">${hist(c)}</div>`;
+ $('clr').onclick=()=>{S.b=null;box.innerHTML='<h2>Barri</h2><p class="note">Click a barri on the map, in the alert list or in the calendar, or search for it.</p>';render()};
+ box.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{S.w=e.dataset.w;render()})}
+function hist(c){const rows=WIN.map(w=>{const d=L(w);return {w,f:d.rv?.[c],a:d.ar?.[c],l:d.lv?.[c]}}).filter(r=>r.f!=null);if(!rows.length)return '<p class="small">No forecasts for this barri.</p>';
+ const mx=Math.max(5,...rows.map(r=>Math.max(Math.abs(r.f),Math.abs(r.a||0)))),bw=Math.max(12,Math.min(28,Math.floor(1100/rows.length))),h=150,z=h/2,W=rows.length*bw+40;
+ let s=`<svg viewBox="0 0 ${W} ${h+92}" role="img" aria-label="History"><line x1="30" x2="${W-6}" y1="${z}" y2="${z}" stroke="var(--line)"/><text x="2" y="12" font-size="9" fill="var(--ink3)">+${mx.toFixed(0)}</text><text x="2" y="${h}" font-size="9" fill="var(--ink3)">−${mx.toFixed(0)}</text>`;
+ rows.forEach((r,i)=>{const x=34+i*bw,on=r.w.id===S.w,hf=r.f/mx*(z-4);
+  if(on)s+=`<rect x="${x-1}" y="0" width="${bw}" height="${h+4}" fill="var(--accent)" opacity=".1"/>`;
+  s+=`<g data-w="${r.w.id}" style="cursor:pointer"><rect x="${x}" y="0" width="${bw-2}" height="${h+90}" fill="transparent"/><rect x="${x+1}" y="${hf>0?z-hf:z}" width="${bw/2-2}" height="${Math.max(1,Math.abs(hf))}" fill="var(--up)" opacity="${r.w.group==='sealed'?.55:1}"><title>${esc(short(r.w))}: forecast ${pp(r.f)}</title></rect>`;
+  if(r.a!=null){const ha=r.a/mx*(z-4);s+=`<rect x="${x+bw/2}" y="${ha>0?z-ha:z}" width="${bw/2-2}" height="${Math.max(1,Math.abs(ha))}" fill="var(--down)"><title>${esc(short(r.w))}: actual ${pp(r.a)}</title></rect>`}
+  s+=`<rect x="${x+1}" y="${h+6}" width="${bw-4}" height="6" rx="2" fill="${r.l==null||r.l<0?css('--na'):css('--l'+r.l)}"/>`;
+  s+=`<text x="${x+bw/2}" y="${h+18}" font-size="9" fill="${on?css('--accent'):css('--ink2')}" transform="rotate(55 ${x+bw/2} ${h+18})">${esc(short(r.w))}</text></g>`});
+ return s+`</svg><p class="small">Orange: forecast (faded = sealed) · blue: actual · strip: alert level. Click a bar to open the window.</p>`}
+function renderCal(){const t=$('cal');const cols=WIN;
+ const lvl=(w,c)=>{const d=L(w);if(!RATED(c))return -1;if(w.group==='backtest'&&S.cal==='actual')return d.al?.[c]??null;return d.lv?.[c]??null};
+ let rows=Object.keys(N).filter(RATED).map(c=>({c,k:cols.reduce((a,w)=>a+((lvl(w,c)??0)>=2?1:0),0)}));
+ if(S.rows==='alerts')rows=rows.filter(r=>r.k>0);rows.sort((a,b)=>b.k-a.k||N[a.c].localeCompare(N[b.c]));
+ let h='<thead><tr><th class="bn">Barri · alerts</th>'+cols.map((w,i)=>`<th class="${w.id===S.w?'on':''}" title="${esc(w.label)}"><div>${esc(short(w))}${w.group==='sealed'?' ·s':''}</div></th>`).join('')+'</tr></thead><tbody>';
+ rows.forEach(r=>{h+=`<tr><th class="bn ${r.c===S.b?'on':''}" data-b="${r.c}">${esc(N[r.c])} <span class="muted">${r.k}</span></th>`+cols.map((w,i)=>{const l=lvl(w,r.c);const sep=i>0&&cols[i-1].group!==w.group?' class="sep"':'';
+  return `<td${sep}><i data-w="${w.id}" data-b="${r.c}" class="${w.id===S.w&&r.c===S.b?'on':''}" style="background:${l==null?css('--na'):css('--l'+Math.max(0,l))}" title="${esc(N[r.c])} · ${esc(short(w))}: ${LVN[l]??'–'}"></i></td>`}).join('')+'</tr>'});
+ t.innerHTML=h+'</tbody>';$('calnote').textContent=`${rows.length} barris shown; "·s" = sealed window.`;
+ t.querySelectorAll('i').forEach(e=>e.onclick=()=>{S.w=e.dataset.w;S.b=e.dataset.b;render()});t.querySelectorAll('th.bn[data-b]').forEach(e=>e.onclick=()=>select(e.dataset.b))}
+// ---------------------------------------------------------------- tooltip, CSV, keys
+function tip(e,c){const w=cur(),d=L(w),t=$('tip');const l=level(w,c,'forecast');
+ t.innerHTML=`<b>${esc(N[c])}</b> ${l==null?'':l<0?'<span class="lvl lx">not rated</span>':`<span class="lvl l${l}">${LV[l]}</span>`}<br>Forecast rise vs city ${pp(d.rv?.[c])} · load pct ${d.pk?.[c]??'–'}`+
+ (w.group==='backtest'?`<br>Actual ${pp(d.ar?.[c])} (${LVN[d.al?.[c]]??'–'})`:'')+(QF.has(c)?'<br><span class="small">⚠ data break, not ranked</span>':'');
+ t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-290)+'px';t.style.top=(e.clientY+14)+'px'}
+$('csv').onclick=()=>{const w=cur(),d=L(w),bt=w.group==='backtest';const hd=['barri_code','barri','level','context','load_percentile','surge_percentile','forecast_rise_vs_city_pp'].concat(bt?['actual_level','actual_rise_vs_city_pp']:[]).concat(['measures']);
+ const rs=Object.keys(N).sort().map(c=>{const l=level(w,c,'forecast'),ctx=d.ctx?.[c]||'';return [c,N[c],LVN[l]??'',ctx,d.pk?.[c]??'',d.su?.[c]??'',d.rv?.[c]??''].concat(bt?[LVN[d.al?.[c]]??'',d.ar?.[c]??'']:[]).concat([(RATED(c)&&l!=null?measures(l,ctx):[]).join(' | ')])});
+ const q=v=>`"${String(v).replace(/"/g,'""')}"`;const blob=new Blob([[hd,...rs].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`RADAR-BCN_${w.target}_alerts.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;const i=WIN.findIndex(w=>w.id===S.w);
+ if(e.key==='ArrowRight'&&i<WIN.length-1){S.w=WIN[i+1].id;render();e.preventDefault()}else if(e.key==='ArrowLeft'&&i>0){S.w=WIN[i-1].id;render();e.preventDefault()}
+ else if(e.key==='/'){$('q').focus();e.preventDefault()}else if(e.key==='Escape'&&S.b){$('clr')?.click()}});
+// ---------------------------------------------------------------- track record (static)
+(function(){const v=D.verdict,p=v.paired||{},av=(D.alerts||{}).validation||{};
+ $('vnote').innerHTML=`Every 2024–2025 window was forecast using only data available at the time. Who rises most: rank correlation between forecast and actual rise across barris. Test fixed in advance (${v.lead} days ahead, ${esc(v.definition)} visitors): RADAR ${(v.radar??0).toFixed(2)} vs last-year pattern ${(v.b2??0).toFixed(2)}, difference ${(p.mean_diff??0).toFixed(3)} with 90% interval [${(p.ci90||[0,0])[0].toFixed(3)}, ${(p.ci90||[0,0])[1].toFixed(3)}]: <b>${v.success?'met':'not met'}</b> (the whole interval had to be above 0).`;
+ const sm=av.summary||{};$('valt').innerHTML='<tr><th>Alerts from</th><th class="n">per window</th><th class="n">precision</th><th class="n">recall</th><th class="n">new hotspots</th></tr>'+
+  Object.entries(sm).map(([m,d])=>`<tr><td>${m==='RADAR'?'<b>RADAR</b>':m}</td><td class="n">${d.alerts_per_window.toFixed(1)}</td><td class="n">${Math.round(d.precision*100)}%</td><td class="n">${Math.round(d.recall*100)}%</td><td class="n">${d.new_hits}/${d.new_hotspots} (${Math.round(d.new_recall*100)}%)</td></tr>`).join('');
+ const ci=av.new_recall_ci90||[];$('valn').textContent=av.n_windows?`${av.n_windows} windows, alerts made ${av.lead} days ahead. New hotspots = really PREPARE/ACT but outside the 25% most loaded barris. RADAR minus last year on new hotspots: 90% interval [${Math.round((ci[0]||0)*100)}, ${Math.round((ci[1]||0)*100)}] points.`:'';
+ const ev=D.evidence;const leads=[...new Set(ev.map(e=>e.lead))].sort((a,b)=>a-b);
+ $('ev').innerHTML='<tr><th>Days ahead</th><th class="n">RADAR</th><th class="n">last year</th><th class="n">top-'+D.topk+' caught</th><th class="n">chance</th></tr>'+leads.map(l=>{const r=ev.find(e=>e.lead===l&&e.model==='RADAR')||{},b=ev.find(e=>e.lead===l&&e.model!=='RADAR')||{};
+  return `<tr><td>${l}</td><td class="n"><b>${(r.rho??0).toFixed(2)}</b></td><td class="n">${(b.rho??0).toFixed(2)}</td><td class="n">${r.topk==null?'–':Math.round(r.topk*100)+'%'}</td><td class="n">${Math.round((r.chance||0)*100)}%</td></tr>`}).join('');
+ const cg=(D.alerts.caught||[]).slice().sort((a,b)=>(b.ar??0)-(a.ar??0));
+ $('caught').innerHTML='<tr><th>Window</th><th>Barri</th><th>Forecast → actual</th><th class="n">actual vs city</th></tr>'+cg.map(r=>{const w=byId['b:'+r.t];return `<tr data-w="b:${r.t}" data-b="${r.b}" style="cursor:pointer"><td>${w?esc(short(w)):r.t}</td><td>${esc(N[r.b])}</td><td><span class="lvl l${r.lv}">${LV[r.lv]}</span> → <span class="lvl l${r.al}">${LV[r.al]}</span></td><td class="n">${pp(r.ar)}</td></tr>`}).join('')||'<tr><td>None</td></tr>';
+ $('caught').querySelectorAll('tr[data-w]').forEach(e=>e.onclick=()=>{S.w=e.dataset.w;S.lead=String(D.vlead);S.b=e.dataset.b;render();window.scrollTo({top:0,behavior:'smooth'})});
+ $('recur').innerHTML='<tr><th>Barri</th><th class="n">windows at PREPARE/ACT</th></tr>'+(D.alerts.recurring||[]).map(r=>`<tr data-b="${r.b}" style="cursor:pointer"><td>${esc(N[r.b])}</td><td class="n">${r.k} of ${r.n}</td></tr>`).join('');
+ $('recur').querySelectorAll('tr[data-b]').forEach(e=>e.onclick=()=>select(e.dataset.b));
+ $('qnote').textContent=QF.size?`${QF.size} barris have a break in the data (their level relative to the city doubles or halves between years): ${[...QF].map(c=>N[c]).join(', ')}. They are left out of every ranking.`:'No data breaks found.';
+ $('seal').innerHTML=D.seal.sha256?`Sealed forecasts fingerprint (sha256 of live_forecasts.csv): <code>${D.seal.sha256}</code>`:''})();
+// ---------------------------------------------------------------- start
+addEventListener('hashchange',()=>{fromHash();render()});
+buildTimeline();fromHash();
+if(!S.w){const s=WIN.find(w=>w.group==='sealed'&&w.conf!=='low')||WIN.find(w=>w.group==='sealed')||WIN[WIN.length-1];S.w=s.id}
+render();
+</script></body></html>

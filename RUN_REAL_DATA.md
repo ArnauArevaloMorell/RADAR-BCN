@@ -28,7 +28,9 @@ open outputs/real/dashboard/RADAR-BCN.html
 `run_forecast.py` backtests the forecast on every 2024–2025 critical window at 7, 14 and 28 days ahead for four
 visitor definitions, gives the verdict against the rule fixed in `forecast_config.json`, and forecasts every
 critical window from September 2025 to August 2026 (`outputs/real/forecast/live/live_forecasts.csv`).
-Read `outputs/real/forecast/FORECAST_SHEET.md`.
+Read `outputs/real/forecast/FORECAST_SHEET.md`: the backtest, the sealed forecasts, the data-quality flags and the
+alert section (do the alerts work, hotspots caught beyond the usual suspects, recurring hotspots, alerts per sealed
+window). The sealed file `live/live_forecasts.csv` is never changed by the alerts; they go to `live/alerts_live.csv`.
 
 ## 2 · Seal the forecasts (once the dates are right)
 

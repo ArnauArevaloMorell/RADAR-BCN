@@ -14,12 +14,13 @@ Which barris are becoming touristified before it shows in the usual numbers? Bui
 | **Core: RADAR peak forecast** (`run_forecast.py`) | **Run on real data 28/11.** 14 days ahead, RADAR ranks which barris rise most in a critical window with Spearman 0.47 over 26 windows of 2024-2025 (0.63 for Easter, summer and Christmas); about half of its top-10 forecast risers are real top-10 risers (chance 15%). Same picture at 7 and 28 days and for every visitor definition. The pre-registered test (RADAR beats each barri's own last-year pattern with the 90% interval above 0) is **not met at 14 days** (+0.04, [-0.01, +0.09]); it is met at 7 days (+0.08, [+0.03, +0.13]), reported, not used to choose. Finding: **a barri's tourist calendar repeats; its growth does not** |
 | Sealed forecasts Sep 2025 - Aug 2026 | 14 windows sealed from data up to 31 Aug 2025 ([`SEALED_FORECASTS.md`](SEALED_FORECASTS.md)); Telefónica can score them on data we have not seen. Skill horizon measured on 2024-2025: Spearman 0.49 at 1-4 weeks, 0.46 at 4 months, 0.20 at 7 months, none at 11 months, so each sealed window carries a confidence label |
 | Data quality | 8 barris change their level relative to the city by more than 2x between the same month of two years (Can Peguera, Vallbona, Ciutat Meridiana, Canyelles, la Clota, Baró de Viver, el Turó de la Peira, Verdun; all on the northern edge, none touristic): data breaks, kept in the files but left out of rankings |
-| Dashboard | `build_dashboard.py`: one offline HTML file with the map, forecast vs actual for every backtest window, the sealed forecasts and the evidence |
+| Dashboard | `build_dashboard.py` + `dashboard_template.html`: one offline HTML file. Timeline of every window (sealed and backtest), map by alert level or rise, alert list with hits, barri card (level, why, measures, history), pressure calendar (barris x windows), track record, search, keyboard, shareable links, CSV export |
 | Event effects (host barri, reach by distance, placebo test) | Built and tested on synthetic data; venue rule in [`docs/EVENT_VENUES.md`](docs/EVENT_VENUES.md) |
 | Clusters, risk map, profile sheets, outlook | Built (`run_iteration3.py`, notebook 06), on the monthly index |
-| Recommended action levels, final notebook, report | Not started |
+| **Alert levels and recommended measures** (`actions.py`, `action_config.json`) | Every rated barri in every window gets ACT / PREPARE / WATCH / NORMAL from its expected load and its surge beyond the city (rules fixed before the real run: an alert means extra resources beyond the barri's usual), with measures by context (event host, summer, Easter, Christmas, nearby event). Validated on 2024-2025 against the levels the actual outcome gives, versus the *usual suspects* (always alert the 25% most loaded barris) and last year's pattern |
+| Final notebook, report | Not started |
 
-Tests: `python -m pytest -q` (168 tests, ~2.5 min, synthetic data and fake files in the real layout).
+Tests: `python -m pytest -q` (175 tests, ~2.5 min, synthetic data and fake files in the real layout).
 
 ## Rules
 
@@ -65,7 +66,7 @@ Add `--mode synthetic` to any runner to check it end to end on fake data. Real-d
 |---|---|
 | Reading the data | `telefonica_io.py` streaming reader · `codes.py` barri codes (8/9 digits, checked against names) · `tourism.py` T1/T2/T4/T5 loaders · `aggregate_mobility.py`, `aggregate_mobility_daily.py` · `profile_telefonica.py` |
 | Monthly index | `indicators.py` pressure, growth, mix · `spillover.py` · `eti.py` index, baseline, rankings · `validation.py` · `pipeline.py` · `clusters.py` · `riskmap.py` · `outlook.py` · `iteration3.py` + `run_iteration3.py` + `iteration3_config.json` |
-| Peak forecast | `forecast.py` + `run_forecast.py` + `forecast_config.json` (fixed before the real run) + `live_config.json` (sealed forecasts) · `build_dashboard.py` · `SEALED_FORECASTS.md` |
+| Peak forecast | `forecast.py` + `run_forecast.py` + `forecast_config.json` (fixed before the real run) + `live_config.json` (sealed forecasts) · `actions.py` + `action_config.json` (alerts) · `build_dashboard.py` + `dashboard_template.html` · `SEALED_FORECASTS.md` |
 | Daily approach | `periods.py` + `run_periods.py` + `periods_config.json` · `run_decision.py` + `decision_criteria.json` |
 | Events | `events.py` (venue → host barri, rings, placebo, decay, flows) · `build_notebook_07.py` |
 | Public data | `data/public/`: Padró 2023–2025, barri boundaries (CC BY 4.0), calendar of periods and events, venue register, sourced event list (`events_bcn_2023_2025.csv`) |

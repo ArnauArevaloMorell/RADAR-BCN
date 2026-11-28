@@ -113,9 +113,17 @@ def test_runner_writes_the_sheet_and_no_counts(synthetic_run):
     assert (synthetic_run / "FORECAST_SHEET.md").exists()
     js = json.loads((synthetic_run / "forecast.json").read_text())
     assert "success" in js
-    for f in (synthetic_run / "tables").glob("*.csv"):
-        cols = [c.lower() for c in pd.read_csv(f, nrows=1).columns]
-        assert not any(k in c for c in cols for k in ("visitors", "trips", "count", "population", "level")), f.name
+    alert_levels = {"level", "actual_level", "usual_suspects_level"}          # alert levels, not visitor levels
+    for f in list((synthetic_run / "tables").glob("*.csv")) + list((synthetic_run / "live").glob("*.csv")):
+        cols = [c.lower() for c in pd.read_csv(f, nrows=1).columns if c.lower() not in alert_levels]
+        assert not any(k in c for c in cols for k in ("visitors", "trips", "count", "population", "level", "anchor")), f.name
+
+
+def test_alerts_never_change_the_sealed_forecast_file(synthetic_run):
+    cols = pd.read_csv(synthetic_run / "live" / "live_forecasts.csv", nrows=1).columns.tolist()
+    assert cols == ["target", "key", "kind", "start", "end", "lead", "barri", "name", "eligible", "host", "has_last_year",
+                    "quality_flag", "model_used", "forecast_pct", "seasonal_naive_pct", "rank"]
+    assert (synthetic_run / "live" / "alerts_live.csv").exists() and (synthetic_run / "tables" / "alerts_backtest.csv").exists()
 
 
 def test_live_forecast_covers_future_windows_from_the_last_data_day_only():

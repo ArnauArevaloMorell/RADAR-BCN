@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import actions as A
 import codes as C
 import forecast as F
 import iteration3 as X
@@ -185,7 +186,7 @@ def live_block(prim: dict, cal: pd.DataFrame, cfg: dict, names, out_dir: Path, a
     return {"sheet": sheet, "n_windows": int(lf["target"].nunique()), "file": str(f), "sha256": digest,
             "windows": lf.drop_duplicates("target")[["target", "start", "end", "lead"]].astype(str).to_dict(orient="records"),
             "unverified": unverified, "data_end": f"{p.days[-1]:%Y-%m-%d}", "quality_flagged": sorted(qf["barri"]),
-            "confidence": {r["window"]: r["confidence"] for r in rows}}
+            "confidence": {r["window"]: r["confidence"] for r in rows}, "_lf": lf, "_qf": qf}
 
 
 def seal(live: dict, cfg_hash: str, args):
@@ -215,6 +216,98 @@ def seal(live: dict, cfg_hash: str, args):
     head_txt = path.read_text(encoding="utf-8") if path.exists() else ""
     path.write_text(head_txt.rstrip("\n") + "\n\n" + "\n".join(block), encoding="utf-8")
     log(f"Sealed. Fingerprint added to {path.name}: commit and push it (it holds no numbers, only the fingerprint).")
+
+
+# =========================================================================== alert levels and insights
+def alerts_block(prim: dict, live: dict, names, out: Path, cfg: dict) -> dict:
+    acfg = json.loads((ROOT / "action_config.json").read_text(encoding="utf-8"))
+    p, bt = prim["panel"], prim["backtest"]
+    qf = live.get("_qf")
+    if qf is None:
+        lc = json.loads((ROOT / "live_config.json").read_text(encoding="utf-8"))
+        qf = F.quality_flags(p, lc["quality_max_ratio"])
+    rated = set(prim["eligible"]) - set(qf["barri"])
+    tab = out / "tables"
+    nm = lambda s: s.map(names)
+    ctx = lambda d: [A.context(k, key, h) for k, key, h in zip(d["kind"], d["key"], d["host"])]
+
+    # backtest: forecast levels (every lead), actual levels, usual suspects
+    fb = A.assign(bt, "RADAR", rated, acfg)
+    ab = A.assign(bt, "y", rated, acfg)[["target", "lead", "barri", "level", "rise_vs_city_pp"]] \
+        .rename(columns={"level": "actual_level", "rise_vs_city_pp": "actual_rise_vs_city_pp"})
+    sb = A.assign(bt, None, rated, acfg)[["target", "lead", "barri", "level"]].rename(columns={"level": "usual_suspects_level"})
+    alb = fb.merge(ab, on=["target", "lead", "barri"]).merge(sb, on=["target", "lead", "barri"])
+    alb["context"] = ctx(alb)
+    alb.assign(name=nm(alb["barri"]))[["target", "kind", "year", "lead", "barri", "name", "context", "level", "actual_level",
+                                       "usual_suspects_level", "peak_pct", "surge_pct", "rise_vs_city_pp", "actual_rise_vs_city_pp"]] \
+        .round(3).to_csv(tab / "alerts_backtest.csv", index=False)
+    v = A.validate(bt, rated, acfg)
+    if v["n_windows"]:
+        v["per_window"].to_csv(tab / "alerts_validation_by_window.csv", index=False)
+    L0 = acfg["validation"]["lead"]
+    b14 = alb[alb["lead"] == L0]
+    caught = b14[b14["level"].isin(A.ALERT) & b14["actual_level"].isin(A.ALERT) & ~b14["usual_suspects_level"].isin(A.ALERT)]
+    observed = A.recurring(ab[ab["lead"] == L0].rename(columns={"actual_level": "level"}), 0.5)
+
+    # sealed windows
+    lf = live.get("_lf")
+    all_live, beyond_live = pd.DataFrame(), pd.DataFrame()
+    if lf is not None and len(lf):
+        conf = live.get("confidence", {})
+        fl = A.assign(lf, "radar", rated, acfg)
+        sl = A.assign(lf, None, rated, acfg)[["target", "barri", "level"]].rename(columns={"level": "usual_suspects_level"})
+        all_live = fl.merge(sl, on=["target", "barri"])
+        all_live["context"] = ctx(all_live)
+        all_live["confidence"] = all_live["target"].map(conf)
+        all_live["provisional"] = all_live["confidence"].eq("low")
+        all_live.assign(name=nm(all_live["barri"]))[["target", "kind", "start", "end", "lead", "confidence", "provisional", "barri",
+                                                     "name", "context", "level", "usual_suspects_level", "peak_pct", "surge_pct",
+                                                     "rise_vs_city_pp"]].round(3).to_csv(out / "live" / "alerts_live.csv", index=False)
+        beyond_live = all_live[all_live["level"].isin(A.ALERT) & ~all_live["usual_suspects_level"].isin(A.ALERT)
+                               & ~all_live["provisional"]]
+    # sheet
+    S = ["## Alert levels and recommended measures", "",
+         f"Rules in `action_config.json` (fixed on {acfg['fixed_on']}, before the real run). {acfg['principle']} "
+         "ACT: load in the top 10% and rising more than the city, or an extreme surge (top 5%). PREPARE: load in the top 25% "
+         "and rising, or surge in the top 10%. WATCH: surge in the top 25%, or top-10% load but steady. Load and surge are "
+         f"percentiles among the {len(rated)} rated barris (>= 5,000 residents, no data break).", ""]
+    if v["n_windows"]:
+        sm = v["summary"]
+        S += [f"### Do the alerts work? {v['n_windows']} windows of 2024-2025, {L0} days ahead", "",
+              "Forecast PREPARE+ACT vs the PREPARE+ACT the actual outcome gives. *New hotspots* = actual alerts outside the usual "
+              "suspects (the 25% most loaded barris, what a static map would alert).", "",
+              X.md_table(pd.DataFrame([{"alerts from": m, "alerts per window": round(d["alerts_per_window"], 1),
+                                        "precision": f"{d['precision']:.0%}", "recall": f"{d['recall']:.0%}",
+                                        "new hotspots caught": f"{d['new_hits']} of {d['new_hotspots']} ({d['new_recall']:.0%})"}
+                                       for m, d in sm.items()])), "",
+              f"New-hotspot recall, RADAR minus last year: 90% bootstrap interval over windows "
+              f"[{v['new_recall_radar_minus_last_year_ci90'][0]:+.0%}, {v['new_recall_radar_minus_last_year_ci90'][1]:+.0%}].", ""]
+    if len(caught):
+        c = caught.assign(name=nm(caught["barri"]))
+        S += [f"### Hotspots RADAR flagged {L0} days ahead that a static map would have missed (and that did happen)", "",
+              X.md_table(c.sort_values(["target", "actual_rise_vs_city_pp"], ascending=[True, False])
+                         [["target", "name", "level", "actual_level", "rise_vs_city_pp", "actual_rise_vs_city_pp"]]
+                         .rename(columns={"target": "window", "name": "barri", "level": "forecast level", "actual_level": "actual level",
+                                          "rise_vs_city_pp": "forecast vs city (pp)", "actual_rise_vs_city_pp": "actual vs city (pp)"})
+                         .round(1)), ""]
+    if len(observed):
+        S += ["### Recurring hotspots: barris at PREPARE or ACT in at least half of the 2024-2025 windows (actual)", "",
+              X.md_table(observed.assign(barri=nm(observed["barri"]), share=(observed["share"] * 100).round(0))
+                         .rename(columns={"share": "% of windows"})), ""]
+    if len(all_live):
+        rows = []
+        for t, g in all_live.groupby("target", sort=False):
+            pick = lambda lvl: ", ".join(nm(g.loc[g["level"] == lvl].sort_values("peak_pct", ascending=False)["barri"]))
+            rows.append({"window": t, "confidence": g["confidence"].iloc[0] + (" (provisional)" if g["provisional"].iloc[0] else ""),
+                         "ACT": pick("act") or "–", "PREPARE": pick("prepare") or "–", "WATCH": len(g[g["level"] == "watch"])})
+        S += ["### Sealed windows: alerts", "", X.md_table(pd.DataFrame(rows)), ""]
+        if len(beyond_live):
+            S += ["Beyond the usual suspects in the sealed windows (medium or high confidence): " +
+                  "; ".join(f"{t}: {', '.join(nm(g['barri']))}" for t, g in beyond_live.groupby("target", sort=False)) + ".", ""]
+    return {"sheet": S, "rated": len(rated),
+            "validation": {"n_windows": v["n_windows"], "lead": L0, "summary": v.get("summary"),
+                           "new_recall_ci90": v.get("new_recall_radar_minus_last_year_ci90")},
+            "caught_beyond_usual": int(len(caught))}
 
 
 # =========================================================================== main
@@ -294,6 +387,7 @@ def main():
 
     # live (sealed) forecasts for the windows after the data end
     live = live_block(prim, cal, cfg, names, out / "live", args)
+    alerts = alerts_block(prim, live, names, out, cfg)
 
     # sheet
     L = [f"# RADAR peak forecast · backtest ({args.mode} data)", ""]
@@ -347,13 +441,15 @@ def main():
                                        "actual %": pct(top["y"]).round(1),
                                        "real top": ["✓" if x in top_true else "" for x in top["barri"]]})), ""]
     L += live["sheet"]
+    L += alerts["sheet"]
     L += ["Percentages, correlations and ranks only; no visitor counts. Derived from confidential data: share only as "
           "agreed (risk R10).", ""]
     (out / "FORECAST_SHEET.md").write_text("\n".join(L), encoding="utf-8")
     (out / "forecast.json").write_text(json.dumps(X.to_jsonable({
         "mode": args.mode, "config_sha256": cfg_hash, "config_unchanged": clean, "success": success,
         "radar_spearman": radar_rho, "b2_spearman": b2_rho, "paired_vs_b2": pr, "coefficients": coefs.to_dict(),
-        "live": {k: v for k, v in live.items() if k != "sheet"},
+        "live": {k: v for k, v in live.items() if k != "sheet" and not k.startswith("_")},
+        "alerts": {k: v for k, v in alerts.items() if k != "sheet"},
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     if live.get("sha256"):
         log(f"Live forecasts for {live['n_windows']} windows: {live['file']}\n    sha256 {live['sha256']}")
