@@ -128,6 +128,42 @@ def insights(summ: pd.DataFrame, alb: pd.DataFrame, fj: dict, cfg: dict, all_liv
             "sealed": sealed, "limits": limits, "spot": spot}
 
 
+def event_footprints(alb: pd.DataFrame, L0: int) -> dict:
+    """Per recurring event: what happened in each barri vs its average day, averaged over the past editions."""
+    if "actual_vs_average_pct" not in alb:
+        return {}
+    b = alb[(alb["lead"] == L0) & (alb["kind"] == "event") & (alb["actual_level"] != "not rated")].copy()
+    b["key"] = b["target"].str.rsplit("_", n=1).str[0]
+    out = {}
+    for key, g in b.groupby("key"):
+        m = g.groupby("barri").agg(oa=("actual_vs_average_pct", "mean"), ar=("actual_rise_vs_city_pp", "mean"),
+                                   host=("context", lambda x: bool((x == "event_host").any())),
+                                   alert=("actual_level", lambda x: float(x.isin(["prepare", "act"]).mean())))
+        m = m.dropna(subset=["oa"])
+        if m.empty:
+            continue
+        out[key] = {"editions": sorted(g["target"].unique()), "oa": {k: _r(v, 0) for k, v in m["oa"].items()},
+                    "ar": {k: _r(v, 0) for k, v in m["ar"].items()}, "alert": {k: round(v, 2) for k, v in m["alert"].items()},
+                    "host": sorted(m.index[m["host"]].tolist()), "city": _r(m["oa"].median(), 0)}
+    return out
+
+
+def fingerprints(alb: pd.DataFrame, L0: int) -> dict:
+    """Per barri: the windows in which it rises most and least vs its average day (what happened, 2024-2025)."""
+    if "actual_vs_average_pct" not in alb:
+        return {}
+    b = alb[(alb["lead"] == L0) & (alb["actual_level"] != "not rated")].copy()
+    b["key"] = b["target"].str.rsplit("_", n=1).str[0]
+    m = b.groupby(["barri", "key"])["actual_vs_average_pct"].mean().dropna()
+    out = {}
+    for barri, g in m.groupby(level=0):
+        g = g.droplevel(0).sort_values(ascending=False)
+        out[barri] = {"peaks": [[k, _r(v, 0)] for k, v in g.head(3).items() if v >= 10],
+                      "calm": [[k, _r(v, 0)] for k, v in g.tail(2).items() if v <= -10][::-1],
+                      "alert_share": round(float(b[b["barri"] == barri]["actual_level"].isin(["prepare", "act"]).mean()), 2)}
+    return out
+
+
 def build(mode: str) -> Path:
     base = ROOT / "outputs" / mode / "forecast"
     tab, live_dir = base / "tables", base / "live"
@@ -202,6 +238,13 @@ def build(mode: str) -> Path:
         .groupby("barri").agg(n=("target", "nunique"), k=("alert", "sum"))
     obs = obs[obs["k"] / obs["n"] >= 0.5].sort_values("k", ascending=False)
     ins = insights(summ, alb, fj, cfg, all_live, obs, L0, pred, live)
+    imp_path = ROOT / "outputs" / mode / "impact" / "impact.json"
+    impact = {}
+    if imp_path.exists():
+        ij = json.loads(imp_path.read_text(encoding="utf-8"))
+        r = (ij.get("results") or {}).get("tourism_sensitive") or {}
+        impact = {"q1": ij.get("q1_success"), "rho": r.get("mean_spearman"), "ci": r.get("ci90"), "windows": r.get("windows"),
+                  "plus10": (r.get("elasticity") or {}).get("plus10_pct")}
     payload = {
         "ins": ins, "mode": mode, "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
         "evidence": evidence, "vlead": L0,
@@ -212,6 +255,7 @@ def build(mode: str) -> Path:
                    "caught": [{"t": r.target, "b": r.barri, "lv": LVL[r.level], "al": LVL[r.actual_level],
                                "rv": _r(r.rise_vs_city_pp), "ar": _r(r.actual_rise_vs_city_pp)} for r in caught.itertuples()],
                    "recurring": [{"b": b, "n": int(r.n), "k": int(r.k)} for b, r in obs.iterrows()]},
+        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact,
         "measures": acfg["measures"], "geo": simplified_geometry(ROOT / "data" / "public" / "barris.geojson")}
     out = ROOT / "outputs" / mode / "dashboard"
     out.mkdir(parents=True, exist_ok=True)

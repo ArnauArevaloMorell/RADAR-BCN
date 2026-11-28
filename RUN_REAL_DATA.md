@@ -21,9 +21,12 @@ Data in `data/telefonica/`: the tourism zip (`output_limite_legal_turismo_v2.zip
 ```
 git pull
 python run_forecast.py
+python run_impact.py        # optional: IRIS check, shown in 'Why RADAR' > limits
 python build_dashboard.py
 open outputs/real/dashboard/RADAR-BCN.html
 ```
+
+The dashboard is the product and the pitch: see `docs/PITCH.md` for the 3-minute script and click path.
 
 `run_forecast.py` backtests the forecast on every 2024–2025 critical window at 7, 14 and 28 days ahead for four
 visitor definitions, gives the verdict against the rule fixed in `forecast_config.json`, and forecasts every

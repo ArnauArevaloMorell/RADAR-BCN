@@ -1,0 +1,49 @@
+# RADAR·BCN · the pitch
+
+**One line:** a crowd forecast for each of Barcelona's 73 barris. Before every peak (Christmas, Easter, summer,
+Primavera Sound, MWC…) it says which barris will be busier than their average day, by how much, and what to do.
+It is built on Telefónica Smart Steps data.
+
+The dashboard *is* the pitch. Open `outputs/real/dashboard/RADAR-BCN.html` (offline, one file) and present from it.
+All the figures below are ratios and ranks from the real run on 28/11/2026. Rerun the pipeline and check them
+before presenting.
+
+## 3-minute script (with the click path)
+
+| Time | Say | Show |
+|---|---|---|
+| 0:00 | "Barcelona plans tourist pressure from habit: more cleaning and police in the centre, every peak. But every peak lands somewhere different." | **Why RADAR** · The problem |
+| 0:30 | "Christmas fills residential barris like la Salut. Primavera Sound fills el Besòs, about +200 points over the city. MWC 2025 fills la Marina de Port, +272. No static map shows that." | **Events** → Primavera Sound, then MWC |
+| 1:00 | "Year-on-year growth does not repeat. **Where and when the peaks land does.** So we forecast peaks, like a weather forecast." | **Why RADAR** · The insight |
+| 1:20 | "This is the next peak. Each barri gets crowd weather (calm, watch, prepare, act), how much busier than its own average day, and the measures. Every Monday the district gets this briefing." | **Forecast** → click a barri → *Print briefing* |
+| 1:50 | "If you are a district, a trader or a resident, this is your barri's calendar." | **My barri** → pick one |
+| 2:10 | "Does it work? Every 2024–25 peak was forecast with no look-ahead. About half of our top-10 risers really are top-10 risers; by chance it would be 15%. It still works four months ahead. And about 5 barris per peak need extra resources outside the usual busiest quarter: a static map never flags them." | **Proof** → pick Summer 2025 |
+| 2:40 | "We also sealed forecasts for September 2025 to August 2026 with a public fingerprint, before the dates. Telefónica can score us on data we have never seen. One forecast, three customers: the Ajuntament, Telefónica, and the neighbourhoods and their businesses." | **Why RADAR** · Proof you can check, Who pays |
+
+## Who buys it and why
+
+| Customer | Pain | What they get | How it is paid for |
+|---|---|---|---|
+| Ajuntament (districts, cleaning, Guàrdia Urbana, mobility) | Resources go where they went last year | Monday briefing per district, act/prepare map 2 weeks to 4 months ahead, event footprints for permits | Yearly city licence; pilot on one district for one season |
+| Telefónica | Smart Steps sells raw indicators that clients must interpret | A finished product on top of Smart Steps that works for any city it covers, with privacy by design (only aggregated ratios) | Adds value to Smart Steps contracts; a template for other cities |
+| Event organisers, TMB, business associations, hotels | Do not know where visitors spill over | Event footprint and barri calendar | Per-event report, or a subscription for associations |
+
+## Hard questions
+
+- **"How accurate is it?"** Rank correlation 0.47 over 26 peaks at 14 days, 0.46 at four months, and fading after
+  that. Forecasts further ahead are labelled *provisional*. Against each barri's own last-year pattern the
+  pre-registered test is met at 7 days and not at 14. We say so in the Proof tab.
+- **"Why not just use last year?"** Last year's pattern is a strong baseline and we show it next to RADAR. RADAR adds
+  the live trend before the date and the event and city effects. More importantly, it turns the forecast into
+  levels, measures and a briefing that people can act on.
+- **"Privacy?"** No counts leave the platform: only ratios versus each barri's own average day, ranks and levels.
+- **"What about residents?"** We tested citizen complaints (IRIS) against the peaks. Complaints did not track
+  them, so waiting for complaints means reacting late. This is a later slide, not the opening.
+- **"Data problems?"** Eight barris on the northern edge have breaks in the mobile data. They are flagged and left
+  out instead of producing false alarms.
+
+## Roadmap
+
+1. **Weekly refresh** with the latest Smart Steps data, and the briefing in every district's inbox.
+2. **Further ahead**: cruise calendars and weather, to stretch reliable forecasts past four months.
+3. **More cities**: the same pipeline and the same per-barri logic, wherever Telefónica has data.
