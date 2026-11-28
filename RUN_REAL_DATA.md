@@ -54,6 +54,20 @@ git push
 
 Keep `outputs/real/forecast/live/live_forecasts.csv` exactly as it is (it is what the fingerprint proves).
 
+## Open data (public, no Telefónica data involved)
+
+```
+python open_data.py --step list        # what is available
+python open_data.py                    # download to data/open_raw/ and write per-barri tables to data/public/open/
+git add data/public/open && git commit -m "Open data: per-barri tables" && git push
+```
+
+Downloads IRIS 2023-2025, the tourist housing register, the tourism-intensity, effects, HUT-density and PEUAT maps,
+and the latest Inside Airbnb Barcelona listings and reviews. If the Inside Airbnb page cannot be read, download
+`listings.csv.gz` and `reviews.csv` for Barcelona by hand into `data/open_raw/airbnb/` and run
+`python open_data.py --step aggregate`. Read `data/public/open/open_data_report.txt`: any source marked NOT USED
+needs a column fix.
+
 ## 3 · Which visitors count (done 28/11)
 
 ```

@@ -1,0 +1,372 @@
+"""RADAR-BCN | Open data: download public datasets and reduce them to small per-barri tables.
+
+    python open_data.py --step list          # what the portals offer (no downloads)
+    python open_data.py --step download      # raw files -> data/open_raw/   (gitignored, can be large)
+    python open_data.py --step aggregate     # per-barri tables -> data/public/open/   (small, public, commit them)
+    python open_data.py                      # all three
+
+Sources (all public):
+  * Ajuntament de Barcelona, Open Data BCN (CC BY 4.0): IRIS citizen requests (one CSV per year), tourist housing
+    register (HUT), areas of tourist intensity, effects on residents, HUT density, PEUAT zoning map.
+  * Inside Airbnb, Barcelona (insideairbnb.com, CC BY 4.0 as stated on the site: check): latest listings and the
+    reviews file (one row per review with its date).
+
+Only per-barri aggregates are written to data/public/open/: no addresses, coordinates, names or free text.
+The script prints the columns it found in every file; if a column is not recognised it says so and stops that source.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import io
+import json
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import codes as C
+
+ROOT = Path(__file__).resolve().parent
+RAW = ROOT / "data" / "open_raw"
+OUT = ROOT / "data" / "public" / "open"
+CKAN = "https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id="
+AIRBNB_PAGE = "https://insideairbnb.com/get-the-data/"
+UA = {"User-Agent": "RADAR-BCN open-data fetcher (research)"}
+YEARS = (2023, 2024, 2025)
+DATASETS = {
+    "iris": "iris",
+    "hut": "habitatges-us-turistic",
+    "intensity": "intensitat-activitat-turistica",
+    "effects": "afectacions-turistiques",
+    "hut_density": "densitat-huts",
+    "peuat": "mapa-peuat",
+}
+
+
+def log(m=""):
+    print(m, flush=True)
+
+
+# =========================================================================== download
+def _get(url: str, timeout: int = 120) -> bytes:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return r.read()
+
+
+def _save(url: str, dest: Path) -> Path:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists() and dest.stat().st_size > 0:
+        log(f"    have {dest.relative_to(ROOT)}")
+        return dest
+    log(f"    downloading {url}")
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r, open(dest, "wb") as f:
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+    log(f"    -> {dest.relative_to(ROOT)} ({dest.stat().st_size / 1e6:.1f} MB)")
+    return dest
+
+
+def ckan_resources(dataset: str) -> list[dict]:
+    js = json.loads(_get(CKAN + dataset))
+    return [{"name": r.get("name") or "", "format": (r.get("format") or "").lower(), "url": r.get("url") or ""}
+            for r in js["result"]["resources"]]
+
+
+def pick_resources(key: str, res: list[dict], years=YEARS) -> list[dict]:
+    """Which resources to download for each dataset."""
+    if key == "iris":
+        out = [r for r in res if r["format"] == "csv" and any(str(y) in r["name"] + r["url"] for y in years)]
+        return sorted(out, key=lambda r: r["name"])
+    if key == "hut":
+        csv = [r for r in res if r["format"] == "csv"]
+        return csv[-1:] if csv else []
+    gpkg = [r for r in res if r["format"] in ("gpkg", "geopackage") or r["url"].lower().endswith(".gpkg")]
+    return gpkg[-1:] if gpkg else [r for r in res if r["url"].lower().endswith((".zip",))][-1:]
+
+
+def airbnb_links(html: str) -> dict:
+    """Latest Barcelona snapshot links on the Inside Airbnb data page."""
+    found = re.findall(r'https?://data\.insideairbnb\.com/spain/catalonia/barcelona/(\d{4}-\d{2}-\d{2})/(data|visualisations)/([\w.]+)', html)
+    if not found:
+        return {}
+    latest = max(d for d, _, _ in found)
+    return {"date": latest, **{f"{kind}/{name}": f"https://data.insideairbnb.com/spain/catalonia/barcelona/{latest}/{kind}/{name}"
+                               for d, kind, name in found if d == latest}}
+
+
+def step_list():
+    for key, ds in DATASETS.items():
+        try:
+            res = ckan_resources(ds)
+            log(f"[{key}] {ds}: {len(res)} resources")
+            for r in res:
+                log(f"    {r['format']:6s} {r['name']}")
+        except Exception as e:                                  # noqa: BLE001
+            log(f"[{key}] {ds}: could not read the portal ({e})")
+    try:
+        links = airbnb_links(_get(AIRBNB_PAGE).decode("utf-8", "ignore"))
+        log(f"[airbnb] latest Barcelona snapshot: {links.get('date', 'not found')}")
+        for k in sorted(links):
+            if k != "date":
+                log(f"    {k}")
+    except Exception as e:                                      # noqa: BLE001
+        log(f"[airbnb] could not read {AIRBNB_PAGE} ({e})")
+
+
+def step_download(years=YEARS):
+    for key, ds in DATASETS.items():
+        try:
+            for r in pick_resources(key, ckan_resources(ds), years):
+                ext = Path(r["url"].split("?")[0]).suffix or "." + r["format"]
+                name = re.sub(r"[^\w.-]+", "_", r["name"] or Path(r["url"]).name)
+                _save(r["url"], RAW / key / (name if name.endswith(ext) else name + ext))
+        except Exception as e:                                  # noqa: BLE001
+            log(f"[{key}] download failed: {e}")
+    try:
+        links = airbnb_links(_get(AIRBNB_PAGE).decode("utf-8", "ignore"))
+        if not links:
+            log("[airbnb] no Barcelona links found: download listings.csv.gz and reviews.csv by hand into data/open_raw/airbnb/")
+        for k in ("data/listings.csv.gz", "visualisations/reviews.csv", "visualisations/neighbourhoods.geojson"):
+            if k in links:
+                _save(links[k], RAW / "airbnb" / f"{links['date']}_{Path(k).name}")
+    except Exception as e:                                      # noqa: BLE001
+        log(f"[airbnb] download failed: {e}. Download listings.csv.gz and reviews.csv by hand into data/open_raw/airbnb/")
+
+
+# =========================================================================== reading helpers
+def read_any(path: Path, **kw) -> pd.DataFrame:
+    """CSV with unknown encoding and separator (Open Data BCN mixes them)."""
+    raw = Path(path).read_bytes()
+    if str(path).endswith(".gz"):
+        raw = gzip.decompress(raw)
+    for enc in ("utf-8-sig", "utf-16", "latin-1"):
+        try:
+            txt = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    head = txt[:5000]
+    sep = max([",", ";", "\t", "|"], key=head.count)
+    return pd.read_csv(io.StringIO(txt), sep=sep, dtype=str, keep_default_na=False, low_memory=False, **kw)
+
+
+def _col(df: pd.DataFrame, *cands) -> str | None:
+    up = {c.upper().strip(): c for c in df.columns}
+    for c in cands:
+        if c.upper() in up:
+            return up[c.upper()]
+    return None
+
+
+def name_codes(population: pd.DataFrame) -> dict:
+    p = population.drop_duplicates("neighbourhood_code")
+    return {C.name_key(n): c for n, c in zip(p["neighbourhood_name"], p["neighbourhood_code"])}
+
+
+def to_code(values: pd.Series, keys: dict) -> pd.Series:
+    """Barri codes '01'..'73' from a code column (1-2 digits) or from names."""
+    v = values.astype(str).str.strip()
+    num = pd.to_numeric(v, errors="coerce")
+    if num.notna().mean() > 0.9:
+        return num.map(lambda x: f"{int(x):02d}" if pd.notna(x) and 1 <= x <= 73 else None)
+    return v.map(lambda s: keys.get(C.name_key(s)))
+
+
+# =========================================================================== aggregations
+def aggregate_iris(paths: list[Path], keys: dict, years=YEARS) -> tuple[pd.DataFrame, list[str]]:
+    """Requests per barri, day, type and area. Returns (table, report lines)."""
+    rep, parts = [], []
+    for p in paths:
+        df = read_any(p)
+        rep.append(f"IRIS {p.name}: {len(df)} rows; columns {list(df.columns)}")
+        bc = _col(df, "CODI_BARRI", "BARRI_CODI", "CODI BARRI") or _col(df, "BARRI", "NOM_BARRI")
+        if _col(df, "DATA_ALTA", "DATA ALTA"):
+            day = pd.to_datetime(df[_col(df, "DATA_ALTA", "DATA ALTA")], errors="coerce", dayfirst=True)
+        elif _col(df, "ANY_DATA_ALTA") and _col(df, "MES_DATA_ALTA") and _col(df, "DIA_DATA_ALTA"):
+            day = pd.to_datetime(dict(year=pd.to_numeric(df[_col(df, "ANY_DATA_ALTA")], errors="coerce"),
+                                      month=pd.to_numeric(df[_col(df, "MES_DATA_ALTA")], errors="coerce"),
+                                      day=pd.to_numeric(df[_col(df, "DIA_DATA_ALTA")], errors="coerce")), errors="coerce")
+        else:
+            day = None
+        tipus, area = _col(df, "TIPUS", "TIPUS_PETICIO"), _col(df, "AREA", "AMBIT", "TEMA")
+        if bc is None or day is None:
+            rep.append(f"  NOT USED: no barri column ({bc}) or no registration date found")
+            continue
+        out = pd.DataFrame({"day": day.dt.strftime("%Y-%m-%d"), "barri": to_code(df[bc], keys),
+                            "type": df[tipus].str.strip() if tipus else "", "area": df[area].str.strip() if area else ""})
+        ok = out["barri"].notna() & day.dt.year.isin(years)
+        rep.append(f"  barri from '{bc}', type from '{tipus}', area from '{area}': {ok.mean():.1%} of rows matched a barri and a year")
+        parts.append(out[ok])
+    if not parts:
+        return pd.DataFrame(columns=["day", "barri", "type", "area", "requests"]), rep
+    t = pd.concat(parts).groupby(["day", "barri", "type", "area"]).size().rename("requests").reset_index()
+    return t.sort_values(["day", "barri"]), rep
+
+
+def aggregate_hut(path: Path, keys: dict) -> tuple[pd.DataFrame, list[str]]:
+    df = read_any(path)
+    rep = [f"HUT {path.name}: {len(df)} rows; columns {list(df.columns)}"]
+    bc = _col(df, "CODI_BARRI", "BARRI_CODI") or _col(df, "BARRI", "NOM_BARRI")
+    pl = _col(df, "NUMERO_PLACES", "PLACES", "N_PLACES")
+    if bc is None:
+        rep.append("  NOT USED: no barri column")
+        return pd.DataFrame(columns=["barri", "hut_licences", "hut_places"]), rep
+    d = pd.DataFrame({"barri": to_code(df[bc], keys), "places": pd.to_numeric(df[pl], errors="coerce") if pl else np.nan})
+    rep.append(f"  barri from '{bc}', places from '{pl}': {d['barri'].notna().mean():.1%} matched")
+    t = d.dropna(subset=["barri"]).groupby("barri").agg(hut_licences=("barri", "size"), hut_places=("places", "sum")).reset_index()
+    return t, rep
+
+
+def aggregate_zones(path: Path, barris_geo: Path, key: str) -> tuple[pd.DataFrame, list[str]]:
+    """Share of each barri's area in each class of a zoning layer (GPKG)."""
+    import geopandas as gpd
+    path = Path(path)
+    rep = []
+    try:
+        import pyogrio
+        layers = [l[0] for l in pyogrio.list_layers(path)]
+    except Exception:                                           # noqa: BLE001
+        layers = [None]
+    b = gpd.read_file(barris_geo)
+    b["barri"] = b["BARRI"].astype(str).str.zfill(2)
+    b = b[["barri", "geometry"]].to_crs(25831)
+    b["area"] = b.area
+    rows = []
+    for layer in layers:
+        z = gpd.read_file(path, layer=layer) if layer else gpd.read_file(path)
+        cand = [c for c in z.columns if c != "geometry" and (pd.api.types.is_string_dtype(z[c]) or z[c].dtype == object)
+                and 1 < z[c].nunique() <= 12]
+        cls = cand[0] if cand else None
+        rep.append(f"{key} {path.name} layer {layer}: {len(z)} features; columns {list(z.columns)}; class column: {cls}")
+        z = z.to_crs(25831)
+        z["cls"] = z[cls].astype(str) if cls else "in zone"
+        inter = gpd.overlay(b, z[["cls", "geometry"]], how="intersection", keep_geom_type=False)
+        inter["share"] = inter.area / inter["area"]
+        g = inter.groupby(["barri", "cls"])["share"].sum().reset_index()
+        g["layer"] = layer or ""
+        rows.append(g)
+    t = pd.concat(rows) if rows else pd.DataFrame(columns=["barri", "cls", "share", "layer"])
+    t["source"] = key
+    t["share"] = t["share"].clip(upper=1).round(4)
+    return t, rep
+
+
+def license_class(v: str) -> str:
+    s = str(v or "").strip().lower()
+    if not s or s in ("nan", "none"):
+        return "no licence number"
+    if "exempt" in s or "exento" in s or "exempt" in s:
+        return "exempt"
+    if "pending" in s or "pendiente" in s:
+        return "pending"
+    return "licence number"
+
+
+def aggregate_airbnb(listings: Path, reviews: Path | None, keys: dict) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    df = read_any(listings)
+    rep = [f"Airbnb {listings.name}: {len(df)} listings; columns include {[c for c in df.columns if c in ('neighbourhood_cleansed', 'room_type', 'license', 'availability_365', 'estimated_occupancy_l365d', 'number_of_reviews_ltm')]}"]
+    nb = _col(df, "neighbourhood_cleansed", "neighbourhood")
+    if nb is None:
+        rep.append("  NOT USED: no neighbourhood column")
+        return pd.DataFrame(), pd.DataFrame(), rep
+    d = pd.DataFrame({"barri": to_code(df[nb], keys), "id": df[_col(df, "id")],
+                      "room": df[_col(df, "room_type")] if _col(df, "room_type") else "",
+                      "lic": df[_col(df, "license")].map(license_class) if _col(df, "license") else "unknown",
+                      "avail": pd.to_numeric(df[_col(df, "availability_365")], errors="coerce") if _col(df, "availability_365") else np.nan,
+                      "rev_ltm": pd.to_numeric(df[_col(df, "number_of_reviews_ltm")], errors="coerce") if _col(df, "number_of_reviews_ltm") else np.nan})
+    rep.append(f"  barri from '{nb}': {d['barri'].notna().mean():.1%} matched; unmatched names: "
+               f"{sorted(set(df.loc[d['barri'].isna(), nb]))[:10]}")
+    d = d.dropna(subset=["barri"])
+    t = d.groupby("barri").agg(listings=("id", "size"),
+                               entire_home=("room", lambda s: int((s == "Entire home/apt").sum())),
+                               licence_number=("lic", lambda s: int((s == "licence number").sum())),
+                               no_licence_number=("lic", lambda s: int((s == "no licence number").sum())),
+                               exempt=("lic", lambda s: int((s == "exempt").sum())),
+                               available_180d_plus=("avail", lambda s: int((s >= 180).sum())),
+                               reviews_last_12m=("rev_ltm", "sum")).reset_index()
+    months = pd.DataFrame()
+    if reviews is not None and Path(reviews).exists():
+        r = read_any(reviews)
+        rep.append(f"Airbnb {Path(reviews).name}: {len(r)} reviews; columns {list(r.columns)[:6]}")
+        lid, dt = _col(r, "listing_id"), _col(r, "date")
+        if lid and dt:
+            m = r[[lid, dt]].rename(columns={lid: "id", dt: "date"}).merge(d[["id", "barri"]], on="id", how="inner")
+            m["month"] = pd.to_datetime(m["date"], errors="coerce").dt.strftime("%Y-%m")
+            months = m.dropna(subset=["month"]).groupby(["barri", "month"]).size().rename("reviews").reset_index()
+            months = months[months["month"] >= "2022-01"]
+            rep.append(f"  reviews matched to a barri: {len(m)} of {len(r)}")
+    return t, months, rep
+
+
+def step_aggregate(years=YEARS):
+    import spillover as sp
+    pop = sp.load_population(ROOT / "data" / "public" / "Padro_population_by_neighbourhood_2023_2025.csv")
+    keys = name_codes(pop)
+    OUT.mkdir(parents=True, exist_ok=True)
+    report = []
+    iris = sorted((RAW / "iris").glob("*.csv")) if (RAW / "iris").exists() else []
+    if iris:
+        t, rep = aggregate_iris(iris, keys, years)
+        report += rep
+        t.to_csv(OUT / "iris_barri_day.csv.gz", index=False, compression="gzip")
+        report.append(f"-> iris_barri_day.csv.gz: {len(t)} rows, {t['requests'].sum() if len(t) else 0} requests, "
+                      f"{t['barri'].nunique() if len(t) else 0} barris, days {t['day'].min() if len(t) else '-'} to {t['day'].max() if len(t) else '-'}")
+    hut = sorted((RAW / "hut").glob("*.csv")) if (RAW / "hut").exists() else []
+    if hut:
+        t, rep = aggregate_hut(hut[-1], keys)
+        report += rep
+        t.to_csv(OUT / "hut_barri.csv", index=False)
+        report.append(f"-> hut_barri.csv: {len(t)} barris, {int(t['hut_licences'].sum()) if len(t) else 0} licences")
+    zones = []
+    for key in ("intensity", "effects", "hut_density", "peuat"):
+        for f in sorted((RAW / key).glob("*")) if (RAW / key).exists() else []:
+            if f.suffix.lower() in (".gpkg", ".zip"):
+                try:
+                    t, rep = aggregate_zones(f, ROOT / "data" / "public" / "barris.geojson", key)
+                    report += rep
+                    zones.append(t)
+                except Exception as e:                          # noqa: BLE001
+                    report.append(f"{key} {f.name}: could not read ({e})")
+    if zones:
+        z = pd.concat(zones)
+        z.to_csv(OUT / "tourism_zones_barri.csv", index=False)
+        report.append(f"-> tourism_zones_barri.csv: {len(z)} rows ({', '.join(sorted(z['source'].unique()))})")
+    ab = RAW / "airbnb"
+    lst = sorted(ab.glob("*listings.csv*")) if ab.exists() else []
+    if lst:
+        rv = sorted(ab.glob("*reviews.csv*"))
+        t, m, rep = aggregate_airbnb(lst[-1], rv[-1] if rv else None, keys)
+        report += rep
+        if len(t):
+            t.to_csv(OUT / "airbnb_barri.csv", index=False)
+            report.append(f"-> airbnb_barri.csv: {len(t)} barris, {int(t['listings'].sum())} listings (snapshot {lst[-1].name[:10]})")
+        if len(m):
+            m.to_csv(OUT / "airbnb_reviews_barri_month.csv", index=False)
+            report.append(f"-> airbnb_reviews_barri_month.csv: {len(m)} rows, months {m['month'].min()} to {m['month'].max()}")
+    (OUT / "open_data_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+    log("\n".join(report) if report else "Nothing to aggregate: run --step download first.")
+    log(f"\nReport: {OUT / 'open_data_report.txt'} (paste it back if any source says NOT USED)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--step", choices=("list", "download", "aggregate", "all"), default="all")
+    ap.add_argument("--years", nargs="*", type=int, default=list(YEARS))
+    a = ap.parse_args()
+    if a.step in ("list", "all"):
+        step_list()
+    if a.step in ("download", "all"):
+        step_download(a.years)
+    if a.step in ("aggregate", "all"):
+        step_aggregate(a.years)
+
+
+if __name__ == "__main__":
+    main()

@@ -20,7 +20,7 @@ Which barris are becoming touristified before it shows in the usual numbers? Bui
 | **Alert levels and recommended measures** (`actions.py`, `action_config.json`) | Headline per barri and window: **how much busier than its average day** (its ordinary days in the year before the forecast date) it will be. Levels (version 2, 28/11): the version-1 rules (load and surge among the rated barris) gated by being at least +10% above its average day, and anything +50% above its average day is at least PREPARE. Version 1 on real data (kept in `action_config.json`, history): about 5 hidden hotspots per window outside the 25% most loaded; RADAR caught 30%, last year's pattern 36%, a static map none. Version 2 was made because version 1 could flag a barri below its own normal; to be rerun |
 | Final notebook, report | Not started |
 
-Tests: `python -m pytest -q` (176 tests, ~2.5 min, synthetic data and fake files in the real layout).
+Tests: `python -m pytest -q` (183 tests, ~2.5 min, synthetic data and fake files in the real layout).
 
 ## Rules
 
@@ -70,6 +70,7 @@ Add `--mode synthetic` to any runner to check it end to end on fake data. Real-d
 | Daily approach | `periods.py` + `run_periods.py` + `periods_config.json` · `run_decision.py` + `decision_criteria.json` |
 | Events | `events.py` (venue → host barri, rings, placebo, decay, flows) · `build_notebook_07.py` |
 | Public data | `data/public/`: Padró 2023–2025, barri boundaries (CC BY 4.0), calendar of periods and events, venue register, sourced event list (`events_bcn_2023_2025.csv`) |
+| Open data | `open_data.py`: downloads IRIS citizen requests, the tourist housing register, the city's tourism-intensity, effects, HUT-density and PEUAT maps, and Inside Airbnb; writes per-barri tables to `data/public/open/` (sources and licences in its `SOURCES.md`) |
 | Fake data for tests | `make_synthetic.py`, `make_synthetic_daily.py`, `make_synthetic_events.py`, `fixture.py` (fake files in the real layout) |
 | Docs | `docs/`: data dictionary, methodology, venue rule, PM inputs (drafts) |
 

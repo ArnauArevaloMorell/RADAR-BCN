@@ -20,3 +20,4 @@ outputs/synthetic/decision/
 venv/
 outputs/synthetic/forecast/
 outputs/synthetic/dashboard/
+data/open_raw/
