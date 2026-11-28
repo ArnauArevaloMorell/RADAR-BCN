@@ -94,7 +94,8 @@ def test_daily_loaders_read_t5_and_t2(syn):
 # --------------------------------------------------------------------------- what the approach must recover
 def test_barri_scoped_events_stand_out(syn):
     s = PR.event_sanity(syn["ws"])
-    assert len(s) == 5 and (s["rank_of_73"] == 1).all()
+    planted = s[s["key"].isin(["primavera", "festa_gracia"])]                # the only events the generator plants
+    assert len(planted) == 5 and (planted["rank_of_73"] == 1).all()
 
 
 def test_catalogue_finds_the_planted_types_without_reading_2025(syn, pop):
@@ -169,7 +170,7 @@ def test_cli_end_to_end_without_counts(tmp_path):
                        cwd=ROOT, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout + r.stderr
     s = json.loads((out / "summary.json").read_text())
-    assert s["signal_check"]["run"] and len(s["event_sanity"]) == 5
+    assert s["signal_check"]["run"] and sum(e["key"] in ("primavera", "festa_gracia") for e in s["event_sanity"]) == 5
     z = zipfile.ZipFile(out / "Team101C.CriticalPeriods.v0.1.zip")
     assert not any("_inputs" in n for n in z.namelist())
     for n in z.namelist():

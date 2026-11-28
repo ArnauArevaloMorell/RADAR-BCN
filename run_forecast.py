@@ -1,0 +1,235 @@
+"""RADAR-BCN | Peak forecast backtest: can we tell, weeks ahead, which barris will rise most in the next critical window?
+
+    python run_forecast.py --check            # are the input files in place?
+    python run_forecast.py                    # real data, locally only (risk R10); about a minute
+    python run_forecast.py --mode synthetic   # FAKE data, checks the code end to end
+
+Settings and the success rule: forecast_config.json, fixed before any real run. Method: forecast.py.
+Writes outputs/<mode>/forecast/FORECAST_SHEET.md (read first), forecast.json, tables/ and figures/:
+log uplifts, percentages, ranks and correlations only, no visitor counts.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import codes as C
+import forecast as F
+import iteration3 as X
+import periods as PR
+import spillover as sp
+import tourism as TM
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = ROOT / "forecast_config.json"
+pct = lambda v: (np.exp(v) - 1) * 100
+
+
+def log(m=""):
+    print(m, flush=True)
+
+
+def committed_unchanged(path: Path):
+    try:
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", path.name], cwd=ROOT, capture_output=True).returncode == 0
+        return tracked and subprocess.run(["git", "diff", "--quiet", "HEAD", "--", path.name], cwd=ROOT).returncode == 0
+    except OSError:
+        return None
+
+
+def run_definition(td_b, td_c, pop, cal, cat_days, visitors: str, cfg: dict) -> dict:
+    tb, tc = PR.filter_visitors(td_b, visitors), PR.filter_visitors(td_c, visitors)
+    b, c = PR.daily_panel(tb, tc, pop)
+    cat = PR.day_catalogue(pd.DatetimeIndex(b["day"].unique()), cal)
+    p = F.make_panel(b, c, cat, pop)
+    tg = F.targets(PR.windows(cal), p.days[0], p.days[-1])
+    ex = pd.concat([F.examples(p, tg, L, cfg["anchor_days"], cfg["min_window_coverage"]) for L in cfg["leads_days"]],
+                   ignore_index=True)
+    bt = F.backtest(ex, cfg["eval_years"], cfg["ridge_alpha"], tuple(cfg["eval_kinds"]))
+    eligible = [x for x in p.barris if p.pop.get(x, 0) >= PR.MIN_POP]
+    sc = F.score(bt, eligible, cfg["top_k"])
+    return {"panel": p, "examples": ex, "backtest": bt, "scores": sc, "summary": F.summary(sc), "eligible": eligible}
+
+
+# =========================================================================== figures
+def fig_windows(sc: pd.DataFrame, lead: int, path):
+    plt = X._plt()
+    s = sc[sc["lead"] == lead].pivot_table(index="target", columns="model", values="spearman")
+    order = sc[sc["lead"] == lead].drop_duplicates("target").sort_values(["kind", "target"])["target"]
+    s = s.reindex(order)
+    fig, ax = plt.subplots(figsize=(8, max(3, 0.32 * len(s) + 1)))
+    y = np.arange(len(s))
+    ax.barh(y + 0.2, s["RADAR"], height=0.38, color=X.BLUE, label="RADAR")
+    ax.barh(y - 0.2, s["B2 own last year"], height=0.38, color=X.BASE, label="B2 own last year")
+    ax.set_yticks(y); ax.set_yticklabels(s.index, fontsize=8); ax.invert_yaxis()
+    ax.axvline(0, color=X.INK2, lw=0.8)
+    X._style(ax, "x")
+    ax.set_xlabel("Spearman across barris: predicted vs actual uplift", color=X.INK2, fontsize=9)
+    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    ax.set_title(f"Who rises most, {lead} days ahead: each critical window 2024-2025", loc="left", fontsize=10, color=X.INK)
+    fig.tight_layout(); fig.savefig(path, dpi=160, facecolor=X.SURFACE); plt.close(fig)
+
+
+def fig_scatter(bt: pd.DataFrame, target: str, lead: int, eligible, names, path, synthetic: bool):
+    plt = X._plt()
+    g = bt[(bt["target"] == target) & (bt["lead"] == lead) & bt["barri"].isin(eligible)].dropna(subset=["y"])
+    if g.empty:
+        return
+    fig, ax = plt.subplots(figsize=(6.2, 5.2))
+    ax.scatter(pct(g["RADAR"]), pct(g["y"]), s=18, color=X.BLUE, alpha=0.8)
+    lo, hi = min(pct(g["RADAR"]).min(), pct(g["y"]).min()), max(pct(g["RADAR"]).max(), pct(g["y"]).max())
+    ax.plot([lo, hi], [lo, hi], color=X.GRAY, lw=0.8, ls=(0, (3, 3)))
+    for _, r in g.nlargest(6, "RADAR").iterrows():
+        ax.annotate(names.get(r["barri"], r["barri"]), (pct(r["RADAR"]), pct(r["y"])), fontsize=7, color=X.INK2,
+                    xytext=(3, 3), textcoords="offset points")
+    X._style(ax, "both")
+    ax.set_xlabel(f"forecast uplift, {lead} days ahead (%)", color=X.INK2, fontsize=9)
+    ax.set_ylabel("actual uplift (%)", color=X.INK2, fontsize=9)
+    ax.set_title(f"{target}: forecast vs actual, per barri" + (" · SYNTHETIC" if synthetic else ""), loc="left",
+                 fontsize=10, color=X.INK)
+    fig.tight_layout(); fig.savefig(path, dpi=160, facecolor=X.SURFACE); plt.close(fig)
+
+
+# =========================================================================== main
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--mode", choices=("real", "synthetic"), default="real")
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--periods-config", default="periods_config.json")
+    args = ap.parse_args()
+    t0 = time.time()
+    raw = CONFIG.read_bytes()
+    cfg, cfg_hash, clean = json.loads(raw), hashlib.sha256(raw).hexdigest(), committed_unchanged(CONFIG)
+    pcfg = PR.load_config(args.periods_config)
+    paths = dict(pcfg["paths"])
+    syn = args.mode == "synthetic"
+    pop = sp.load_population(paths["population"])
+    names = pop.drop_duplicates("neighbourhood_code").set_index("neighbourhood_code")["neighbourhood_name"]
+    cal = PR.load_calendar(pcfg["calendar"])
+    out = ROOT / "outputs" / args.mode / "forecast"
+    if syn:
+        from make_synthetic_daily import write_synthetic_daily
+        paths.update(write_synthetic_daily(out / "_inputs", pop, cal))
+    miss = [f"{k}: {paths[k]}" for k in ("tourism_zip", "codemap") if not Path(paths[k]).exists()]
+    if miss:
+        log("Missing input files:\n  " + "\n  ".join(miss)); sys.exit(1)
+    log("Inputs in place.")
+    if args.check:
+        return
+    tab, figd = out / "tables", out / "figures"
+    for d in (tab, figd):
+        d.mkdir(parents=True, exist_ok=True)
+
+    log(f"RADAR peak forecast · mode={args.mode} · config {cfg_hash[:12]}")
+    cmap = C.load_codemap(paths["codemap"])
+    td_b, td_c = TM.load_barrio_day(paths["tourism_zip"], cmap), TM.load_city_day(paths["tourism_zip"])
+    defs = [cfg["visitors_primary"]] + [v for v in cfg["visitors_sensitivity"] if v != cfg["visitors_primary"]]
+    R = {}
+    for v in defs:
+        t1 = time.time()
+        R[v] = run_definition(td_b, td_c, pop, cal, None, v, cfg)
+        n = R[v]["scores"]["target"].nunique()
+        log(f"    visitors = {v:13s} {n} windows backtested in {time.time() - t1:.0f} s")
+
+    prim, lead = R[cfg["visitors_primary"]], cfg["primary_lead_days"]
+    sc, bt, summ = prim["scores"], prim["backtest"], prim["summary"]
+    pr = F.paired(sc, "RADAR", "B2 own last year", lead)
+    s_l = summ[summ["lead"] == lead].set_index("model")
+    radar_rho = float(s_l.loc["RADAR", "spearman"]) if "RADAR" in s_l.index else np.nan
+    b2_rho = float(s_l.loc["B2 own last year", "spearman"]) if "B2 own last year" in s_l.index else np.nan
+    success = bool(pr.get("n", 0) and radar_rho > 0 and radar_rho > b2_rho and pr["ci90"][0] > 0)
+
+    # what drives the peaks: RADAR fitted on every finished window at the primary lead
+    exl = prim["examples"][prim["examples"]["lead"] == lead]
+    coefs = F.Radar(cfg["ridge_alpha"]).fit(exl.dropna(subset=["y", "y_city"])).coefficients()
+
+    # tables (ratios only)
+    sc.round(4).to_csv(tab / "scores_by_window.csv", index=False)
+    summ.round(4).to_csv(tab / "summary_by_lead.csv", index=False)
+    pt = bt.assign(name=bt["barri"].map(names), actual_pct=pct(bt["y"]),
+                   **{f"{m}_pct": pct(bt[m]) for m in F.MODELS})
+    pt[["target", "kind", "year", "lead", "barri", "name", "host", "actual_pct"] + [f"{m}_pct" for m in F.MODELS]] \
+        .round(2).to_csv(tab / "predictions_uplift_pct.csv", index=False)
+    coefs.round(4).rename("standardised_coefficient").to_csv(tab / "radar_coefficients.csv")
+    sens = pd.concat([R[v]["summary"].assign(visitor_definition=v) for v in defs], ignore_index=True)
+    sens.round(4).to_csv(tab / "sensitivity_visitors.csv", index=False)
+
+    # figures
+    fig_windows(sc, lead, figd / "radar_vs_baseline_by_window.png")
+    show = next((t for t in ("summer_2025", "summer_2024", "easter_2025") if t in set(sc["target"])), None)
+    if show:
+        fig_scatter(bt, show, lead, prim["eligible"], names, figd / f"forecast_vs_actual_{show}.png", syn)
+
+    # sheet
+    L = [f"# RADAR peak forecast · backtest ({args.mode} data)", ""]
+    if syn:
+        L += ["> **SYNTHETIC DATA. The generator plants the answer; nothing below is a finding.**", ""]
+    L += [f"Settings and success rule: `forecast_config.json` fixed on {cfg['fixed_on']} (sha256 {cfg_hash[:12]}"
+          + ("" if clean is None else ", unchanged since the last commit" if clean else
+             ", **not committed or MODIFIED since the last commit: record why in the Follow-up Register**") + ").", "",
+          f"**Question.** Standing {lead} days before a critical window (Easter, summer, Christmas, an event), which barris "
+          "will rise most above their current level? Each 2024-2025 window is forecast with models fitted only on windows "
+          "that had ended by then.", "",
+          f"## Verdict (visitors = {cfg['visitors_primary']}, {lead} days ahead): **{'SUCCESS' if success else 'NOT MET'}**", "",
+          f"- RADAR mean Spearman {radar_rho:+.3f} vs B2 (own last year) {b2_rho:+.3f} over {pr.get('n', 0)} windows.",
+          f"- RADAR minus B2: {pr.get('mean_diff', np.nan):+.3f}, 90% bootstrap interval "
+          f"[{pr.get('ci90', [np.nan, np.nan])[0]:+.3f}, {pr.get('ci90', [np.nan, np.nan])[1]:+.3f}]; RADAR better in "
+          f"{pr.get('wins', 0)} windows, worse in {pr.get('losses', 0)}.", "",
+          "## All models and lead times", "",
+          "Spearman = who rises most (0 = no ranking). Error = mean absolute error of the uplift, in % of the level. "
+          f"Top-{cfg['top_k']} = share of the predicted top risers that were real top risers (chance in the last column).", ""]
+    t = summ.assign(error_pct=pct(summ["mae"])).round(3)[["lead", "model", "windows", "spearman", "error_pct", "top_k_precision", "chance"]]
+    L += [X.md_table(t), ""]
+    L += ["## RADAR against each baseline, by lead", ""]
+    rows = []
+    for ld in cfg["leads_days"]:
+        for base in ("B2 own last year", "B1 city last year"):
+            q = F.paired(sc, "RADAR", base, ld)
+            if q.get("n"):
+                rows.append({"lead": ld, "vs": base, "windows": q["n"], "mean diff": round(q["mean_diff"], 3),
+                             "90% interval": f"[{q['ci90'][0]:+.3f}, {q['ci90'][1]:+.3f}]", "wins": q["wins"], "losses": q["losses"]})
+    L += [X.md_table(pd.DataFrame(rows)) if rows else "n/a", ""]
+    L += [f"## Each window, {lead} days ahead", ""]
+    w = sc[sc["lead"] == lead].pivot_table(index=["kind", "target"], columns="model", values="spearman").round(3)
+    w["training windows"] = sc[(sc["lead"] == lead) & (sc["model"] == "RADAR")].set_index(["kind", "target"])["n_train_windows"]
+    L += [X.md_table(w.reset_index()[["kind", "target", "B2 own last year", "RADAR", "training windows"]]), ""]
+    L += ["## By window type", "", X.md_table(sc[sc["lead"] == lead].groupby(["kind", "model"])["spearman"].mean()
+                                                 .unstack().round(3).reset_index()), ""]
+    L += [f"## Sensitivity: other visitor definitions ({lead} days ahead, mean Spearman; reported, not used to choose)", "",
+          X.md_table(sens[sens["lead"] == lead].pivot_table(index="visitor_definition", columns="model", values="spearman")
+                     .round(3).reset_index()), ""]
+    L += ["## What drives a barri's peak (RADAR barri part, standardised coefficients, all finished windows)", "",
+          X.md_table(coefs.round(3).rename("coefficient").rename_axis("feature").reset_index()), "",
+          "ly_rel = the barri's uplift beyond the city in the same window last year (by window type: week, period, event); "
+          "trend_rel = recent change vs last year beyond the city; intl_c, weekend_c = international share and weekend "
+          "profile vs the other barris; host = the event is in the barri.", ""]
+    if show:
+        g = bt[(bt["target"] == show) & (bt["lead"] == lead) & bt["barri"].isin(prim["eligible"])].dropna(subset=["y"])
+        top_true = set(g.nlargest(cfg["top_k"], "y")["barri"])
+        top = g.nlargest(cfg["top_k"], "RADAR")
+        L += [f"## Example: {show}, top {cfg['top_k']} forecast risers {lead} days ahead (✓ = real top {cfg['top_k']})", "",
+              X.md_table(pd.DataFrame({"barri": top["barri"].map(names), "forecast %": pct(top["RADAR"]).round(1),
+                                       "actual %": pct(top["y"]).round(1),
+                                       "real top": ["✓" if x in top_true else "" for x in top["barri"]]})), ""]
+    L += ["Percentages, correlations and ranks only; no visitor counts. Derived from confidential data: share only as "
+          "agreed (risk R10).", ""]
+    (out / "FORECAST_SHEET.md").write_text("\n".join(L), encoding="utf-8")
+    (out / "forecast.json").write_text(json.dumps(X.to_jsonable({
+        "mode": args.mode, "config_sha256": cfg_hash, "config_unchanged": clean, "success": success,
+        "radar_spearman": radar_rho, "b2_spearman": b2_rho, "paired_vs_b2": pr, "coefficients": coefs.to_dict(),
+        "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
+    log(f"\nDone in {time.time() - t0:.0f} s. Verdict: {'SUCCESS' if success else 'NOT MET'}. Read {out / 'FORECAST_SHEET.md'}")
+    if not syn:
+        log("Derived from confidential Telefonica data: share it only as agreed (risk R10).")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,23 @@
+{
+  "_readme": "RADAR peak forecast (run_forecast.py). Fixed on 28/11/2026 BEFORE any real run. Changing any value after reading a real result is tuning: record it in the Follow-up Register first; the sheet flags a file that differs from the committed one.",
+  "fixed_on": "2026-11-28",
+  "visitors_primary": "no_regional",
+  "_visitors_reason": "decision sheet of 28/11: in every holiday window the Regional share (mostly commuters) falls 4-6 points and the international share rises 5-8 points, so counting Regional visitors hides tourist peaks. no_regional keeps every tourist and day visitor from outside Catalonia.",
+  "visitors_sensitivity": ["all", "international", "overnight"],
+  "leads_days": [7, 14, 28],
+  "primary_lead_days": 14,
+  "anchor_days": 28,
+  "min_window_coverage": 0.8,
+  "eval_years": [2024, 2025],
+  "eval_kinds": ["period", "event"],
+  "ridge_alpha": 3.0,
+  "top_k": 10,
+  "primary_metric": "mean over the 2024-2025 critical windows (periods and events) of the Spearman correlation, across barris with >= 5,000 residents, between predicted and actual uplift over the barri's level in the anchor days, at the primary lead",
+  "success_rule": "RADAR succeeds if its mean Spearman is above 0 and above B2 (each barri's own uplift in the same window last year), with the 90% bootstrap interval of RADAR minus B2 above 0. Reported for the other leads and visitor definitions, never used to choose them.",
+  "models": {
+    "B0 no change": "every barri stays at its anchor level",
+    "B1 city last year": "every barri gets the city's uplift in the same window last year",
+    "B2 own last year": "each barri gets its own uplift in the same window last year (seasonal naive)",
+    "RADAR": "city part = B1; barri part = ridge regression of the uplift beyond the city on last year's relative uplift (by window type), recent relative trend, international share, weekend profile, event host and size; fitted only on windows that ended before the cutoff"
+  }
+}

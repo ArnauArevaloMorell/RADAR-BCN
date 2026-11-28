@@ -64,3 +64,27 @@ event,festa_gracia,Festa Major de Gràcia,2024-08-15,2024-08-21,31,Ajuntament (V
 event,festa_gracia,Festa Major de Gràcia,2025-08-15,2025-08-21,31,Ajuntament (Vila de Gràcia),verify
 event,merce,Festes de la Mercè,2023-09-22,2023-09-25,city,Ajuntament,verify
 event,merce,Festes de la Mercè,2024-09-20,2024-09-24,city,Ajuntament,verify
+event,cruilla,Festival Cruïlla,2023-07-05,2023-07-08,70,events_bcn_2023_2025.csv (parcdelforum.barcelona),ok
+event,cruilla,Festival Cruïlla,2024-07-10,2024-07-13,70,events_bcn_2023_2025.csv (www.cruillabarcelona.cat),ok
+event,cruilla,Festival Cruïlla,2025-07-09,2025-07-12,70,events_bcn_2023_2025.csv (elpais.com),ok
+event,godo,Barcelona Open Banc Sabadell – Trofeu Godó,2023-04-15,2023-04-23,21,events_bcn_2023_2025.csv (professional.barcelonaturisme.com),ok
+event,godo,Barcelona Open Banc Sabadell – Trofeu Godó,2024-04-13,2024-04-21,21,events_bcn_2023_2025.csv (www.barcelonaturisme.com),ok
+event,godo,Barcelona Open Banc Sabadell – Trofeu Godó,2025-04-12,2025-04-20,21,events_bcn_2023_2025.csv (www.rctb1899.es),ok
+event,ise,Integrated Systems Europe (ISE),2023-01-31,2023-02-03,13,events_bcn_2023_2025.csv (www.firabarcelona.com),ok
+event,ise,Integrated Systems Europe (ISE),2024-01-30,2024-02-02,13,events_bcn_2023_2025.csv (www.iseurope.org),ok
+event,ise,Integrated Systems Europe (ISE),2025-02-04,2025-02-07,13,events_bcn_2023_2025.csv (www.iseurope.org),ok
+event,marathon,Zurich Marató Barcelona,2023-03-19,2023-03-19,city,events_bcn_2023_2025.csv (worldathletics.org),ok
+event,marathon,Zurich Marató Barcelona,2024-03-10,2024-03-10,city,events_bcn_2023_2025.csv (www.barcelonaturisme.com),ok
+event,marathon,Zurich Marató Barcelona,2025-03-16,2025-03-16,city,events_bcn_2023_2025.csv (worldathletics.org),ok
+event,sant_jordi,Sant Jordi,2023-04-23,2023-04-23,city,events_bcn_2023_2025.csv (bcnroc.ajuntament.barcelona.cat),ok
+event,sant_jordi,Sant Jordi,2024-04-23,2024-04-23,city,events_bcn_2023_2025.csv (www.barcelonaturisme.com),ok
+event,sants,Festa Major de Sants,2023-08-19,2023-08-27,18,events_bcn_2023_2025.csv (ajuntament.barcelona.cat),ok
+event,sants,Festa Major de Sants,2024-08-24,2024-09-01,18,events_bcn_2023_2025.csv (ajuntament.barcelona.cat),ok
+event,sants,Festa Major de Sants,2025-08-23,2025-08-31,18,events_bcn_2023_2025.csv (ajuntament.barcelona.cat),ok
+event,seafood,Seafood Expo Global,2023-04-25,2023-04-27,13,events_bcn_2023_2025.csv (bcnroc.ajuntament.barcelona.cat),ok
+event,seafood,Seafood Expo Global,2025-05-06,2025-05-08,13,events_bcn_2023_2025.csv (www.firabarcelona.com),ok
+event,smart_city,Smart City Expo World Congress,2023-11-07,2023-11-09,13,events_bcn_2023_2025.csv (www.firabarcelona.com),ok
+event,smart_city,Smart City Expo World Congress,2024-11-05,2024-11-07,13,events_bcn_2023_2025.csv (www.firabarcelona.com),ok
+event,smart_city,Smart City Expo World Congress,2025-11-04,2025-11-06,13,events_bcn_2023_2025.csv (www.firabarcelona.com),ok
+event,wine_week,Barcelona Wine Week,2023-02-06,2023-02-08,11,events_bcn_2023_2025.csv (professional.barcelonaturisme.com),ok
+event,wine_week,Barcelona Wine Week,2024-02-05,2024-02-07,11,events_bcn_2023_2025.csv (www.barcelonaturisme.com),ok

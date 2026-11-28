@@ -18,3 +18,4 @@ outputs/synthetic/periods_*/
 outputs/synthetic/decision/
 .venv/
 venv/
+outputs/synthetic/forecast/
