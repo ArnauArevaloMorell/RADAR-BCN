@@ -16,3 +16,5 @@ outputs/synthetic/iteration3/
 outputs/synthetic/periods/
 outputs/synthetic/periods_*/
 outputs/synthetic/decision/
+.venv/
+venv/
