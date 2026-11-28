@@ -277,7 +277,7 @@ def live_v3(p, p_intl, past: pd.DataFrame, future: pd.DataFrame, cfg: dict, v2: 
             "target": t["target"], "key": t["key"], "kind": t["kind"], "start": pd.Timestamp(t["start"]).date(),
             "end": pd.Timestamp(t["end"]).date(), "lead": L, "barri": te["barri"].to_numpy(),
             "host": te["host"].to_numpy(), "anchor_log": te["anchor_log"].to_numpy(), "year_log": te["year_log"].to_numpy(),
-            "radar": pr, "b2": te["ly"].fillna(te["ly_city"]).fillna(0.0).to_numpy(),
+            "radar": pr, "b2": te["ly"].fillna(te["ly_city"]).fillna(0.0).to_numpy(), "has_last_year": te["ly"].notna().to_numpy(),
             "p_hotspot": m3.prob_above(te, pr, v3["hotspot_pct"]),
             "p_climatology": climatology(tr, te["barri"].to_numpy(), v3["hotspot_pct"], around=pd.Timestamp(t["start"])).to_numpy()}))
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()

@@ -96,17 +96,19 @@ def accuracy_by_lead(p, wins, cfg, v2, dist, eligible) -> pd.DataFrame:
     return F.summary(scL).pivot_table(index="lead", columns="model", values="spearman")
 
 
-def product_outputs(p, bt, sc, summ, live, qf, acc, eligible, names, cfg, out: Path, syn: bool) -> dict:
-    """The dashboard runs on the better model: the same files as run_forecast.py writes, with RADAR = model v2,
-    in forecast_v2/product/ (alert levels by actions.py, unchanged rules). The v1 outputs are not touched."""
+def product_outputs(p, bt, sc, summ, live, qf, acc, eligible, names, cfg, out: Path, syn: bool, model: str = F2.V2) -> dict:
+    """The dashboard runs on the chosen model: the same files as run_forecast.py writes, with RADAR = `model`
+    (v2 here, v3 from run_forecast_v3.py), in <out>/product/ (alert levels by actions.py, unchanged rules).
+    The v1 outputs are not touched. live["product_csv"], if given, is the live file in the v1 layout."""
     import run_forecast as RF
     prod = out / "product"
     (prod / "tables").mkdir(parents=True, exist_ok=True)
     (prod / "live").mkdir(parents=True, exist_ok=True)
-    as_v1 = lambda d: d.drop(columns=[F2.V1]).rename(columns={F2.V2: F2.V1}) if F2.V1 in d else d.rename(columns={F2.V2: F2.V1})
+    others = [c for c in ("RADAR", "RADAR v2", "RADAR v3") if c != model]
+    as_v1 = lambda d: d.drop(columns=[c for c in others if c in d]).rename(columns={model: F2.V1})
     btp = as_v1(bt)
-    scp = sc[sc["model"] != F2.V1].replace({"model": {F2.V2: F2.V1}})
-    smp = summ[summ["model"] != F2.V1].replace({"model": {F2.V2: F2.V1}})
+    scp = sc[~sc["model"].isin(others)].replace({"model": {model: F2.V1}})
+    smp = summ[~summ["model"].isin(others)].replace({"model": {model: F2.V1}})
     scp.round(4).to_csv(prod / "tables" / "scores_by_window.csv", index=False)
     smp.round(4).to_csv(prod / "tables" / "summary_by_lead.csv", index=False)
     pt = btp.assign(name=btp["barri"].map(names), actual_pct=pct(btp["y"]), **{f"{m}_pct": pct(btp[m]) for m in F.MODELS})
@@ -118,20 +120,23 @@ def product_outputs(p, bt, sc, summ, live, qf, acc, eligible, names, cfg, out: P
     lf = live.get("_lf")
     if lf is not None and len(lf):
         for t, g in lf.groupby("target", sort=False):
-            r = float(acc.loc[near(int(g["lead"].iloc[0])), F2.V2])
+            r = float(acc.loc[near(int(g["lead"].iloc[0])), model])
             conf[t] = "high" if r >= lc["confidence"]["high"] else "medium" if r >= lc["confidence"]["medium"] else "low"
-        (prod / "live" / "live_forecasts.csv").write_bytes(Path(live["file"]).read_bytes())
+        if live.get("product_csv") is not None:
+            live["product_csv"].to_csv(prod / "live" / "live_forecasts.csv", index=False, float_format="%.2f", lineterminator="\n")
+        else:
+            (prod / "live" / "live_forecasts.csv").write_bytes(Path(live["file"]).read_bytes())
     lv = {"_lf": lf, "_qf": qf, "confidence": conf}
     alerts = RF.alerts_block({"panel": p, "backtest": btp, "eligible": eligible}, lv, names, prod, cfg)
     lead = cfg["primary_lead_days"]
     pr = F.paired(scp, F2.V1, "B2 own last year", lead)
     s_l = smp[smp["lead"] == lead].set_index("model")
     rr, rb = float(s_l.loc[F2.V1, "spearman"]), float(s_l.loc["B2 own last year", "spearman"])
-    fj = {"mode": "synthetic" if syn else "real", "model": "RADAR v2", "success": bool(pr.get("n") and rr > 0 and rr > rb and pr["ci90"][0] > 0),
+    fj = {"mode": "synthetic" if syn else "real", "model": model if model != F2.V1 else "RADAR v1", "success": bool(pr.get("n") and rr > 0 and rr > rb and pr["ci90"][0] > 0),
           "radar_spearman": rr, "b2_spearman": rb, "paired_vs_b2": pr,
           "live": {"sha256": live.get("sha256"), "data_end": live.get("data_end"), "confidence": conf,
                    "quality_flagged": live.get("quality_flagged", sorted(qf["barri"])),
-                   "accuracy_by_lead": {int(k): round(float(v), 3) for k, v in acc[F2.V2].items()},
+                   "accuracy_by_lead": {int(k): round(float(v), 3) for k, v in acc[model].items()},
                    "accuracy_by_lead_last_year": {int(k): round(float(v), 3) for k, v in acc["B2 own last year"].items()}},
           "alerts": {k: v for k, v in alerts.items() if k != "sheet"}}
     (prod / "forecast.json").write_text(json.dumps(X.to_jsonable(fj), indent=2), encoding="utf-8")

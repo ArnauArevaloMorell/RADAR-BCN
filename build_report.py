@@ -168,9 +168,11 @@ def build(mode: str, team: str) -> Path:
     sc2p = base / "forecast_v2" / "tables" / "scores_by_window_v2.csv"
     sc2 = pd.read_csv(sc2p) if sc2p.exists() else None
     missing = lambda what, cmd: f'<p class="miss">Not run yet: <code>{cmd}</code> ({what}).</p>'
-    cv = (f2 or {}).get("coverage") or {}
+    use3 = bool((f3 or {}).get("better_than_v2") and (f3 or {}).get("coverage"))
+    M = "RADAR v3" if use3 else "RADAR v2"                      # the model the product runs on (pre-registered rule)
+    cv = (f3 if use3 else (f2 or {})).get("coverage") or {}
     m, h = cv.get("mean") or {}, cv.get("hotspots") or {}
-    c0 = (cv.get("compare") or {}).get("RADAR v2 - Static map") or {}
+    c0 = (cv.get("compare") or {}).get(f"{M} - Static map") or {}
     br, rk = (f3 or {}).get("brier") or {}, (f3 or {}).get("rank_vs_b2") or {}
     load_rows = ((f3 or {}).get("load") or {}).get("rows") or []
     caused = sorted([e for e in ((ev or {}).get("events") or {}).values() if e["verdict"] == "caused" and e["host_effect_pct"] is not None],
@@ -179,9 +181,9 @@ def build(mode: str, team: str) -> Path:
     # ---------------------------------------------------------------- cover + summary
     key = []
     if m:
-        key.append(f"Picking 10 barris two weeks before each peak, RADAR covers <b>{pct(m.get('RADAR v2'))}</b> of the extra visitors; "
+        key.append(f"Picking 10 barris two weeks before each peak, RADAR covers <b>{pct(m.get(M))}</b> of the extra visitors; "
                    f"the usual busiest barris cover <b>{pct(m.get('Static map'))}</b> ({c0.get('wins', '–')} of {c0.get('n', '–')} peaks better). "
-                   f"It finds <b>{pct(h.get('RADAR v2'))}</b> of the hotspots, against {pct(h.get('Static map'))}.")
+                   f"It finds <b>{pct(h.get(M))}</b> of the hotspots, against {pct(h.get('Static map'))}.")
     if f2:
         p = f2.get("paired_v2_b2") or {}
         key.append(f"Model v2 beats each barri's own last-year pattern at ranking who rises most: rank correlation "
@@ -194,23 +196,16 @@ def build(mode: str, team: str) -> Path:
         e0 = caused[0]
         key.append(f"Placebo tests prove what events add: {E(e0['name'])} adds <b>{e0['host_effect_pct']:+.0f}%</b> visitors to "
                    f"{nm(e0['host'])} beyond comparable days without it ({len(caused)} events proven).")
-    if load_rows:
-        r0 = max(load_rows, key=lambda r: r["crowded_days"])
-        med = sorted(r["crowded_days"] for r in load_rows)[len(load_rows) // 2]
-        key.append(f"{nm(r0['barri'])} lived <b>{r0['crowded_days']} crowded days</b> in {(f3.get('load') or {}).get('year')}; the median barri {med}.")
+    model = "v3" if (f3 or {}).get("better_than_v2") else "v2"
     L.append(f'''<section class="cover"><div class="kick">Telefónica data challenge · UPC · UPF</div><h1>RADAR·BCN</h1>
-<p class="sub">Crowd weather for Barcelona's 73 barris: a weekly forecast of where visitors will crowd, and four levers to act on it without spending more.</p>
-<p class="meta">{E(team)} · {date.today():%d %B %Y} · {"<b>SYNTHETIC DATA: layout check only, nothing here is a finding</b>" if mode == "synthetic" else "Telefónica Smart Steps data, January 2023 – August 2025"}</p>
+<p class="sub">A crowd forecast for Barcelona's 73 barris: before every peak, which barris will be busier than their own average day, by how much, and what to do.</p>
+<p class="meta">{E(team)} · {date.today():%d %B %Y} · forecast model {M.split()[-1]} · {"<b>SYNTHETIC DATA: layout check only, nothing here is a finding</b>" if mode == "synthetic" else "Telefónica Smart Steps data, January 2023 – August 2025"}</p>
 <div class="box"><h3>In one page</h3><ul>{"".join(f"<li>{k}</li>" for k in key) or "<li>No results yet: run <code>python run_all.py</code>.</li>"}</ul></div></section>''')
     # ---------------------------------------------------------------- 1. problem and idea
     L.append('''<section><h2>1 · The problem and the idea</h2>
 <p>Barcelona answers tourist crowds with budget: more cleaning, more police and more buses in the same central barris, every peak. But every peak lands somewhere different. Christmas fills residential barris, a festival fills the streets around its venue, summer fills the coast. A static map of "tourist areas" misses most of it.</p>
 <p>We first tried to predict which barris are <i>becoming</i> touristified, from year-on-year growth. It does not work: a barri's growth one year says nothing about the next (2023–2025). What does repeat is <b>where and when the crowds land</b>, barri by barri. So RADAR forecasts crowds like the weather: for every week and every peak, how much busier than its own average day each barri will be, and the chance that it will be crowded (at least +25%).</p>
-<p>The forecast is the means, not the product. The product is four levers that cost almost nothing:</p>
-<ol><li><b>Steer the crowd</b>: every hotspot comes with calm barris nearby, for tourist offices, hotels, tour and cruise operators and attraction time slots.</li>
-<li><b>Schedule the city around its crowds</b>: roadworks, closures, filming, markets and big-event permits go to each barri's calm weeks.</li>
-<li><b>Share the tourist tax by who carries the load</b>: crowded days per barri give a fair, checkable key for a neighbourhood fund.</li>
-<li><b>Prove what works</b>: the placebo test that proves what an event adds can test any tourism policy.</li></ol></section>''')
+<p>For every peak (Easter, summer, Christmas and 15 recurring events) RADAR gives each barri a level (calm, watch, prepare, act), how much busier than its average day it will be, and the measures that go with it, from two weeks to four months ahead. Event footprints show what each event really adds, in its barri and around it.</p></section>''')
     # ---------------------------------------------------------------- 2. data
     q = ((f1 or {}).get("live") or {}).get("quality_flagged") or []
     L.append(f'''<section><h2>2 · Data</h2>
@@ -236,8 +231,8 @@ def build(mode: str, team: str) -> Path:
     if m:
         R.append(f'<p>{cv.get("windows")} peaks of 2024–25, barris chosen {cv.get("lead")} days ahead among {cv.get("rated")} rated barris. '
                  f'RADAR minus the usual busiest barris: {num(c0.get("mean_diff", 0) * 100, 1)} points {ci(c0.get("ci90"), 1, 100)}.</p>'
-                 f'<div class="two"><div><b>Extra visitors covered</b>{bars([(k, m.get(k)) for k in ("RADAR v2", "Last year", "Static map", "Random", "Best possible")])}</div>'
-                 f'<div><b>Hotspots found</b>{bars([(k, h.get(k)) for k in ("RADAR v2", "Last year", "Static map", "Random", "Best possible")])}</div></div>'
+                 f'<div class="two"><div><b>Extra visitors covered</b>{bars([(k, m.get(k)) for k in (M, "Last year", "Static map", "Random", "Best possible")], M)}</div>'
+                 f'<div><b>Hotspots found</b>{bars([(k, h.get(k)) for k in (M, "Last year", "Static map", "Random", "Best possible")], M)}</div></div>'
                  '<p class="note">"Static map" = the 10 barris with most visitors on an average day: what a city reinforces by habit. "Best possible" = chosen with hindsight.</p>')
     else:
         R.append(missing("coverage", "python run_forecast_v2.py"))
@@ -273,18 +268,7 @@ def build(mode: str, team: str) -> Path:
         R.append('<p class="note">Effect = % more visitors per resident than on comparable days without the event, beyond the barris more than 5 km away, minus the placebo median.</p>')
     else:
         R.append(missing("event footprints", "python run_events.py"))
-    R.append("<h3>4.5 Who carries the load</h3>")
-    if load_rows:
-        top = sorted(load_rows, key=lambda r: -r["residents_x_crowded_pct"])[:10]
-        R.append('<div class="two"><div>' + map_svg({r["barri"]: r["crowded_days"] for r in load_rows}, ROOT / "data" / "public" / "barris.geojson", "Crowded days")
-                 + '<p class="note">Crowded days in a year (darker = more); hatched: not rated.</p></div><div>'
-                 + table([{"barri": nm(r["barri"]), "crowded days": r["crowded_days"], "fund share": f'{r["residents_x_crowded_pct"]:.1f}%',
-                           "per resident": f'{r["per_resident_pct"]:.1f}%'} for r in top], ["barri", "crowded days", "fund share", "per resident"],
-                         ("crowded days", "fund share", "per resident"))
-                 + '<p class="note">Fund share = residents × crowded days; per resident = the usual key, blind to tourism. Top 10 barris.</p></div></div>')
-    else:
-        R.append(missing("who carries the load", "python run_forecast_v3.py"))
-    R.append("<h3>4.6 Do complaints follow the crowds?</h3>")
+    R.append("<h3>4.5 Do complaints follow the crowds?</h3>")
     if im:
         r = (im.get("results") or {}).get("tourism_sensitive") or {}
         R.append(f'<p>Across {r.get("windows", "–")} peaks of 2024–25, the rank correlation between how much busier than usual a barri got and how much its cleaning, noise and civic requests (IRIS) rose was {num(r.get("mean_spearman"))} {ci(r.get("ci90"))}: '
@@ -296,16 +280,16 @@ def build(mode: str, team: str) -> Path:
     # ---------------------------------------------------------------- 5. product
     L.append('''<section><h2>5 · The product</h2>
 <p>One offline HTML file (<code>RADAR-BCN.html</code>) that works on a laptop or a phone, with a <b>Present</b> mode that tells this story inside the live product:</p>
-<ul><li><b>Forecast</b>: crowd weather (calm, watch, prepare, act) for every sealed peak and the chance of a crowded week for the next 16 weeks, a printable Monday briefing and calm barris nearby to steer visitors to.</li>
+<ul><li><b>Forecast</b>: crowd weather (calm, watch, prepare, act) for every sealed peak, how much busier than its average day each barri will be, a printable briefing and the measures for each barri.</li>
 <li><b>Events</b>: what each event provably adds, in its barri and around it, and the plan for its next edition.</li>
-<li><b>My barri</b>: each barri's own tourism calendar, its next peak, and its best and worst weeks for works and street events.</li>
-<li><b>Fair share</b>: crowded days per barri and a tourist-tax fund shared three ways.</li>
-<li><b>Proof</b>: every past forecast against what happened, coverage, calibration, sealed fingerprints.</li></ul>
-<p><b>Who pays.</b> The Ajuntament (a yearly licence, piloted in one district for one season); Telefónica (crowd weather as a product line on Smart Steps for every city it covers, Barcelona as the proven case); event organisers, venues, insurers and tour operators (per-event reports).</p></section>''')
+<li><b>My barri</b>: each barri's own tourism calendar and what to do at its next peak.</li>
+<li><b>Why RADAR</b>: the story, the customers and the evidence.</li>
+<li><b>Proof</b>: every past forecast against what happened, the coverage of the extra visitors, sealed fingerprints.</li></ul>
+<p><b>Who pays.</b> The Ajuntament (a yearly licence, piloted in one district for one season); Telefónica (a ready-made product on top of Smart Steps for every city it covers, Barcelona as the proven case); event organisers, TMB, business associations and hotels.</p></section>''')
     # ---------------------------------------------------------------- 6. limits
     v1_limit = ("<li>Model v1 did not beat last year's pattern at 14 days under its own rule. Model v2 was designed after seeing that; its rules "
                 "were fixed before its run, and the sealed forecasts are the clean test.</li>") if f1 and not f1.get("success") else ""
-    cl = (cv.get("compare") or {}).get("RADAR v2 - Last year") or {}
+    cl = (cv.get("compare") or {}).get(f"{M} - Last year") or {}
     ly_limit = (f"<li>On the share of extra visitors covered, RADAR and last year's pattern are close ({num(cl.get('mean_diff', 0) * 100, 1)} points, "
                 f"interval {ci(cl.get('ci90'), 1, 100)}): most of the gain over the usual map comes from each barri's own calendar repeating.</li>"
                 if cl.get("ci90") and cl["ci90"][0] <= 0 else "")
@@ -313,7 +297,7 @@ def build(mode: str, team: str) -> Path:
 <li>Two and a half years of data: the forecasts lean on one or two earlier editions of each peak. Accuracy fades after about four months; further ahead they are labelled provisional.</li>
 {v1_limit}{ly_limit}
 <li>Mobile data counts devices, not people, and its barri assignment has breaks ({len(q)} barris flagged).</li>
-<li>Steering and scheduling are recommendations; whether visitors actually move is what the next forecast, and the policy monitor, must measure.</li></ul></section>''')
+</ul></section>''')
     # ---------------------------------------------------------------- 7. reproduce
     L.append('''<section><h2>7 · Reproduce it</h2>
 <p>With the Telefónica files in <code>data/telefonica/</code>: <code>python run_all.py</code> runs every step and builds the dashboard and this report (about ten minutes). <code>python run_all.py --mode synthetic</code> runs the same code on fake data, and <code>python -m pytest</code> runs the test suite (synthetic data and fake files in the real layout, including checks that no visitor count leaves the code). To score the sealed forecasts on data after August 2025: <code>python score_sealed.py</code>.</p></section>''')

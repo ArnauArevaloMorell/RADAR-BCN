@@ -1,20 +1,14 @@
-# RADAR·BCN · crowd weather for Barcelona
+# RADAR·BCN · a crowd forecast for Barcelona
 
-**A weekly forecast of where visitors will crowd in each of Barcelona's 73 barris, and four levers to act on it
-without spending more.** Built on Telefónica Smart Steps mobile data (January 2023 – August 2025) for the
+**Before every peak, which of Barcelona's 73 barris will be busier than their own average day, by how much, and
+what to do.** Built on Telefónica Smart Steps mobile data (January 2023 – August 2025) for the
 Telefónica · UPC · UPF data challenge.
 
-Barcelona answers tourist crowds with budget: more cleaning, police and buses in the same central barris, every
-peak. But every peak lands somewhere different. Year-on-year growth does not repeat; **where and when the crowds
-land does**, barri by barri. RADAR forecasts it like the weather (how much busier than its own average day each
-barri will be, and the chance that it is crowded) and turns it into four cheap levers:
-
-| Lever | What it does |
-|---|---|
-| **Steer the crowd** | Every forecast hotspot comes with calm barris nearby, for tourist offices, hotels, tour and cruise operators and attraction time slots |
-| **Schedule the city around its crowds** | Roadworks, closures, filming, markets and event permits go to each barri's calm weeks |
-| **Share the tourist tax by who carries the load** | Crowded days per barri give a fair, checkable key for a neighbourhood fund |
-| **Prove what works** | Placebo tests show what an event, or a policy, really adds |
+Barcelona plans tourist pressure by habit and static maps: more cleaning, police and transport in the centre,
+every peak. But every peak lands somewhere different. Year-on-year growth does not repeat; **where and when the
+crowds land does**, barri by barri. Before every peak (Easter, summer, Christmas and 15 recurring events) RADAR gives
+each barri its crowd weather (calm, watch, prepare, act), how much busier than its own average day it will be, and
+what to do, from two weeks to four months ahead.
 
 ## Results on real data (2024–2025, forecasts made only with data available at the time)
 
@@ -23,7 +17,7 @@ barri will be, and the chance that it is crowded) and turns it into four cheap l
 | If the city reinforces 10 barris two weeks before each peak, what share of the extra visitors do they hold? | **RADAR 66%** · the usual busiest barris 49% (+17 points, 90% interval [+9, +25], better in 21 of 26 peaks) · best possible 79% |
 | Which share of the hotspots (+25% above their average day) does it find? | **RADAR 72%** · last year's pattern 64% · the usual busiest barris 25% |
 | Does it rank who rises most better than each barri's own last year? | **Yes (model v2)**: rank correlation 0.50 vs 0.43, +0.07 [+0.01, +0.14], rule fixed before the run |
-| Weekly chances of crowds, calibrated? | Model v3: rules fixed, run pending (`run_forecast_v3.py`) |
+| Can a model v3 (weekly, with probabilities) do better? | Rules fixed, run pending (`run_forecast_v3.py`); the dashboard switches to v3 only if it beats v2 under a rule fixed in advance |
 | What do events really add? | Placebo test: rules fixed, run pending (`run_events.py`) |
 
 Every test had its rules committed **before** its single real run ([`*_config.json`](forecast_v2_config.json));

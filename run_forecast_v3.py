@@ -134,6 +134,25 @@ def main():
     br_c = F3.brier(bc, rated, lead)
     rel = F3.reliability(bw, rated, lead)
 
+    # coverage on the critical windows (same measure as v2), and the expected accuracy at long leads (for confidence)
+    v2c = v2["coverage"]
+    cov = F2.coverage(bc, p.pop, rated, v2c["budget_k"][0], v2c["lead"], v2["hotspot_vs_average_pct"], models=(F3.V3, F2.V2, "B2 own last year"))
+    strat = ["RADAR v3", "RADAR v2", "Last year", "Static map", "Random", "Best possible"]
+    coverage = {}
+    if len(cov):
+        coverage = {"k": v2c["budget_k"][0], "lead": v2c["lead"], "windows": int(len(cov)), "rated": len(rated),
+                    "mean": {k: float(cov[k].mean()) for k in strat}, "hotspots": {k: float(cov[f"{k} · hotspots"].mean()) for k in strat},
+                    "compare": {f"RADAR v3 - {b}": F2.paired_cols(cov, "RADAR v3", b) for b in ("Static map", "Last year", "RADAR v2")}}
+    lcl = sorted(set(cfg["leads_days"]) | set(lc["check_leads_days"]))
+    exL = pd.concat([F2.examples_v2(p, tg, L, a, mc, True, dist, nk) for L in lcl], ignore_index=True)
+    exLi = pd.concat([F2.examples_v2(p_i, tg, L, a, mc, True, dist, nk) for L in lcl], ignore_index=True)
+    btL = F3.backtest_v3(F3.add_v3_features(exL, exLi, W), cfg["eval_years"], cfg["ridge_alpha"], tuple(cfg["eval_kinds"]), hp, 0)
+    acc = F.summary(F.score(btL, eligible, cfg["top_k"], (F3.V3, "B2 own last year"))).pivot_table(index="lead", columns="model", values="spearman")
+    s_c = summ_c[summ_c["lead"] == lead].set_index("model")["spearman"]
+    better = bool(success and s_c.get(F3.V3, -9) >= s_c.get(F2.V2, 9))
+    log(f"    v3 on the critical windows: Spearman {s_c.get(F3.V3, np.nan):+.3f} vs v2 {s_c.get(F2.V2, np.nan):+.3f}; "
+        f"dashboard model: {'v3' if better else 'v2 (v3 not better)'}")
+
     # who carries the load (2024, the last full year)
     cd = U.crowded_days(p, 2024, hp, rated)
     fs = U.fund_shares(cd)
@@ -164,6 +183,19 @@ def main():
                 "n_weeks": int((lf["kind"] == "week").groupby(lf["target"]).first().sum()),
                 "n_windows": int(lf.loc[lf["kind"] != "week", "target"].nunique()),
                 "first_week": str(future_w["start"].iloc[0].date())}
+
+    # the dashboard's product files with RADAR = v3 (used by build_dashboard.py only if v3 is better, see v3.json)
+    if len(lf):
+        from run_forecast_v2 import product_outputs
+        crit = lf[lf["kind"] != "week"].copy()
+        crit["seasonal_naive_pct"] = pct(crit["b2"]).round(2)
+        crit["model_used"] = "RADAR v3"
+        crit["rank"] = crit[crit["barri"].isin(set(rated))].groupby("target")["forecast_pct"].rank(ascending=False, method="first")
+        pcsv = crit[["target", "key", "kind", "start", "end", "lead", "barri", "name", "eligible", "host", "has_last_year",
+                     "quality_flag", "model_used", "forecast_pct", "seasonal_naive_pct", "rank"]]
+        product_outputs(p, bc, scr, summ_c, {"_lf": crit, "sha256": live.get("sha256"), "data_end": live.get("data_end"),
+                                             "quality_flagged": sorted(qf["barri"]), "product_csv": pcsv},
+                        qf, acc, eligible, names, cfg, out, syn, model=F3.V3)
 
     # tables
     sw.round(4).to_csv(out / "tables" / "scores_weeks.csv", index=False)
@@ -199,6 +231,12 @@ def main():
           f"Critical windows (seen before), {lead} days: skill {br_c.get('skill', np.nan):+.3f}." if br_c.get("n") else "", "",
           f"Calibration, {lead} days ahead (a forecast of 30% should come true about 30% of the time):", "",
           X.md_table(rel.assign(mean_p=rel["mean_p"].map(P), observed=rel["observed"].map(P))), "",
+          f"## v3 in the dashboard: **{'YES, v3 replaces v2' if better else 'no, the dashboard keeps v2'}**", "",
+          f"Rule fixed before the run: v3's own verdict met AND, on the critical windows at {lead} days, mean Spearman v3 >= v2 "
+          f"(v3 {s_c.get(F3.V3, np.nan):+.3f}, v2 {s_c.get(F2.V2, np.nan):+.3f}).", "",
+          (f"Coverage of the extra visitors with {coverage['k']} barris: v3 {coverage['mean']['RADAR v3']:.0%}, v2 {coverage['mean']['RADAR v2']:.0%}, "
+           f"usual busiest {coverage['mean']['Static map']:.0%}, best possible {coverage['mean']['Best possible']:.0%}; hotspots found: v3 "
+           f"{coverage['hotspots']['RADAR v3']:.0%}, v2 {coverage['hotspots']['RADAR v2']:.0%}." if coverage else ""), "",
           "## Who carries the load (2024)", "",
           f"Crowded days = days at least +{hp}% above the barri's average ordinary day, per year. Three ways to share a tourist-tax "
           "fund among the barris (% of the fund):", "",
@@ -227,6 +265,8 @@ def main():
         "spearman_weeks": {m: float(v) for m, v in summ_w[summ_w["lead"] == lead].set_index("model")["spearman"].items()},
         "spearman_critical": {m: float(v) for m, v in summ_c[summ_c["lead"] == lead].set_index("model")["spearman"].items()},
         "reliability": rel.to_dict(orient="records"), "live": live, "forecasts": weeks,
+        "coverage": coverage, "better_than_v2": better,
+        "_better_rule": "the dashboard uses v3 instead of v2 only if v3's own rule is met (weeks) AND its mean Spearman on the critical windows at the primary lead is at least v2's",
         "load": {"year": 2024, "rows": fs.to_dict(orient="records")}, "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     log(f"Ranking on weeks, v3 - last year at {lead} days: {rank.get('mean_diff', np.nan):+.3f} "
         f"[{rank['ci90'][0]:+.3f}, {rank['ci90'][1]:+.3f}]" if rank.get("n") else "No weekly ranking.")

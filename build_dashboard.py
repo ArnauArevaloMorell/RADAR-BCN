@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -164,11 +165,25 @@ def fingerprints(alb: pd.DataFrame, L0: int) -> dict:
     return out
 
 
+def load_json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def build(mode: str, model: str = "auto") -> Path:
-    """model: 'v2' = run_forecast_v2.py product files (forecast_v2/product), 'v1' = run_forecast.py, 'auto' = v2 if present."""
+    """model: 'v3' / 'v2' = the product files of run_forecast_v3.py / run_forecast_v2.py, 'v1' = run_forecast.py.
+    'auto' = v3 if its pre-registered dashboard rule says it is better (v3.json better_than_v2), else v2 if present,
+    else v1."""
     v2_base = ROOT / "outputs" / mode / "forecast_v2" / "product"
-    use_v2 = model == "v2" or (model == "auto" and (v2_base / "forecast.json").exists())
-    base = v2_base if use_v2 else ROOT / "outputs" / mode / "forecast"
+    v3_base = ROOT / "outputs" / mode / "forecast_v3" / "product"
+    v3j = load_json(ROOT / "outputs" / mode / "forecast_v3" / "v3.json") or {}
+    if model == "auto":
+        model = "v3" if (v3_base / "forecast.json").exists() and v3j.get("better_than_v2") else \
+            "v2" if (v2_base / "forecast.json").exists() else "v1"
+    use_v2 = model in ("v2", "v3")
+    base = {"v3": v3_base, "v2": v2_base}.get(model, ROOT / "outputs" / mode / "forecast")
     tab, live_dir = base / "tables", base / "live"
     files = {k: tab / f"{k}.csv" for k in ("predictions_uplift_pct", "scores_by_window", "summary_by_lead", "alerts_backtest")}
     _need(list(files.values()) + [base / "forecast.json"], mode)
@@ -243,7 +258,17 @@ def build(mode: str, model: str = "auto") -> Path:
     ins = insights(summ, alb, fj, cfg, all_live, obs, L0, pred, live)
     v2_path = ROOT / "outputs" / mode / "forecast_v2" / "v2.json"
     v2 = {}
-    if v2_path.exists():
+    if model == "v3" and v3j.get("coverage"):
+        cv = v3j["coverage"]
+        ren = lambda d: {("RADAR v2" if k == "RADAR v3" else "RADAR v2 (previous)" if k == "RADAR v2" else k): v for k, v in (d or {}).items()}
+        sc3 = v3j.get("spearman_critical") or {}
+        v2 = {"k": cv.get("k"), "lead": cv.get("lead"), "windows": cv.get("windows"), "rated": cv.get("rated"),
+              "mean": ren(cv.get("mean")), "hot": ren(cv.get("hotspots")), "better": None,
+              "cmp": {k.replace("RADAR v3", "RADAR v2"): {"d": v.get("mean_diff"), "ci": v.get("ci90"), "w": v.get("wins"), "l": v.get("losses")}
+                      for k, v in (cv.get("compare") or {}).items() if v.get("n")},
+              "success": v3j.get("success"), "rho": {"RADAR v2": sc3.get("RADAR v3"), "B2 own last year": sc3.get("B2 own last year")},
+              "label": "v3", "cfg": "forecast_v3_config.json"}
+    elif v2_path.exists():
         vj = json.loads(v2_path.read_text(encoding="utf-8"))
         cv = vj.get("coverage") or {}
         v2 = {"k": cv.get("k"), "lead": cv.get("lead"), "windows": cv.get("windows"), "rated": cv.get("rated"),
@@ -285,7 +310,7 @@ def build(mode: str, model: str = "auto") -> Path:
         impact = {"q1": ij.get("q1_success"), "rho": r.get("mean_spearman"), "ci": r.get("ci90"), "windows": r.get("windows"),
                   "plus10": (r.get("elasticity") or {}).get("plus10_pct")}
     payload = {
-        "ins": ins, "mode": mode, "model": "v2" if use_v2 else "v1", "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
+        "ins": ins, "mode": mode, "model": model, "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
         "evidence": evidence, "vlead": L0,
         "verdict": {"success": fj.get("success"), "radar": fj.get("radar_spearman"), "b2": fj.get("b2_spearman"),
                     "paired": fj.get("paired_vs_b2"), "lead": cfg["primary_lead_days"], "definition": cfg["visitors_primary"]},
@@ -308,11 +333,12 @@ def build(mode: str, model: str = "auto") -> Path:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=("real", "synthetic"), default="real")
-    ap.add_argument("--model", choices=("auto", "v1", "v2"), default="auto",
-                    help="auto: model v2 when run_forecast_v2.py has run, else v1")
+    ap.add_argument("--model", choices=("auto", "v1", "v2", "v3"), default="auto",
+                    help="auto: v3 if its pre-registered rule says it beats v2, else v2 if run, else v1")
     a = ap.parse_args()
     f = build(a.mode, a.model)
-    print(f"Dashboard: {f}  (open it in a browser)")
+    m = re.search(r'"model":"(v\d)"', f.read_text(encoding="utf-8"))
+    print(f"Dashboard: {f}  (forecast model {m.group(1) if m else '?'}; open it in a browser)")
 
 
 if __name__ == "__main__":

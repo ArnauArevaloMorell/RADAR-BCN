@@ -97,3 +97,13 @@ def test_runner_v3_synthetic(tmp_path):
     for c in ("visitors", "count", "trips"):
         assert not any(c in x for x in lf.columns)
     assert "SYNTHETIC" in (out / "V3_SHEET.md").read_text()
+
+
+def test_dashboard_switches_to_v3_only_by_the_rule():
+    import build_dashboard as BD
+    j = json.loads((ROOT / "outputs" / "synthetic" / "forecast_v3" / "v3.json").read_text())
+    html_auto = BD.build("synthetic").read_text(encoding="utf-8")
+    assert f'"model":"{"v3" if j["better_than_v2"] else "v2"}"' in html_auto
+    html_v3 = BD.build("synthetic", "v3").read_text(encoding="utf-8")
+    assert '"model":"v3"' in html_v3 and '"label":"v3"' in html_v3
+    BD.build("synthetic")                                     # leave the default build in place
