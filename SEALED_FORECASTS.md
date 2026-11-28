@@ -7,3 +7,9 @@ this repository; the fingerprint proves they have not changed since the date sho
 To check a seal: check out the code commit it names, put the same Telefónica files in `data/telefonica/`, run
 `python run_forecast.py`, and compare the sha256 it prints with the one below. To score the forecasts, compare each
 barri's `forecast_pct` with its actual uplift in the window, computed the same way (`forecast.py`).
+
+## Sealed 2026-11-28 15:56 UTC
+
+- sha256 of `outputs/real/forecast/live/live_forecasts.csv`: `30dc334c6cae71417b7c2e502c8ea9e6915635cf89a9146b91f75a737e944cda`
+- code commit `53f7807e621eff53585304d3ad0dfafed4a72d75` · forecast_config sha256 `e11edd9eb47a` · calendar sha256 `48d58d82a2fc` · data up to 2025-08-31
+- 14 windows: smart_city_2025 (2025-11-04 to 2025-11-06, 64 days ahead), christmas_2026 (2025-12-22 to 2026-01-06, 112 days ahead), mwc_2026 (2026-03-02 to 2026-03-05, 182 days ahead), easter_2026 (2026-03-29 to 2026-04-06, 209 days ahead), godo_2026 (2026-04-13 to 2026-04-19, 224 days ahead), seafood_2026 (2026-04-21 to 2026-04-23, 232 days ahead), sant_jordi_2026 (2026-04-23 to 2026-04-23, 234 days ahead), primavera_2026 (2026-06-03 to 2026-06-07, 275 days ahead), sonar_2026 (2026-06-18 to 2026-06-20, 290 days ahead), sant_joan_2026 (2026-06-23 to 2026-06-24, 295 days ahead), summer_2026 (2026-07-01 to 2026-08-31, 303 days ahead), cruilla_2026 (2026-07-08 to 2026-07-11, 310 days ahead), festa_gracia_2026 (2026-08-15 to 2026-08-21, 348 days ahead), sants_2026 (2026-08-22 to 2026-08-30, 355 days ahead)
