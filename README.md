@@ -42,89 +42,60 @@ pitch) and `outputs/<mode>/report/RADAR-BCN_report.html` (the written report, pr
 ## Rules
 
 1. **Confidentiality (risk R10).** The Telefónica data and anything derived from it never go to GitHub, chat or email.
-   They live in `data/telefonica/` and `outputs/real/`, which git ignores; only `outputs/synthetic/` may be committed.
-   Clear a notebook's outputs before committing it if it ever ran in real mode (`jupyter nbconvert --clear-output --inplace X.ipynb`);
-   `test_confidentiality.py` fails otherwise. Shareable summaries carry ratios, ranks and hit counts only.
-2. **Fix the rule before reading the result.** Every choice that decides success (what counts as growth, weights,
-   visitor definition) is written in a config file before the real run and never tuned on 2025.
+   They live in `data/telefonica/` and `outputs/real/`, which git ignores; only synthetic outputs may be committed
+   (`test_confidentiality.py` checks it). Everything shared is a ratio, percentage, probability or rank.
+2. **Fix the rule before reading the result.** Every test has its rules in a `*_config.json` committed before its single
+   real run; each sheet flags a config that changed since.
 3. **Join on codes, never on names** (names differ between files, e.g. "el Poble-sec" vs "el Poble Sec").
 4. **Synthetic results prove the code, not Barcelona.** The generators plant the answer.
 
-## Run
+## Commands
 
-```
-pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest
-python -m pytest -q
-```
+Add `--mode synthetic` to any runner to check it end to end on fake data.
 
-| Command | What | Real-data inputs |
-|---|---|---|
-| `python run_all.py [--only v1,v2,...]` | **everything, in order**: v1, v2, v3, events, impact, dashboard, report | as below |
-| `python run_forecast_v2.py [--seal]` | model v2 + coverage; the product's forecast | tourism zip, code map |
-| `python run_forecast_v3.py [--seal]` | model v3: weekly forecast with calibrated chances; who carries the load | tourism zip, code map |
-| `python run_events.py` | event footprints caused by the event (placebo test) | tourism zip, code map |
-| `python run_impact.py` | IRIS complaints vs crowds | outputs of the forecasts + IRIS table |
-| `python build_report.py [--team "..."]` | the written report (`outputs/real/report/RADAR-BCN_report.html`, print to PDF) | outputs of the steps above |
-| `python score_sealed.py` | scores the sealed forecasts on Smart Steps data after Aug 2025 (for Telefónica) | newer tourism zip |
-| `python run_forecast.py [--check] [--seal]` | **RADAR peak forecast v1**: backtest on every 2024-2025 critical window, verdict against the fixed rule, sealed forecasts to Aug 2026 | tourism zip, code map |
-| `python build_dashboard.py` | the dashboard (`outputs/real/dashboard/RADAR-BCN.html`, local only) | outputs of `run_forecast.py` |
-| `python run_decision.py [--check]` | which visitors count: critical periods under 4 definitions, decision sheet | tourism zip, code map |
-| `python run_periods.py [--visitors X]` | critical periods on daily data (one definition) | tourism zip, code map; daily mobility optional |
-| `python run_iteration3.py` | monthly index, weight check, 2025 validation, ranking, clusters, map, profile sheets | monthly mobility, tourism zip |
-| `07_event_impact.ipynb` (`python build_notebook_07.py` rebuilds it) | event effect in the host barri and by distance | as `run_periods.py` |
-| `06_outlook_and_drivers.ipynb` | recalculation on the last 12 months and outlook Sep 2025 – Aug 2026 | as `run_iteration3.py` |
-
-Add `--mode synthetic` to any runner to check it end to end on fake data. Real-data inputs, made once:
-
-| File in `data/telefonica/` | Made by |
+| Command | What |
 |---|---|
-| `output_limite_legal_turismo_v2.zip` | the tourism zip from the team Drive, copied as is |
-| `mobility_monthly_od.csv` + `_codemap.csv`, `_coverage.csv` | `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv` |
-| `mobility_daily_od.csv.gz` (optional, flows) | `python aggregate_mobility_daily.py PATH_TO_MOBILITY --out data/telefonica/mobility_daily_od.csv.gz` |
+| `python run_all.py [--only v1,v2,...]` | everything below, in order, then the dashboard and the report |
+| `python run_forecast.py [--seal]` | peak forecast v1: backtest of every 2024–2025 peak, alerts, sealed forecasts (seals 1–2) |
+| `python run_forecast_v2.py [--seal]` | model v2 + coverage of the extra visitors (seal v2) |
+| `python run_forecast_v3.py [--seal]` | model v3: weekly forecasts with calibrated chances; drives the dashboard if it beats v2 |
+| `python run_events.py` | what each event really adds: placebo test (first test) and the declared second test |
+| `python run_people.py` | who makes the crowd: residents, visitors from outside, overnight tourists (needs daily mobility) |
+| `python run_impact.py` | do IRIS complaints follow the crowds? |
+| `python build_dashboard.py` | the product: `outputs/<mode>/dashboard/RADAR-BCN.html` (one offline file, Present mode) |
+| `python build_report.py` | optional written report generated from the same results |
+| `python score_sealed.py` | scores the sealed forecasts on Smart Steps data after August 2025 (for Telefónica) |
+| `python open_data.py` | downloads IRIS from Open Data BCN and writes `data/public/open/iris_barri_day.csv.gz` |
 
-`python profile_telefonica.py PATH ...` prints the structure of a delivery (headers, formats, code lengths) without any counts.
+Real-data inputs in `data/telefonica/`, made once:
+
+| File | Made by |
+|---|---|
+| `output_limite_legal_turismo_v2.zip` | the tourism delivery, copied as is |
+| `mobility_monthly_od_codemap.csv` (and the monthly aggregate) | `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv` |
+| `mobility_daily_od.csv.gz` (residents) | `python aggregate_mobility_daily.py PATH_TO_MOBILITY --out data/telefonica/mobility_daily_od.csv.gz` |
 
 ## Code map
 
 | Layer | Files |
 |---|---|
-| Reading the data | `telefonica_io.py` streaming reader · `codes.py` barri codes (8/9 digits, checked against names) · `tourism.py` T1/T2/T4/T5 loaders · `aggregate_mobility.py`, `aggregate_mobility_daily.py` · `profile_telefonica.py` |
-| Monthly index | `indicators.py` pressure, growth, mix · `spillover.py` · `eti.py` index, baseline, rankings · `validation.py` · `pipeline.py` · `clusters.py` · `riskmap.py` · `outlook.py` · `iteration3.py` + `run_iteration3.py` + `iteration3_config.json` |
-| Product models | `forecast_v2.py` + `run_forecast_v2.py` + `forecast_v2_config.json` (v2, coverage) · `forecast_v3.py` + `run_forecast_v3.py` + `forecast_v3_config.json` (weekly, probabilities) · `uses.py` (who carries the load) · `run_events.py` + `event_config.json` (event placebo footprints) · `run_all.py` · `build_report.py` · `score_sealed.py` |
-| Peak forecast | `forecast.py` + `run_forecast.py` + `forecast_config.json` (fixed before the real run) + `live_config.json` (sealed forecasts) · `actions.py` + `action_config.json` (alerts) · `build_dashboard.py` + `dashboard_template.html` · `SEALED_FORECASTS.md` |
-| Daily approach | `periods.py` + `run_periods.py` + `periods_config.json` · `run_decision.py` + `decision_criteria.json` |
-| Events | `events.py` (venue → host barri, rings, placebo, decay, flows) · `build_notebook_07.py` |
-| Public data | `data/public/`: Padró 2023–2025, barri boundaries (CC BY 4.0), calendar of periods and events, venue register, sourced event list (`events_bcn_2023_2025.csv`) |
-| Open data | `open_data.py`: downloads IRIS citizen requests, the tourist housing register, the city's tourism-intensity, effects, HUT-density and PEUAT maps, and Inside Airbnb; writes per-barri tables to `data/public/open/` (sources and licences in its `SOURCES.md`) |
-| Impact on residents | `impact.py` + `run_impact.py` + `impact_config.json` (fixed before looking at IRIS): do barris that get busier than their average day also get more cleaning, noise and civic complaints (IRIS)? How much (+10% visitors -> +X% complaints, within each window)? And an early check of the sealed forecasts with IRIS up to March 2026 |
-| Fake data for tests | `make_synthetic.py`, `make_synthetic_daily.py`, `make_synthetic_events.py`, `fixture.py` (fake files in the real layout) |
-| Docs | `docs/`: data dictionary, methodology, venue rule, PM inputs (drafts) |
+| Reading the data | `telefonica_io.py` streaming reader · `codes.py` barri codes · `tourism.py` tourism tables · `aggregate_mobility.py`, `aggregate_mobility_daily.py` · `barris.py` (register, codes, minimum size) |
+| Days, peaks and panels | `periods.py` + `periods_config.json` (calendar, day types, daily panels, window statistics) |
+| Forecast models | `forecast.py` + `run_forecast.py` + `forecast_config.json` + `live_config.json` (v1) · `forecast_v2.py` + `run_forecast_v2.py` + `forecast_v2_config.json` · `forecast_v3.py` + `run_forecast_v3.py` + `forecast_v3_config.json` · `SEALED_FORECASTS.md` · `score_sealed.py` |
+| Alerts and measures | `actions.py` + `action_config.json` |
+| Events | `events.py` (venue → host barri, placebo test) + `run_events.py` + `event_config.json` · venue rule in `docs/EVENT_VENUES.md` |
+| Who makes the crowd | `people.py` + `run_people.py` + `people_config.json` |
+| Complaints (IRIS) | `open_data.py` · `impact.py` + `run_impact.py` + `impact_config.json` |
+| Product | `build_dashboard.py` + `dashboard_template.html` · `build_report.py` · `run_all.py` · `common.py` (shared helpers) |
+| Public data | `data/public/`: Padró 2023–2025, barri boundaries (CC BY 4.0), calendar of periods and events, venue register, sourced event list, IRIS per barri and day |
+| Fake data for tests | `make_synthetic_daily.py`, `make_synthetic_events.py`, `fixture.py` (fake files in the real layout) |
+| Docs | `docs/PITCH.md` (3-minute script) · `docs/PROJECT_LOG.md` (how we got here) · `docs/DATA_DICTIONARY_DRAFT.md` · `docs/EVENT_VENUES.md` · `RUN_REAL_DATA.md` |
 
-## Method in brief
+## Known limits
 
-- **Visitor pressure** = unique visitors per resident (never summed over days, months or barris). **Growth** = log
-  year-on-year change of pressure, same months, minus the city. **Visitor mix** = change in international and tourist
-  shares, minus the city. **Spillover** = share of a barri's inbound visitor trips that come from already-saturated barris.
-- **Index** = mean of the four robust z-scores, equal weights fixed in advance. **Baseline** = rank by current pressure.
-  **Validation**: built on data up to Dec 2024, tested on Jan–Aug 2025 (precision@10 vs baseline vs chance); a test
-  rewrites all 2025 data and checks the index does not move.
-- **Critical periods**: every day is typed (ordinary weekday/weekend, holiday, period, event); each window is compared
-  with weekday-matched ordinary days around it, beyond the city; then year on year.
-- **Barris under 5,000 residents are never ranked** (7 barris, risk R9). Cells under 15 visitors are suppressed in the
-  source and are never turned into zero.
-
-## Known limits (state them in the report)
-
-- 8 months of 2025, about 60 eligible barris, k = 10: one hit moves precision by 10 points; a 1–2 hit gap is noise.
-- The 2025 "truth" is built from the same pressure measure as the growth input, so a growth-only variant looks good by
-  construction.
-- "At risk" is a rank cut (top 25% of rated barris), so "≥ 5 emerging barris outside Ciutat Vella" is near-automatic;
-  report how many keep their level across scenarios.
+- Two and a half years of data: forecasts lean on one or two earlier editions of each peak; skill fades after about
+  four months, so forecasts further ahead are labelled provisional.
 - Per-resident ratios move with the denominator (la Marina del Prat Vermell +71% residents 2023→2025).
-- Fira Gran Via is outside Barcelona; its events are read through the gateway barri (la Marina de Port), not the venue.
-  The sealed MWC 2026 forecast puts la Marina de Port at +118%, so the gateway does pick up the congress.
-- Forecast skill fades with lead time: useful up to about 4 months ahead, gone at 11 months.
-- Christmas peaks are led by residential barris (family visits by national visitors), not by the tourist centre: in
-  Christmas 2025 la Salut rose 45 points above the city and la Font d'en Fargues 33, both flagged in advance.
-- Event footprints repeat: Primavera Sound lifts el Besòs i el Maresme about 200 points above the city; MWC 2025 lifted
-  la Marina de Port 272 points (the Fira Gran Via gateway); the Marathon lifts el Clot.
+- Fira Gran Via is outside Barcelona; its events are read through the gateway barri (la Marina de Port).
+- Barris under 5,000 residents are never ranked; 8 barris with breaks in the mobile data are left out of rankings.
+- The tourism tables count only people from outside Barcelona; residents come from the mobility tables (trips).

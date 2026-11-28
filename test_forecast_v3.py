@@ -1,4 +1,4 @@
-"""Tests for forecast_v3.py, uses.py and run_forecast_v3.py (FAKE data only)."""
+"""Tests for forecast_v3.py and run_forecast_v3.py (FAKE data only)."""
 import json
 import subprocess
 import sys
@@ -7,10 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import forecast as F
 import forecast_v2 as F2
 import forecast_v3 as F3
-import uses as U
 from test_forecast import toy_panel
 
 ROOT = Path(__file__).resolve().parent
@@ -58,7 +56,6 @@ def test_probabilities_are_probabilities_and_follow_the_forecast():
     bt = F3.backtest_v3(ex, [2025], 3.0, ("week",), 25, 5).dropna(subset=["p_v3"])
     assert bt["p_v3"].between(0, 1).all() and bt["p_clim"].between(0, 1).all()
     margin = bt["RADAR v3"] + bt["anchor_log"] - bt["year_log"]
-    from scipy.stats import spearmanr
     q = pd.qcut(margin, 4, labels=False, duplicates="drop")
     assert bt["p_v3"][q == q.max()].mean() > bt["p_v3"][q == q.min()].mean() + 0.3   # bigger forecast rise, higher chance
 
@@ -69,16 +66,6 @@ def test_seasonal_climatology_only_counts_the_same_time_of_year():
     flat = F3.climatology(tr, ["a"], 25).iloc[0]
     seas = F3.climatology(tr, ["a"], 25, around="2025-07-03").iloc[0]
     assert np.isclose(flat, (2 + 1) / (3 + 2)) and np.isclose(seas, (2 + 1) / (2 + 2))
-
-
-def test_crowded_days_and_fund_shares():
-    p, _ = toy_panel(noise=0.0, n=6)
-    cd = U.crowded_days(p, 2024, 25, p.barris)
-    fs = U.fund_shares(cd)
-    for c in ("extra_visitors_pct", "residents_x_crowded_pct", "per_resident_pct"):
-        assert np.isclose(fs[c].sum(), 100, atol=0.05)
-    assert (cd["crowded_days"] <= 366).all()
-    assert not any(c in fs.columns for c in ("visitors", "_excess"))
 
 
 def test_runner_v3_synthetic(tmp_path):

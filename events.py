@@ -337,77 +337,9 @@ def run_events(b, c, cat, inst: pd.DataFrame, geo: Geometry, eligible, cfg: dict
             "decay": pd.DataFrame(decay)}
 
 
-def pooled_rings(rings: pd.DataFrame) -> pd.DataFrame:
-    """Across instances: median excess per ring and the share of instances clearly above the placebo band (p <= 0.10)."""
-    if rings.empty:
-        return pd.DataFrame()
-    g = rings.groupby("ring")
-    out = pd.DataFrame({"n_instances": g.size(), "median_excess_log": g["excess"].median(),
-                        "share_p_le_0.10": g["p_value"].apply(lambda s: float((s <= 0.10).mean()))}).reindex(RING_ORDER).dropna(how="all")
-    out["median_excess_pct"] = (np.exp(out["median_excess_log"]) - 1) * 100
-    return out
-
-
 # =========================================================================== 5. repeatability
-def repeatability(units: pd.DataFrame, summary: pd.DataFrame) -> pd.DataFrame:
-    """Recurring events: Spearman of the barri-level excess between years (host and non-eligible barris left out)."""
-    rows = []
-    for key, g in summary.groupby("key"):
-        wins = g.sort_values("year")["window"].tolist()
-        if len(wins) < 2:
-            continue
-        piv = (units[units["window"].isin(wins) & ~units["host"].astype(bool) & units["eligible"]]
-               .pivot(index="barri", columns="window", values="excess"))
-        for i in range(len(wins) - 1):
-            a, b_ = wins[i], wins[i + 1]
-            if a in piv and b_ in piv:
-                d = piv[[a, b_]].dropna()
-                if len(d) >= 15:
-                    rows.append({"key": key, "from": a, "to": b_, "n_barris": len(d), "spearman_excess": float(spearmanr(d[a], d[b_])[0])})
-    return pd.DataFrame(rows)
 
 
 # =========================================================================== 6. flows (daily mobility, optional)
-def _pair_panel(od: pd.DataFrame, host: str, direction: str, days: pd.DatetimeIndex) -> pd.DataFrame:
-    if direction == "to_host":
-        d = od[od["dest"] == host].groupby(["day", "origin"], as_index=False)["trips"].sum().rename(columns={"origin": "unit"})
-    else:
-        d = od[od["origin"] == host].groupby(["day", "dest"], as_index=False)["trips"].sum().rename(columns={"dest": "unit"})
-    d = d[d["unit"] != host]
-    full = d.pivot(index="day", columns="unit", values="trips").reindex(days).fillna(0)   # absent = censored = 0
-    return full.stack().rename("trips").reset_index().rename(columns={"level_0": "day", "unit": "unit"})
 
 
-def flow_effects(od: pd.DataFrame, cat: pd.DataFrame, ev: pd.Series, dist: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    """For an event with a host barri: per pair (other barri <-> host) uplift of daily visitor trips on the event days
-    over weekday-matched ordinary days; summarised by ring. Pairs under MIN_PAIR_REF_TRIPS per ordinary day are
-    dropped (censoring makes tiny volumes jump)."""
-    host = ev["host"]
-    if pd.isna(host) or od is None:
-        return pd.DataFrame()
-    cat2 = event_catalogue(cat, ev)
-    ring = assign_rings(dist, cfg["ring_edges_km"])
-    w = pd.DataFrame([{"start": ev["start"], "end": ev["end"], "key": ev["key"], "year": int(ev["year"]),
-                       "window": ev["window"], "scope": ev["scope"]}])
-    days = pd.DatetimeIndex(cat2["day"])
-    rows = []
-    for direction in ("to_host", "from_host"):
-        panel = _pair_panel(od, host, direction, days)
-        if panel.empty:
-            continue
-        with np.errstate(divide="ignore", invalid="ignore"):
-            ws = PR.window_stats(panel.rename(columns={"trips": "pressure"}), cat2, w, value="pressure", unit="unit",
-                                 ref_days=cfg["ref_days"], min_coverage=cfg["min_window_coverage"])
-        ws = ws[(ws["ref"] >= MIN_PAIR_REF_TRIPS) & (ws["level"] > 0) & np.isfinite(ws["uplift"])]
-        if ws.empty:
-            continue
-        ws["extra"] = (ws["level"] - ws["ref"]).clip(lower=0)
-        ws["ring"] = ws["unit"].map(ring)
-        tot = ws["extra"].sum()
-        g = ws.groupby("ring")
-        t = pd.DataFrame({"n_pairs": g.size().astype(int), "median_uplift_log": g["uplift"].median(),
-                          "share_of_extra_trips": g["extra"].sum() / tot if tot > 0 else np.nan}).reindex(RING_ORDER).dropna(how="all")
-        t.insert(0, "direction", direction)
-        t.insert(0, "window", ev["window"])
-        rows.append(t.reset_index().rename(columns={"index": "ring"}))
-    return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()

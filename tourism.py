@@ -22,7 +22,6 @@ from __future__ import annotations
 
 from typing import Optional
 
-import numpy as np
 import pandas as pd
 
 import codes as C
@@ -84,35 +83,6 @@ def _standardise(df: pd.DataFrame, sn: T.Sniff) -> pd.DataFrame:
     out = out[out["ym"].notna()].copy()
     out["month"] = pd.to_datetime(out["ym"] + "-01")
     return out.drop(columns="ym")
-
-
-def load_barrio_month(source, codemap: C.CodeMap, member: Optional[str] = None) -> pd.DataFrame:
-    """T4 -> [month, barrio, origen, tipo, visitors]; visitors is NaN where the source says NA."""
-    out = pd.concat([_standardise(*_read(m)) for m in _pick(T.list_members(source), "T4", member)], ignore_index=True)
-    if "raw_barrio" not in out:
-        raise ValueError("no cod_barrio column: this is not T4")
-    out["barrio"] = codemap.apply(out["raw_barrio"])
-    dropped = out["barrio"].isna()
-    seen = out.loc[~dropped, "barrio"].nunique()
-    if seen < MIN_BARRIOS:
-        raise RuntimeError(f"only {seen} of 73 barris could be mapped from cod_barrio (need >= {MIN_BARRIOS}); "
-                           f"unmapped share of rows {dropped.mean():.1%}. Compare the code format in the T4 "
-                           f"section of the profile with the mobility codes (risk R3).")
-    out = out[~dropped].drop(columns="raw_barrio")
-    dup = out.duplicated(["month", "barrio", "origen", "tipo"], keep=False)
-    if dup.any():
-        raise ValueError(f"{int(dup.sum())} duplicated (month, barrio, origen, tipo) rows in T4: summing would "
-                         f"break the unique-visitor rule; check the file")
-    return out[["month", "barrio", "origen", "tipo", "visitors"]].reset_index(drop=True)
-
-
-def load_city_month(source, member: Optional[str] = None) -> pd.DataFrame:
-    """T1 -> [month, origen, tipo, visitors] for Barcelona (true municipality-level unique visitors)."""
-    out = pd.concat([_standardise(*_read(m)) for m in _pick(T.list_members(source), "T1", member)], ignore_index=True)
-    dup = out.duplicated(["month", "origen", "tipo"], keep=False)
-    if dup.any():
-        raise ValueError("duplicated (month, origen, tipo) rows in T1")
-    return out[["month", "origen", "tipo", "visitors"]].reset_index(drop=True)
 
 
 def segment_totals(tv: pd.DataFrame, by: str = "barrio") -> pd.DataFrame:

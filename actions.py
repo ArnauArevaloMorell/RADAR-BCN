@@ -140,9 +140,3 @@ def recurring(levels: pd.DataFrame, min_share: float = 0.5) -> pd.DataFrame:
     return g[g["share"] >= min_share].sort_values(["share", "alerts"], ascending=False).reset_index()
 
 
-def beyond_usual(forecast_levels: pd.DataFrame, static_levels: pd.DataFrame) -> pd.DataFrame:
-    """Barris the forecast alerts (PREPARE/ACT) in a window where the usual-suspects map does not."""
-    f = forecast_levels[forecast_levels["level"].isin(ALERT)][["target", "barri", "level", "rise_vs_city_pp"]]
-    s = static_levels[static_levels["level"].isin(ALERT)][["target", "barri"]].assign(static=True)
-    m = f.merge(s, on=["target", "barri"], how="left")
-    return m[m["static"].isna()].drop(columns="static").reset_index(drop=True)

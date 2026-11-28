@@ -156,19 +156,6 @@ def test_day_coverage_is_reported(tmp_path):
     assert dict(zip(res.days["ym"], res.days["n_days"])) == {"2024-01": 4, "2024-02": 4, "2024-03": 4}
 
 
-def test_loader_keeps_visitor_segments_only_by_default(tmp_path):
-    table, _ = T.finalise_mobility(run(_zip(tmp_path)), OFFICIAL, log=lambda s: None)
-    path = tmp_path / "monthly.csv"
-    table.to_csv(path, index=False)
-    vis = T.load_monthly_aggregate(path)                                  # default: Internacional + Nacional + Regional
-    allseg = T.load_monthly_aggregate(path, segments=T.SEGMENTS_ALL)
-    res_only = T.load_monthly_aggregate(path, segments=("Residente",))
-    assert vis["trips"].sum() + res_only["trips"].sum() == pytest.approx(allseg["trips"].sum())
-    assert (vis["origin"] != vis["dest"]).all()
-    with pytest.raises(ValueError, match="not in the file"):
-        T.load_monthly_aggregate(path, segments=("Turista",))
-
-
 def _zip(tmp_path):
     p = tmp_path / "m.zip"
     F.write_zip(DF, p)
@@ -207,31 +194,8 @@ def test_classify_tourism_headers():
     assert T.classify(sn(["day", "origen", "municipio_origen", "municipio_destino", "viajes"])).startswith("M2")
 
 
-def test_fixture_to_indicator_end_to_end(tmp_path):
-    """Fake daily file in the real layout -> monthly aggregate -> spillover indicator, with visitor segments only."""
-    import spillover as sp
-    df = F.daily_fixture(POP, months=("2023-01", "2023-02", "2024-01", "2024-02"), days_per_month=3, seed=5)
-    p = tmp_path / "m.zip"
-    F.write_zip(df, p)
-    table, _ = T.finalise_mobility(run(p), OFFICIAL, log=lambda s: None)
-    out = tmp_path / "monthly.csv"
-    table.to_csv(out, index=False)
-    fm = T.load_monthly_aggregate(out)
-    assert set(fm["origin"]) <= set(C.OFFICIAL_CODES) and fm["month"].nunique() == 4
-    pop = sp.load_population("data/public/Padro_population_by_neighbourhood_2023_2025.csv")
-    ref = pd.DatetimeIndex(["2023-01-01", "2023-02-01"])
-    sat = sp.pick_saturated(fm, pop, ref, k=10)
-    assert len(sat) == 10
-    t = sp.add_yoy(sp.spillover_table(fm, pop, sat))
-    s = sp.summarise(t, pd.DatetimeIndex(["2024-01-01", "2024-02-01"]), min_months=2)
-    assert s["spillover_z"].notna().mean() >= 0.95          # Charter objective 4 on the fake file
-    # visitors only: totals must be strictly below the all-segment totals
-    assert fm["trips"].sum() < T.load_monthly_aggregate(out, segments=T.SEGMENTS_ALL)["trips"].sum()
-
-
 # --------------------------------------------------------------------------- one file per month (the real layout)
 import aggregate_mobility as AM
-import profile_telefonica as PT
 
 
 def _csv(g, path):
@@ -295,11 +259,3 @@ def test_merge_adds_the_counters_and_flags_differing_settings(tmp_path):
     assert T.merge_mobility([pa]) is pa
 
 
-def test_profile_keeps_the_first_and_last_file_of_each_kind():
-    mk = lambda n: T.Member(n, 1, lambda: io.BytesIO(b""))
-    months = [f"{y}-{m:02d}" for y in (2023, 2024) for m in range(1, 13)]
-    files = [mk(f"{ym}/movilidad_barrios_{ym}_origen.csv") for ym in months] + [mk("diccionario.csv")]
-    keep, kinds = PT.representative(files)
-    assert [m.name for m in keep] == [f"{months[0]}/movilidad_barrios_{months[0]}_origen.csv",
-                                      f"{months[-1]}/movilidad_barrios_{months[-1]}_origen.csv", "diccionario.csv"]
-    assert sorted(kinds.values()) == [1, 24]

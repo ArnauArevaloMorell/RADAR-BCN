@@ -131,38 +131,10 @@ git push
 
 Keep `outputs/real/forecast/live/live_forecasts.csv` exactly as it is (it is what the fingerprint proves).
 
-## Open data (public, no Telefónica data involved)
+## IRIS (public, already in the repo)
 
-```
-python open_data.py --step list        # what is available
-python open_data.py                    # download to data/open_raw/ and write per-barri tables to data/public/open/
-git add data/public/open && git commit -m "Open data: per-barri tables" && git push
-```
+`data/public/open/iris_barri_day.csv.gz` is committed. To refresh it from Open Data BCN: `python open_data.py`
+(downloads to `data/open_raw/iris/`, writes the per-barri table), then commit it.
 
-Downloads IRIS 2023-2025, the tourist housing register, the tourism-intensity, effects, HUT-density and PEUAT maps,
-and the latest Inside Airbnb Barcelona listings and reviews. If the Inside Airbnb page cannot be read, download
-`listings.csv.gz` and `reviews.csv` for Barcelona by hand into `data/open_raw/airbnb/` and run
-`python open_data.py --step aggregate`. Read `data/public/open/open_data_report.txt`: any source marked NOT USED
-needs a column fix.
-
-## Impact on residents (IRIS)
-
-```
-python run_forecast.py --exclude-unverified      # if not run since the last git pull
-python run_impact.py
-cat outputs/real/impact/IMPACT_SHEET.md
-```
-
-Needs `data/public/open/iris_barri_day.csv.gz` (from `open_data.py`). Rules in `impact_config.json`, fixed before any result.
-
-## 3 · Which visitors count (done 28/11)
-
-```
-python run_decision.py
-```
-
-Result of 28/11: no definition chosen (the comparison days were high season too); the Regional share falls in every
-holiday window; year-on-year growth does not persist. Kept for the record.
-
-Do not edit a `*_config.json` or `decision_criteria.json` after reading a real result. If a change is agreed, record
-it in the Follow-up Register first; the sheets flag a settings file that differs from the committed one.
+Do not edit a `*_config.json` after reading a real result. If a change is agreed, record it in the Follow-up Register
+first; the sheets flag a settings file that differs from the committed one.

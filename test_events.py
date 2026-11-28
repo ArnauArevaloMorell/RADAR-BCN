@@ -10,7 +10,7 @@ import codes as C
 import events as EV
 import make_synthetic_events as ME
 import periods as PR
-import spillover as sp
+import barris as sp
 import tourism as TM
 
 ROOT = Path(__file__).resolve().parent
@@ -135,32 +135,6 @@ def test_event_outside_the_city_still_gets_a_distance_profile(result):
 def test_outputs_carry_no_counts(result):
     for t in result["city"].values():
         assert not any(k in c.lower() for c in t.columns for k in ("visitors", "trips", "count", "level", "population"))
-
-
-def test_flows_into_the_host_rise_on_event_days(world):
-    ev = world["inst"].query("key == 'primavera'").iloc[0]
-    dist = EV.venue_distances(world["geo"], ev["lat"], ev["lon"])
-    f = EV.flow_effects(world["od"], world["cat"], ev, dist, CFG)
-    assert not f.empty
-    to = f[f["direction"] == "to_host"]
-    assert abs(to["median_uplift_log"].median() - np.log(2.0)) < 0.25        # planted x (1 + A) = x2 into the host
-    assert abs(to["share_of_extra_trips"].sum() - 1) < 1e-6
-    mwc = world["inst"].query("key == 'mwc'").iloc[0]
-    assert not EV.flow_effects(world["od"], world["cat"], mwc, dist, CFG).empty       # outside venue: flows via gateway barri 13
-    strict = mwc.copy()
-    strict["host"] = None
-    assert EV.flow_effects(world["od"], world["cat"], strict, dist, CFG).empty                     # no host, no flows
-
-
-def test_recurring_event_pattern_is_repeatable_and_the_control_is_not(world):
-    w = world
-    pr = PR.load_config("periods_config.json")
-    inst = EV.event_instances(w["cal"], w["reg"], w["geo"])
-    inst = inst[inst["key"].isin(["primavera", "sonar"])]
-    R = EV.run_events(w["b"], w["c"], w["cat"], inst, w["geo"], w["elig"], dict(CFG, benchmark="remote"))
-    rp = EV.repeatability(R["units"], R["summary"]).set_index("key")["spearman_excess"]
-    assert rp["primavera"].mean() > 0.4 if hasattr(rp["primavera"], "mean") else rp["primavera"] > 0.4
-    assert abs(np.mean(rp["sonar"])) < 0.3
 
 
 def test_every_register_venue_has_a_host_and_a_reason():

@@ -1,8 +1,4 @@
 """Tests for the critical-period approach (periods.py, run_periods.py, daily loaders). Synthetic data only."""
-import json
-import subprocess
-import sys
-import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -12,9 +8,9 @@ import pytest
 import codes as C
 import fixture as F
 import periods as PR
-import spillover as sp
+import barris as sp
 import tourism as TM
-from make_synthetic_daily import BEACH_BARRIS, CHRISTMAS_BARRIS, PEAK_RISERS, write_synthetic_daily
+from make_synthetic_daily import write_synthetic_daily
 
 ROOT = Path(__file__).parent
 
@@ -92,58 +88,9 @@ def test_daily_loaders_read_t5_and_t2(syn):
 
 
 # --------------------------------------------------------------------------- what the approach must recover
-def test_barri_scoped_events_stand_out(syn):
-    s = PR.event_sanity(syn["ws"])
-    planted = s[s["key"].isin(["primavera", "festa_gracia"])]                # the only events the generator plants
-    assert len(planted) == 5 and (planted["rank_of_73"] == 1).all()
-
-
-def test_catalogue_finds_the_planted_types_without_reading_2025(syn, pop):
-    names = pop.drop_duplicates("neighbourhood_code").set_index("neighbourhood_code")["neighbourhood_name"]
-    wk = PR.weekend_stats(syn["b"], syn["cat"])
-    cb = PR.barri_catalogue(syn["ws"], wk, syn["b"], syn["cat"], names, upto_year=2024)
-    assert all(cb.loc[c, "type"].startswith("Christmas") for c in CHRISTMAS_BARRIS)
-    assert sum(cb.loc[c, "type"].startswith("Summer") for c in BEACH_BARRIS if c != "03") >= 2
-    assert cb.loc["70", "type"] == "event: Primavera Sound" and cb.loc["31", "type"] == "event: Festa de Gràcia"
-    assert (cb["type"] == "no marked peak").sum() >= 40                 # most barris have no special driver
-    ws2 = syn["ws"].copy()
-    ws2.loc[ws2["year"] == 2025, "rel_uplift"] = 9.0                      # poison 2025
-    b2 = syn["b"].copy()
-    b2.loc[b2["day"] >= "2025-01-01", "pressure"] *= 50
-    cb2 = PR.barri_catalogue(ws2, wk, b2, syn["cat"], names, upto_year=2024)
-    pd.testing.assert_series_equal(cb["type"], cb2["type"])
-
-
-def test_signal_check_recovers_the_peak_risers(syn):
-    cy = PR.cross_year(syn["ws"])
-    ann = PR.annual_growth(syn["b"], syn["cat"], syn["c"])
-    allcy = pd.concat([cy, ann], ignore_index=True)
-    elig = [c for c in C.OFFICIAL_CODES]
-    sig = PR.signal_check(allcy, syn["ws"], ann, elig, PR.DEFAULT_CONFIG["signal_check"])
-    assert sig["run"]
-    new = sig["table"].iloc[0]
-    assert new["method"].startswith("critical-window") and new["hits"] >= 4
-    assert len(set(new["top"]) & set(PEAK_RISERS)) >= 4
-    assert new["hits"] > sig["table"].iloc[1]["hits"]                     # beats the peak-level baseline
-
-
-def test_dispersion_reports_persistence(syn):
-    cy = PR.cross_year(syn["ws"])
-    d = PR.dispersion(cy, list(C.OFFICIAL_CODES))
-    assert {"iqr", "persistence_spearman"} <= set(d.columns)
-    assert d.loc[(d["key"] == "summer") & (d["year"] == 2025), "persistence_spearman"].notna().all()
 
 
 # --------------------------------------------------------------------------- flows
-def test_flow_windows_shares_only(syn, pop):
-    from aggregate_mobility_daily import load_daily_od
-    od = load_daily_od(syn["paths"]["mobility_daily"])
-    sat = PR.saturated_set(syn["b"], syn["cat"], pop, {"method": "top_k_pressure", "k": 10}, 2024)
-    assert len(sat) == 10
-    f = PR.flow_windows(od, syn["cat"], syn["wins"], sat)
-    assert {"inbound_uplift", "sat_share_window", "sat_share_ref", "sat_share_change_pp"} <= set(f.columns)
-    assert f["sat_share_window"].dropna().between(0, 1).all()
-    assert "trips" not in f.columns
 
 
 def test_daily_mobility_aggregator_matches_the_fixture(tmp_path, pop):
@@ -164,19 +111,6 @@ def test_daily_mobility_aggregator_matches_the_fixture(tmp_path, pop):
 
 
 # --------------------------------------------------------------------------- CLI
-def test_cli_end_to_end_without_counts(tmp_path):
-    out = tmp_path / "p"
-    r = subprocess.run([sys.executable, "run_periods.py", "--mode", "synthetic", "--out", str(out)],
-                       cwd=ROOT, capture_output=True, text=True, timeout=600)
-    assert r.returncode == 0, r.stdout + r.stderr
-    s = json.loads((out / "summary.json").read_text())
-    assert s["signal_check"]["run"] and sum(e["key"] in ("primavera", "festa_gracia") for e in s["event_sanity"]) == 5
-    z = zipfile.ZipFile(out / "Team101C.CriticalPeriods.v0.1.zip")
-    assert not any("_inputs" in n for n in z.namelist())
-    for n in z.namelist():
-        if n.endswith(".csv"):
-            cols = set(pd.read_csv(z.open(n), nrows=1).columns)
-            assert not cols & {"visitors", "trips", "viajes", "intl", "tourist", "trips_sat"}, (n, cols)
 
 
 def test_visitor_filters(syn):
@@ -189,10 +123,3 @@ def test_visitor_filters(syn):
         PR.filter_visitors(tb, "tourists")
 
 
-def test_flows_ignore_tiny_destinations(syn, pop):
-    from aggregate_mobility_daily import load_daily_od
-    od = load_daily_od(syn["paths"]["mobility_daily"])
-    sat = PR.saturated_set(syn["b"], syn["cat"], pop, {"method": "top_k_pressure", "k": 10}, 2024)
-    lo = PR.flow_windows(od, syn["cat"], syn["wins"], sat, min_ref_daily_trips=0)
-    hi = PR.flow_windows(od, syn["cat"], syn["wins"], sat, min_ref_daily_trips=1e9)
-    assert len(lo) > 0 and len(hi) == 0

@@ -1,4 +1,4 @@
-"""RADAR-BCN | Model v3: a weekly, probabilistic crowd forecast. Also: who carries the load (uses.py).
+"""RADAR-BCN | Model v3: a weekly, probabilistic crowd forecast.
 
     python run_forecast_v3.py                       # real data, locally only (risk R10)
     python run_forecast_v3.py --mode synthetic      # FAKE data, checks the code end to end
@@ -24,11 +24,10 @@ import codes as C
 import forecast as F
 import forecast_v2 as F2
 import forecast_v3 as F3
-import iteration3 as X
+import common as X
 import periods as PR
-import spillover as sp
+import barris as sp
 import tourism as TM
-import uses as U
 from run_forecast import committed_unchanged, git_head, sha
 
 ROOT = Path(__file__).resolve().parent
@@ -153,9 +152,6 @@ def main():
     log(f"    v3 on the critical windows: Spearman {s_c.get(F3.V3, np.nan):+.3f} vs v2 {s_c.get(F2.V2, np.nan):+.3f}; "
         f"dashboard model: {'v3' if better else 'v2 (v3 not better)'}")
 
-    # who carries the load (2024, the last full year)
-    cd = U.crowded_days(p, 2024, hp, rated)
-    fs = U.fund_shares(cd)
 
     # live: next weeks + sealed critical windows, with probabilities
     future_w = F3.future_weeks(p.days[-1], v3["live_weeks"])
@@ -201,7 +197,6 @@ def main():
     sw.round(4).to_csv(out / "tables" / "scores_weeks.csv", index=False)
     scr.round(4).to_csv(out / "tables" / "scores_critical.csv", index=False)
     rel.round(4).to_csv(out / "tables" / "reliability.csv", index=False)
-    fs.assign(name=fs["barri"].map(names)).to_csv(out / "tables" / "who_carries_the_load_2024.csv", index=False)
     exl = ex[ex["lead"] == lead].dropna(subset=["y", "y_city"])
     coefs = F3.RadarV3(cfg["ridge_alpha"], 0).fit(exl, spread=False).coefficients()
     coefs.round(4).rename("standardised_coefficient").to_csv(out / "tables" / "radar_v3_coefficients.csv")
@@ -237,10 +232,6 @@ def main():
           (f"Coverage of the extra visitors with {coverage['k']} barris: v3 {coverage['mean']['RADAR v3']:.0%}, v2 {coverage['mean']['RADAR v2']:.0%}, "
            f"usual busiest {coverage['mean']['Static map']:.0%}, best possible {coverage['mean']['Best possible']:.0%}; hotspots found: v3 "
            f"{coverage['hotspots']['RADAR v3']:.0%}, v2 {coverage['hotspots']['RADAR v2']:.0%}." if coverage else ""), "",
-          "## Who carries the load (2024)", "",
-          f"Crowded days = days at least +{hp}% above the barri's average ordinary day, per year. Three ways to share a tourist-tax "
-          "fund among the barris (% of the fund):", "",
-          X.md_table(fs.assign(barri=fs["barri"].map(names)).sort_values("residents_x_crowded_pct", ascending=False).head(15)), "",
           "## What drives a week (v3, standardised coefficients)", "",
           X.md_table(coefs.round(3).rename("coefficient").rename_axis("feature").reset_index()), ""]
     if live:
@@ -250,7 +241,7 @@ def main():
           "share only as agreed (risk R10).", ""]
     (out / "V3_SHEET.md").write_text("\n".join(L), encoding="utf-8")
 
-    # dashboard payload: weekly forecasts with probabilities, calibration, verdict, load
+    # dashboard payload: weekly forecasts with probabilities, calibration, verdict
     weeks = []
     if len(lf):
         r = lf[lf["barri"].isin(set(rated))]
@@ -266,8 +257,7 @@ def main():
         "spearman_critical": {m: float(v) for m, v in summ_c[summ_c["lead"] == lead].set_index("model")["spearman"].items()},
         "reliability": rel.to_dict(orient="records"), "live": live, "forecasts": weeks,
         "coverage": coverage, "better_than_v2": better,
-        "_better_rule": "the dashboard uses v3 instead of v2 only if v3's own rule is met (weeks) AND its mean Spearman on the critical windows at the primary lead is at least v2's",
-        "load": {"year": 2024, "rows": fs.to_dict(orient="records")}, "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
+        "_better_rule": "the dashboard uses v3 instead of v2 only if v3's own rule is met (weeks) AND its mean Spearman on the critical windows at the primary lead is at least v2's", "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     log(f"Ranking on weeks, v3 - last year at {lead} days: {rank.get('mean_diff', np.nan):+.3f} "
         f"[{rank['ci90'][0]:+.3f}, {rank['ci90'][1]:+.3f}]" if rank.get("n") else "No weekly ranking.")
     log(f"Probabilities, Brier skill vs climatology: {br.get('skill', np.nan):+.3f} [{br['ci90'][0]:+.3f}, {br['ci90'][1]:+.3f}]"

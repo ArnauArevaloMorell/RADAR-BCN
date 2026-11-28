@@ -24,9 +24,9 @@ import pandas as pd
 import actions as A
 import codes as C
 import forecast as F
-import iteration3 as X
+import common as X
 import periods as PR
-import spillover as sp
+import barris as sp
 import tourism as TM
 
 ROOT = Path(__file__).resolve().parent

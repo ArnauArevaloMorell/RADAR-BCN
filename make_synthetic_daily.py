@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from spillover import VALID_CODES
+from barris import VALID_CODES
 
 PEAK_RISERS = ["08", "09", "32", "65", "66"]
 CHRISTMAS_BARRIS = ["02", "07"]

@@ -177,7 +177,6 @@ def build(mode: str, team: str) -> Path:
     m, h = cv.get("mean") or {}, cv.get("hotspots") or {}
     c0 = (cv.get("compare") or {}).get(f"{M} - Static map") or {}
     br, rk = (f3 or {}).get("brier") or {}, (f3 or {}).get("rank_vs_b2") or {}
-    load_rows = ((f3 or {}).get("load") or {}).get("rows") or []
     caused = sorted([e for e in ((ev or {}).get("events") or {}).values() if e["verdict"] == "caused" and e["host_effect_pct"] is not None],
                     key=lambda e: -e["host_effect_pct"])
     L = []

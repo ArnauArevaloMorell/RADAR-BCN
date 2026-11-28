@@ -18,7 +18,6 @@ import pandas as pd
 
 import events as EV
 import make_synthetic_daily as MS
-import periods as PR
 
 # key: (amplitude A at the venue, decay length lambda in km)
 PLANTS = {"primavera": (1.0, 1.5), "festa_gracia": (0.8, 1.0), "mwc": (0.25, 4.0)}

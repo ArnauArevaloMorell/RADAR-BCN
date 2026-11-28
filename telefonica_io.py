@@ -397,16 +397,5 @@ def finalise_mobility(res: MobilityAgg, official: pd.DataFrame, scheme: Optional
     return out, cmap
 
 
-def load_monthly_aggregate(path, segments=SEGMENTS_VISITOR) -> pd.DataFrame:
-    """The table written by aggregate_mobility.py -> [month, origin, dest, trips] summed over `segments`."""
-    df = pd.read_csv(path, dtype={"origin": str, "dest": str}, parse_dates=["month"])
-    unknown = set(segments) - set(df["segment"].unique())
-    if unknown:
-        raise ValueError(f"segments {sorted(unknown)} not in the file (found {sorted(df['segment'].unique())})")
-    df = df[df["segment"].isin(segments)]
-    out = df.groupby(["month", "origin", "dest"], as_index=False)["viajes"].sum().rename(columns={"viajes": "trips"})
-    return out[out["origin"] != out["dest"]].reset_index(drop=True)
-
-
 def log_stderr(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)

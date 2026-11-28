@@ -1,6 +1,6 @@
 # RADAR-BCN · project log
 
-How the project got here, step by step, with the real-data results of each stage (ratios and ranks only). The README is the front page; this is the history.
+How the project got here, step by step, with the real-data results of each stage (ratios and ranks only). The README is the front page; this is the history. The code of the stages that were dropped (monthly index, clusters, risk map, outlook, the early daily runners and notebooks) was removed from the repository on 28/11/2026; it stays in the git history.
 
 ## Status at 28/11/2026
 

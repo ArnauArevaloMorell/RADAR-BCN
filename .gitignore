@@ -1,30 +1,13 @@
 # Telefonica data and anything derived from it must never reach GitHub (confidentiality agreement, risk R10)
 data/telefonica/
-outputs/real/
-# Only outputs/synthetic/ may be committed: any other output folder (e.g. outputs/v8_integrated/) is treated as real
-outputs/*
-!outputs/synthetic/
+outputs/
+# Large public downloads (IRIS raw files)
+data/open_raw/
+*.zip
+*_quality.txt
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
-profile_*.txt
-*_quality.txt
-*.zip
 .DS_Store
-_run_*.ipynb
-outputs/synthetic/iteration3/
-outputs/synthetic/periods/
-outputs/synthetic/periods_*/
-outputs/synthetic/decision/
 .venv/
 venv/
-outputs/synthetic/forecast/
-outputs/synthetic/dashboard/
-data/open_raw/
-outputs/synthetic/impact/
-outputs/synthetic/forecast_v2/
-outputs/synthetic/events_product/
-outputs/synthetic/forecast_v3/
-outputs/synthetic/sealed_scores/
-outputs/synthetic/report/
-outputs/synthetic/people/
