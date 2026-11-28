@@ -18,7 +18,7 @@ def test_iris_counts_requests_per_barri_day_type_and_area_from_split_date_column
                   "BARRI": ["la Vila de Gràcia"] * 4, "CARRER": ["x"] * 4, "LATITUD": ["41.4"] * 4}) \
         .to_csv(f, index=False, sep=";", encoding="utf-8-sig")
     t, rep = O.aggregate_iris([f], KEYS)
-    assert set(t.columns) == {"day", "barri", "type", "area", "requests"}       # no address or coordinates kept
+    assert set(t.columns) == {"day", "barri", "type", "area", "element", "requests"}   # no address or coordinates kept
     r = t.set_index(["day", "barri", "type"])["requests"]
     assert r[("2024-08-15", "31", "Incidència")] == 1 and r[("2024-08-16", "03", "Incidència")] == 1
     assert t["requests"].sum() == 3                                                # the 2022 row is outside the years

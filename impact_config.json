@@ -3,11 +3,41 @@
   "fixed_on": "2026-11-28",
   "iris_file": "data/public/open/iris_barri_day.csv.gz",
   "categories": {
-    "cleaning": ["netej", "residu", "brut", "escombr", "contenidor", "recollida", "limpi", "basura"],
-    "noise": ["soroll", "acust", "sorollos", "ruido"],
-    "civic": ["civisme", "incivi", "convivenc", "espai public", "via public", "ocupacio", "terrass", "botell", "orins", "urin"]
+    "cleaning": [
+      "netej",
+      "recollida",
+      "residu",
+      "brut",
+      "escombr",
+      "contenidor",
+      "papereres",
+      "pintad",
+      "excrement",
+      "orins",
+      "neteja"
+    ],
+    "noise": [
+      "soroll",
+      "acust",
+      "music",
+      "festa",
+      "molesties",
+      "vibracio"
+    ],
+    "civic": [
+      "incivi",
+      "civisme",
+      "convivenc",
+      "venda ambulant",
+      "botell",
+      "consum de begudes",
+      "ocupacio de via",
+      "terrass",
+      "us indegut",
+      "vandal"
+    ]
   },
-  "_categories": "keywords matched (accent- and case-insensitive) against the IRIS AREA (and TYPE) text. 'tourism_sensitive' = cleaning + noise + civic; 'all' = every located request. The report lists which AREA values fell in each category.",
+  "_categories": "keywords matched (accent- and case-insensitive) against the IRIS AREA, ELEMENT and TYPE text. 'tourism_sensitive' = cleaning + noise + civic; 'all' = every located request. The sheet lists which area/element values fell in each category.",
   "primary_category": "tourism_sensitive",
   "baseline_days": 365,
   "pseudocount_per_day": 1.0,
@@ -17,5 +47,6 @@
   "q1_success": "Question 1 (do visitors drive complaints): mean over the 2024-2025 backtest windows of the Spearman correlation, across rated barris, between the ACTUAL visitor rise vs the barri's average day and the complaint uplift (primary category); success if the 90% bootstrap interval over windows is above 0.",
   "q2_elasticity": "Question 2 (how much): pooled least squares of the complaint uplift on log(1 + visitor rise vs average day), with one intercept per window (removes city-wide seasonality); slope with a bootstrap interval over windows. Reported as '+10% visitors -> +X% complaints'.",
   "q3_sealed": "Question 3 (early check of the sealed forecasts): for every sealed window that ends before the last IRIS day, Spearman across rated barris between the SEALED forecast vs average day and the complaint uplift; reported separately for high/medium and low confidence. Interpreted only if question 1 succeeds; the backtest Spearman of question 1 is the reference level.",
-  "rated": "barris with >= 5,000 residents and no data-quality flag (as in the forecast)"
+  "rated": "barris with >= 5,000 residents and no data-quality flag (as in the forecast)",
+  "amended": "28/11/2026: the first keyword lists matched only the IRIS AREA level, where noise and civic requests do not appear (areas are broad: 'Recollida i neteja de l'espai urba', 'Manteniment de l'espai urba', 'Prevencio i seguretat'...). The IRIS table now keeps ELEMENT and the keywords are matched against area, element and type. Changed after seeing the IRIS area names and BEFORE any impact result was computed."
 }

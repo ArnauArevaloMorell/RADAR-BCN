@@ -185,7 +185,7 @@ def to_code(values: pd.Series, keys: dict) -> pd.Series:
 
 # =========================================================================== aggregations
 IRIS_COLS = {"CODI_BARRI", "BARRI_CODI", "CODI BARRI", "BARRI", "NOM_BARRI", "DATA_ALTA", "DATA ALTA", "ANY_DATA_ALTA",
-             "MES_DATA_ALTA", "DIA_DATA_ALTA", "TIPUS", "TIPUS_PETICIO", "AREA", "AMBIT", "TEMA"}
+             "MES_DATA_ALTA", "DIA_DATA_ALTA", "TIPUS", "TIPUS_PETICIO", "AREA", "AMBIT", "TEMA", "ELEMENT"}
 
 
 def _sniff(path: Path) -> tuple[str, str]:
@@ -226,9 +226,10 @@ def aggregate_iris(paths: list[Path], keys: dict, years=YEARS, chunksize: int = 
             if bc is None or day is None:
                 rep.append(f"  NOT USED: no barri column ({bc}) or no registration date found")
                 break
-            tipus, area = _col(df, "TIPUS", "TIPUS_PETICIO"), _col(df, "AREA", "AMBIT", "TEMA")
+            tipus, area, elem = _col(df, "TIPUS", "TIPUS_PETICIO"), _col(df, "AREA", "AMBIT", "TEMA"), _col(df, "ELEMENT")
             out = pd.DataFrame({"day": day.dt.strftime("%Y-%m-%d"), "barri": to_code(df[bc], keys),
-                                "type": df[tipus].str.strip() if tipus else "", "area": df[area].str.strip() if area else ""})
+                                "type": df[tipus].str.strip() if tipus else "", "area": df[area].str.strip() if area else "",
+                                "element": df[elem].str.strip() if elem else ""})
             ok = out["barri"].notna() & day.dt.year.isin(years)
             kept += int(ok.sum())
             diag["barri"] += int(out["barri"].notna().sum())
@@ -236,7 +237,7 @@ def aggregate_iris(paths: list[Path], keys: dict, years=YEARS, chunksize: int = 
             diag["year"] += int(day.dt.year.isin(years).sum())
             if not diag["sample"]:
                 diag["sample"] = df[bc].head(5).tolist()
-            parts.append(out[ok].groupby(["day", "barri", "type", "area"]).size().rename("requests").reset_index())
+            parts.append(out[ok].groupby(["day", "barri", "type", "area", "element"]).size().rename("requests").reset_index())
         else:
             rep.append(f"  barri from '{bc}', type from '{tipus}', area from '{area}': {kept} of {n_rows} rows "
                        f"({kept / max(n_rows, 1):.1%}) matched a barri and one of the years {list(years)}")
@@ -244,8 +245,8 @@ def aggregate_iris(paths: list[Path], keys: dict, years=YEARS, chunksize: int = 
                        f"{diag['date'] / max(n_rows, 1):.1%}, year in range {diag['year'] / max(n_rows, 1):.1%}; "
                        f"first barri values {diag['sample']}")
     if not parts:
-        return pd.DataFrame(columns=["day", "barri", "type", "area", "requests"]), rep
-    t = pd.concat(parts).groupby(["day", "barri", "type", "area"])["requests"].sum().reset_index()
+        return pd.DataFrame(columns=["day", "barri", "type", "area", "element", "requests"]), rep
+    t = pd.concat(parts).groupby(["day", "barri", "type", "area", "element"])["requests"].sum().reset_index()
     return t.sort_values(["day", "barri"]), rep
 
 

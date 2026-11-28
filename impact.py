@@ -22,13 +22,15 @@ def _norm(s: str) -> str:
 def categorise(iris: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Adds one boolean column per category (+ tourism_sensitive, all). Returns (iris, mapping of AREA -> categories)."""
     iris = iris.copy()
-    text = (iris["area"].fillna("").astype(str) + " | " + iris["type"].fillna("").astype(str)).map(_norm)
+    elem = iris["element"].fillna("").astype(str) if "element" in iris else ""
+    text = (iris["area"].fillna("").astype(str) + " | " + elem + " | " + iris["type"].fillna("").astype(str)).map(_norm)
     for cat, kws in cfg["categories"].items():
         iris[cat] = text.str.contains("|".join(_norm(k) for k in kws), regex=True)
     iris["tourism_sensitive"] = iris[list(cfg["categories"])].any(axis=1)
     iris["all"] = True
-    m = iris.groupby("area")[list(cfg["categories"])].any()
-    m["requests"] = iris.groupby("area")["requests"].sum()
+    key = ["area", "element"] if "element" in iris else ["area"]
+    m = iris.groupby(key)[list(cfg["categories"])].any()
+    m["requests"] = iris.groupby(key)["requests"].sum()
     return iris, m.sort_values("requests", ascending=False).reset_index()
 
 
@@ -96,7 +98,8 @@ def elasticity(p: pd.DataFrame, n: int = 2000, seed: int = 11) -> dict:
         den = float((xd * xd).sum())
         return float((xd * yd).sum() / den) if den > 0 else np.nan
     if p.empty:
-        return {"slope": np.nan, "ci90": [np.nan, np.nan], "n": 0}
+        return {"slope": np.nan, "ci90": [np.nan, np.nan], "n": 0, "windows": 0, "plus10_pct": np.nan,
+                "plus10_ci90": [np.nan, np.nan]}
     s = slope(p)
     ts = p["target"].unique()
     rng = np.random.default_rng(seed)

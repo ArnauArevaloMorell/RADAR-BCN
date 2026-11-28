@@ -109,6 +109,12 @@ def main():
     res, sheet_rows, el_rows = {}, [], []
     cats = ["tourism_sensitive"] + list(cfg["categories"]) + ["all"]
     for cat in cats:
+        if int(iris.loc[iris[cat], "requests"].sum()) == 0:
+            sheet_rows.append({"category": cat, "windows": 0, "mean Spearman (actual visitors vs complaints)": "no IRIS area matched",
+                               "90% interval": "", "+10% visitors -> complaints": ""})
+            res[cat] = {"windows": 0, "mean_spearman": np.nan, "ci90": [np.nan, np.nan], "elasticity": IM.elasticity(pd.DataFrame()),
+                        "sealed": []}
+            continue
         M = IM.daily_matrix(iris, cat)
         p = IM.pairs(b, M, dates, cfg, "actual_vs_average_pct")
         sp = IM.per_window_spearman(p)
@@ -163,8 +169,8 @@ def main():
     else:
         L += ["No sealed window ends before the last IRIS day.", ""]
     mp = mapping.copy()
-    L += ["## IRIS areas in each category", "",
-          X.md_table(mp.head(25).assign(**{c: mp[c].map({True: "✓", False: ""}) for c in cfg["categories"]})), "",
+    L += ["## IRIS areas (and elements) in each category: the 40 largest", "",
+          X.md_table(mp.head(40).assign(**{c: mp[c].map({True: "✓", False: ""}) for c in cfg["categories"]})), "",
           "Ratios, correlations and percentages only. IRIS is public (CC BY 4.0); the visitor side is derived from "
           "confidential data: share only as agreed (risk R10).", ""]
     (out / "IMPACT_SHEET.md").write_text("\n".join(L), encoding="utf-8")
