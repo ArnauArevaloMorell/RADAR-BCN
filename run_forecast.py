@@ -186,7 +186,10 @@ def live_block(prim: dict, cal: pd.DataFrame, cfg: dict, names, out_dir: Path, a
     return {"sheet": sheet, "n_windows": int(lf["target"].nunique()), "file": str(f), "sha256": digest,
             "windows": lf.drop_duplicates("target")[["target", "start", "end", "lead"]].astype(str).to_dict(orient="records"),
             "unverified": unverified, "data_end": f"{p.days[-1]:%Y-%m-%d}", "quality_flagged": sorted(qf["barri"]),
-            "confidence": {r["window"]: r["confidence"] for r in rows}, "_lf": lf, "_qf": qf}
+            "confidence": {r["window"]: r["confidence"] for r in rows},
+            "accuracy_by_lead": {int(k): round(float(v), 3) for k, v in acc["RADAR"].items()},
+            "accuracy_by_lead_last_year": {int(k): round(float(v), 3) for k, v in acc["B2 own last year"].items()},
+            "_lf": lf, "_qf": qf}
 
 
 def seal(live: dict, cfg_hash: str, args):

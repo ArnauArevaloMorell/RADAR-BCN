@@ -58,6 +58,50 @@ def _levels(a: pd.DataFrame) -> dict:
     return d
 
 
+def insights(summ: pd.DataFrame, alb: pd.DataFrame, fj: dict, cfg: dict, all_live: pd.DataFrame, obs: pd.DataFrame, L0: int) -> dict:
+    """The figures behind the insight cards, computed from the run's tables (nothing is hard-coded)."""
+    lead = cfg["primary_lead_days"]
+    s = summ[summ["lead"] == lead].set_index("model")
+    acc = {"lead": lead, "rho": _r(s.loc["RADAR", "spearman"], 2), "topk": _r(s.loc["RADAR", "top_k_precision"], 2),
+           "ly_topk": _r(s.loc["B2 own last year", "top_k_precision"], 2), "chance": _r(s.loc["RADAR", "chance"], 2),
+           "windows": int(s.loc["RADAR", "windows"])} if "RADAR" in s.index else {}
+    live = fj.get("live") or {}
+    horizon = {"radar": live.get("accuracy_by_lead") or {}, "last_year": live.get("accuracy_by_lead_last_year") or {}}
+    b0 = alb[alb["lead"] == L0]
+    ev = b0[(b0["context"] == "event_host") & b0["actual_rise_vs_city_pp"].notna()].copy()
+    ev["key"] = ev["target"].str.rsplit("_", n=1).str[0]
+    ev = ev.sort_values("actual_rise_vs_city_pp", ascending=False).drop_duplicates("key")
+    foot = [{"t": r.target, "b": r.barri, "ar": _r(r.actual_rise_vs_city_pp, 0), "rv": _r(r.rise_vs_city_pp, 0),
+             "lv": LVL[r.level], "al": LVL[r.actual_level]} for r in ev.head(4).itertuples()]
+    av = (fj.get("alerts") or {}).get("validation") or {}
+    sm, nw = av.get("summary") or {}, av.get("n_windows") or 0
+    new = {"n_windows": nw, "per_window": round(sm["RADAR"]["new_hotspots"] / nw, 1) if nw and "RADAR" in sm else None,
+           "recall": {m: round(d["new_recall"], 2) for m, d in sm.items()},
+           "precision": {m: round(d["precision"], 2) for m, d in sm.items()},
+           "per_window_alerts": {m: round(d["alerts_per_window"], 1) for m, d in sm.items()}}
+    xm = b0[b0["target"].str.startswith("christmas")]
+    xmas = {}
+    if len(xm):
+        t = sorted(xm["target"].unique())[-1]
+        g = xm[(xm["target"] == t) & (xm["actual_level"] != "not rated") & ~xm["usual_suspects_level"].isin(["prepare", "act"])]
+        g = g.sort_values("actual_rise_vs_city_pp", ascending=False).head(4)
+        xmas = {"t": t, "top": [{"b": r.barri, "ar": _r(r.actual_rise_vs_city_pp, 0), "lv": LVL[r.level]} for r in g.itertuples()]}
+    rec = [{"b": b, "share": round(r.k / r.n, 2)} for b, r in obs.head(6).iterrows()]
+    sealed = []
+    if len(all_live):
+        for t, g in all_live.groupby("target", sort=False):
+            if g["confidence"].iloc[0] in ("high", "medium"):
+                act = g[g["level"] == "act"].sort_values("peak_pct", ascending=False)["barri"].tolist()
+                prep = g[g["level"] == "prepare"].sort_values("peak_pct", ascending=False)["barri"].tolist()
+                sealed.append({"t": t, "conf": g["confidence"].iloc[0], "act": act[:5], "prepare": prep[:5],
+                               "start": str(g["start"].iloc[0]), "end": str(g["end"].iloc[0])})
+    p = fj.get("paired_vs_b2") or {}
+    limits = {"success": fj.get("success"), "diff": _r(p.get("mean_diff"), 3), "ci": p.get("ci90"),
+              "quality": len(live.get("quality_flagged") or []), "horizon_days": 112}
+    return {"acc": acc, "horizon": horizon, "footprints": foot, "new": new, "xmas": xmas, "recurring": rec,
+            "sealed": sealed, "limits": limits}
+
+
 def build(mode: str) -> Path:
     base = ROOT / "outputs" / mode / "forecast"
     tab, live_dir = base / "tables", base / "live"
@@ -131,8 +175,9 @@ def build(mode: str) -> Path:
     obs = b0[b0["actual_level"] != "not rated"].assign(alert=lambda d: d["actual_level"].isin(alert)) \
         .groupby("barri").agg(n=("target", "nunique"), k=("alert", "sum"))
     obs = obs[obs["k"] / obs["n"] >= 0.5].sort_values("k", ascending=False)
+    ins = insights(summ, alb, fj, cfg, all_live, obs, L0)
     payload = {
-        "mode": mode, "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
+        "ins": ins, "mode": mode, "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
         "evidence": evidence, "vlead": L0,
         "verdict": {"success": fj.get("success"), "radar": fj.get("radar_spearman"), "b2": fj.get("b2_spearman"),
                     "paired": fj.get("paired_vs_b2"), "lead": cfg["primary_lead_days"], "definition": cfg["visitors_primary"]},

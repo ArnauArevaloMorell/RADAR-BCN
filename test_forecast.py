@@ -149,6 +149,8 @@ def test_dashboard_builds_from_the_synthetic_run_and_carries_no_counts(synthetic
     html = f.read_text(encoding="utf-8")
     payload = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0].replace("<\\/", "</"))
     assert payload["mode"] == "synthetic" and len(payload["geo"]["features"]) == 73
+    assert {"acc", "horizon", "footprints", "new", "xmas", "recurring", "sealed", "limits"} <= set(payload["ins"])
+    assert payload["ins"]["acc"]["topk"] is not None and payload["ins"]["new"]["n_windows"] > 0
     assert any(w["group"] == "sealed" for w in payload["windows"]) and any(w["group"] == "backtest" for w in payload["windows"])
     keys = set()
     def walk(x):
