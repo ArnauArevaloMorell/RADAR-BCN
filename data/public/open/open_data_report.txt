@@ -10,7 +10,7 @@ IRIS 2025_IRIS_Peticions_Ciutadanes_OpenData.csv: encoding utf-8-sig, separator 
 IRIS 2026_IRIS_Peticions_Ciutadanes_OpenData.csv: encoding utf-8-sig, separator ','; columns ['FITXA_ID', 'TIPUS', 'AREA', 'ELEMENT', 'DETALL', 'DIA_DATA_ALTA', 'MES_DATA_ALTA', 'ANY_DATA_ALTA', 'DIA_DATA_TANCAMENT', 'MES_DATA_TANCAMENT', 'ANY_DATA_TANCAMENT', 'CODI_DISTRICTE', 'DISTRICTE', 'CODI_BARRI', 'BARRI', 'SECCIO_CENSAL', 'TIPUS_VIA', 'CARRER', 'NUMERO', 'COORDENADA_X', 'COORDENADA_Y', 'LONGITUD', 'LATITUD', 'SUPORT', 'CANALS_RESPOSTA']
   barri from 'CODI_BARRI', type from 'TIPUS', area from 'AREA': 48123 of 72326 rows (66.5%) matched a barri and one of the years [2023, 2024, 2025, 2026]
   diagnostics: barri code found 66.5%, valid date 100.0%, year in range 100.0%; first barri values ['23', '31', '31', '29', '27']
--> iris_barri_day.csv.gz: 246846 rows, 558309 requests, 73 barris, days 2023-01-01 to 2026-03-31
+-> iris_barri_day.csv.gz: 398298 rows, 558309 requests, 73 barris, days 2023-01-01 to 2026-03-31
 HUT hut_comunicacio_opendata.csv: 10706 rows; columns ['N_EXPEDIENT', 'CODI_DISTRICTE', 'NOM_DISTRICTE', 'CODI_BARRI', 'NOM_BARRI', 'TIPUS_CARRER', 'CARRER', 'TIPUS_NUM', 'NUM1', 'LLETRA1', 'NUM2', 'LLETRA2', 'BLOC', 'PORTAL', 'ESCALA', 'PIS', 'PORTA', 'NUMERO_REGISTRE_GENERALITAT', 'NUMERO_PLACES', 'LONGITUD_X', 'LATITUD_Y']
   barri from 'CODI_BARRI', places from 'NUMERO_PLACES': 99.9% matched
 -> hut_barri.csv: 65 barris, 10699 licences
