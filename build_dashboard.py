@@ -305,6 +305,13 @@ def build(mode: str, model: str = "auto") -> Path:
                              "fp": e["second"]["footprint"], "ef": e["second"]["effect"]} if e.get("second") else None}
                   for k, e in ej["events"].items()}
         causal = {"ev": causal, "hit_p": ej["hit_p"], "n_placebo": ej["n_placebo"]}
+    pj = load_json(ROOT / "outputs" / mode / "people" / "people.json") or {}
+    people = {"ev": {g: {k: {"v": e["verdict"], "hp": _r(e["host_effect_pct"], 0) if e["host_effect_pct"] is not None else None,
+                             "fp": e["footprint"]} for k, e in v.items()} for g, v in (pj.get("events") or {}).items()},
+              "trends": {b: {("outside" if g == "visitors" else g): v for g, v in r.items()} for b, r in (pj.get("trends") or {}).items()},
+              "disp": [{"barri": r["barri"], "t": r["tourists_pct"], "r": r["residents_pct"]} for r in pj.get("displacement") or []],
+              "co": {k: v for k, v in (pj.get("crowding_out") or {}).items() if k != "per_window"},
+              "drivers": {k: {("outside" if g == "visitors" else g): v for g, v in r.items()} for k, r in (pj.get("drivers") or {}).items()}} if pj else {}
     imp_path = ROOT / "outputs" / mode / "impact" / "impact.json"
     impact = {}
     if imp_path.exists():
@@ -322,7 +329,7 @@ def build(mode: str, model: str = "auto") -> Path:
                    "caught": [{"t": r.target, "b": r.barri, "lv": LVL[r.level], "al": LVL[r.actual_level],
                                "rv": _r(r.rise_vs_city_pp), "ar": _r(r.actual_rise_vs_city_pp)} for r in caught.itertuples()],
                    "recurring": [{"b": b, "n": int(r.n), "k": int(r.k)} for b, r in obs.iterrows()]},
-        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2, "causal": causal, "v3": v3,
+        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2, "causal": causal, "v3": v3, "people": people,
         "measures": acfg["measures"], "geo": simplified_geometry(ROOT / "data" / "public" / "barris.geojson")}
     out = ROOT / "outputs" / mode / "dashboard"
     out.mkdir(parents=True, exist_ok=True)

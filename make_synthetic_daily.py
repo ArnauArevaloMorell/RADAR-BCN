@@ -24,6 +24,26 @@ BEACH_BARRIS = ["03", "67", "68"]
 SATURATED = ["01", "02", "03", "04", "06", "07", "10", "31", "67", "68"]
 
 
+RESIDENT_PLANTS = {"sant_joan": (BEACH_BARRIS, 2.0), "summer": (SATURATED, 0.85)}   # residents: beach on Sant Joan, avoid crowds
+
+
+def add_resident_trips(od: pd.DataFrame, pop: pd.DataFrame, cal: pd.DataFrame, seed: int) -> pd.DataFrame:
+    """Residents' trips between barris (segment Residente), own random stream. Planted: on Sant Joan residents go to
+    the beach barris (x2), in summer they avoid the saturated barris (x0.85). Weekends x1.15."""
+    rng = np.random.default_rng(seed)
+    od = od.copy()
+    latest = pop[pop["year"] == pop["year"].max()].set_index("neighbourhood_code")["resident_population"]
+    day = pd.to_datetime(od["day"])
+    m = np.ones(len(od))
+    m *= np.where(day.dt.dayofweek >= 5, 1.15, 1.0)
+    for key, (barris, f) in RESIDENT_PLANTS.items():
+        for _, r in cal[(cal["key"] == key) & cal["kind"].isin(["period", "event"])].iterrows():
+            m *= np.where(day.between(r["start"], r["end"]) & od["dest"].isin(barris), f, 1.0)
+    base = od["dest"].map(latest).fillna(10_000).to_numpy(float) * 0.004
+    od["Residente"] = np.round(base * m * rng.lognormal(0, 0.08, len(od)))
+    return od
+
+
 def _in(days, a, b):
     return (days >= pd.Timestamp(a)) & (days <= pd.Timestamp(b))
 
@@ -110,6 +130,7 @@ def make_daily(pop: pd.DataFrame, cal: pd.DataFrame, seed: int = 5, start="2023-
                                     "Nacional": np.round(tr * 0.2), "Regional": np.round(tr * 0.4), "Residente": 0}))
     od = pd.concat(od, ignore_index=True)
     od = od[od[["Internacional", "Nacional", "Regional"]].sum(axis=1) > 0]
+    od = add_resident_trips(od, pop, cal, seed + 1)
     codemap = pd.DataFrame({"code": raw, "name": pop.drop_duplicates("neighbourhood_code").set_index("neighbourhood_code")
                             ["neighbourhood_name"].reindex(codes).to_numpy(), "official": codes})
     return {"T5": t5, "T2": t2, "od": od, "codemap": codemap}

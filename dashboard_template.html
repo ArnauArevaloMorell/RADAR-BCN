@@ -106,13 +106,13 @@ body.presenting{padding-bottom:190px}footer{color:var(--ink3);font-size:12px;pad
 
 <section class="tab" id="tab-ev"><h2 class="t">Event footprints</h2><p class="lead">Pick an event and see which barris it fills, and by how much: what the permits office, the organiser, TMB and street cleaning need to plan the next edition.</p>
  <div class="strip" id="ev-strip"></div>
- <div class="tools" id="ev-tools"><span class="seg" id="ev-mode"><button data-v="cause">Caused by the event</button><button data-v="busy">Busy vs average day</button></span><span class="small" id="ev-mode-note"></span></div>
+ <div class="tools" id="ev-tools"><span class="seg" id="ev-mode"><button data-v="cause">Caused by the event</button><button data-v="busy">Busy vs average day</button></span><span class="seg" id="ev-who"><button data-g="visitors">Visitors</button><button data-g="residents">Residents</button><button data-g="everyone">Everyone</button></span><span class="small" id="ev-mode-note"></span></div>
  <div class="grid2"><div class="card"><svg class="map" id="map-ev" role="img" aria-label="Event footprint map"></svg><div class="legend" id="ev-legend"></div></div><div class="card" id="ev-side"></div></div></section>
 
 <section class="tab" id="tab-my"><h2 class="t">My barri</h2><p class="lead">Every barri has its own tourism calendar. Pick one to see when it peaks, how strongly, and what to do next time.</p>
  <div class="tools"><select id="my-sel" aria-label="Barri"></select></div>
  <div class="grid2"><div class="card"><div id="my-head"></div><h3 style="font-size:14px;margin:16px 0 8px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em">Its year, peak by peak</h3><div class="cal" id="my-cal"></div><p class="small">Solid: what happened (2024–25). Dashed: sealed forecast. Click a peak for details.</p></div>
-  <div class="card" id="my-next"></div></div></section>
+  <div><div class="card" id="my-next"></div><div class="card" id="my-who" style="margin-top:18px;display:none"></div></div></div></section>
 
 <section class="tab story" id="tab-why"></section>
 
@@ -225,7 +225,8 @@ function exportCSV(w,lead){const d=ld(w,lead),rows=[['barri_code','barri','forec
  const q=v=>`"${String(v).replace(/"/g,'""')}"`,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download=`RADAR-BCN_${w.target}.csv`;a.click()}
 // ------------------------------------------------------------ 2. events
 const CZ=(D.causal||{}).ev||{};
-const VERD={caused:['Proven','ok'],tentative:['Tentative (one edition)','md'],'not shown':['Not shown','lo'],'no venue':['City-wide, no single venue','lo']};
+const PEO=D.people||{},PEV=PEO.ev||{};
+const VERD={supported:['Supported by a second test','md'],caused:['Proven','ok'],tentative:['Tentative (one edition)','md'],'not shown':['Not shown','lo'],'no venue':['City-wide, no single venue','lo']};
 function evList(){const keys=new Set(Object.keys(D.events||{}).concat(Object.keys(CZ)));sealedWins().filter(w=>w.kind==='event').forEach(w=>keys.add(w.key));return [...keys].sort((a,b)=>kname(a).localeCompare(kname(b)))}
 function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.includes('primavera')?'primavera':ks[0];const k=S.ev,E=(D.events||{})[k],next=sealedWins().find(w=>w.key===k),Z=CZ[k];
  const mode=Z&&S.evm!=='busy'?'cause':'busy';$('ev-tools').style.display=Z?'':'none';
@@ -250,10 +251,14 @@ function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.inclu
 function evStrip(ks,k){$('ev-strip').innerHTML=ks.map(x=>{const z=CZ[x],e=(D.events||{})[x];const sub=z?(z.v!=='caused'&&z.s2&&z.s2.v==='supported'?'Supported (2nd test)'+(z.s2.hp!=null?` · ${own(z.s2.hp)}`:''):(VERD[z.v]||[z.v])[0]+(z.hp!=null&&z.v!=='no venue'?` · ${own(z.hp)}`:'')):e?`${e.editions.length} past edition${e.editions.length>1?'s':''}`:'forecast only';
   return `<button class="chip ${x===k?'on':''}" data-k="${x}"><span class="a">${z&&z.v==='caused'?'<span class="wxi l0" style="width:1em;height:1em"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></span>':''}${esc(kname(x))}</span><span class="b">${sub}</span></button>`}).join('');
  $('ev-strip').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.ev=b.dataset.k;render()});const on=$('ev-strip').querySelector('.chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
-function renderEVcause(k,Z0,E,next,ks){evStrip(ks,k);
+function renderEVcause(k,Z00,E,next,ks){evStrip(ks,k);
+ const hasWho=Object.keys(PEV).length>0,grp=hasWho?(S.evg||'visitors'):'visitors';$('ev-who').style.display=hasWho?'':'none';
+ $('ev-who').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.g===grp);b.onclick=()=>{S.evg=b.dataset.g;render()}});
+ const G=grp!=='visitors'?(PEV[grp]||{})[k]:null;
+ const Z0=grp==='visitors'?Z00:{v:G?G.v:'not shown',h:Z00.h,hp:G?G.hp:null,p:[],ed:Z00.ed,fp:G?G.fp:{},tn:{},ef:G?G.fp:{},hit:{},ch:null,s2:null};
  const S2v=Z0.v!=='caused'&&Z0.s2&&Z0.s2.v==='supported',Z=S2v?Object.assign({},Z0,{fp:Z0.s2.fp,tn:{},ef:Z0.s2.ef,hp:Z0.s2.hp??Z0.hp}):Z0;
  const fp=Object.keys(Z.fp||{}).length?Z.fp:(Z.tn||{}),inFp=c=>fp[c]!=null||c===Z.h,last=(Z.ed||[]).slice(-1)[0];
- $('ev-mode-note').textContent=`Each edition compared with ${(D.causal||{}).n_placebo||30} comparable days without the event: only what the event itself adds.`;
+ $('ev-mode-note').textContent=grp==='residents'?'Barcelona residents coming from other barris (mobility data), each edition compared with comparable days without the event.':grp==='everyone'?'Everyone coming from other barris, residents and visitors (mobility data), compared with comparable days without the event.':`Visitors from outside Barcelona, each edition compared with ${(D.causal||{}).n_placebo||30} comparable days without the event: only what the event itself adds.`;
  const m=makeMap('map-ev',c=>{const w=last?byT(last):next;if(w)openB(c,w.id)},c=>{const h=(Z.hit||{})[c];return `<b>${esc(N[c])}</b><br>${Z.ef[c]!=null?`${own(Z.ef[c])} vs comparable days without the event`:'no data'}${h?`<br>stands out in ${h[0]} of ${h[1]} edition${h[1]>1?'s':''}`:''}${inFp(c)?'':'<br><span class="small">not in the footprint</span>'}`});
  paintOwn(m,c=>inFp(c)?Z.ef[c]:0,Z.h?[Z.h]:[]);
  $('ev-legend').innerHTML=`<span class="small">coloured: barris the event provably fills</span><span style="display:inline-block;width:150px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--mid),var(--up))"></span><span class="small">+60% or more · grey: no effect beyond comparable days · outlined: venue barri</span>`;
@@ -264,7 +269,7 @@ function renderEVcause(k,Z0,E,next,ks){evStrip(ks,k);
  if(Z.v!=='no venue'&&Z.hp!=null)h+=`<div class="big">${own(Z.hp)}</div><div style="margin-top:4px;color:var(--ink2)">visitors in the venue barri, <b>${hn}</b>, vs comparable days without the event</div>
   <p class="small" style="margin:8px 0 0">${Z.v==='caused'?'Stands out from the comparable days in':'Stood out in'} ${Z.p.filter(p=>p<=((D.causal||{}).hit_p||.1)).length} of ${Z.p.length} editions: ${pills}</p>`;
  else h+=`<p style="margin:0 0 6px">City-wide event with no single venue: we test every barri against comparable days without it.</p>`;
- h+=`<h4 style="margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">${Z.v==='no venue'?'Barris it fills':Object.keys(Z.fp||{}).length?'Footprint beyond the venue':Object.keys(Z.tn||{}).length?'Possible footprint (one edition only)':'Footprint beyond the venue'}</h4>`;
+ h+=`<h4 style="margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">${(Z.v==='no venue'||!Z.h)?'Barris it fills':Object.keys(Z.fp||{}).length?'Footprint beyond the venue':Object.keys(Z.tn||{}).length?'Possible footprint (one edition only)':'Footprint beyond the venue'}</h4>`;
  h+=fk.length?`<div>${fk.slice(0,8).map(c=>`<div class="item" data-b="${c}"><span>${esc(N[c])}</span><span class="own-up">${own(fp[c])}</span></div>`).join('')}</div>${fk.length>8?`<p class="small">and ${fk.length-8} more on the map.</p>`:''}`
    :`<p class="small" style="margin:0">No other barri rises beyond comparable days in every edition.</p>`;
  if(S2v)h+=`<p class="small">Second test: the editions are combined (Fisher's method), city-wide events are read on their own and the event's own holiday is kept; a barri passes at a 10% false-discovery rate and at least +10%. Designed after the first test, so it is shown separately from Proven.</p>`;
@@ -276,7 +281,13 @@ function renderEVcause(k,Z0,E,next,ks){evStrip(ks,k);
 // ------------------------------------------------------------ 3. my barri
 const sel=$('my-sel');Object.entries(N).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([c,n])=>{const o=document.createElement('option');o.value=c;o.textContent=n;sel.appendChild(o)});
 sel.onchange=()=>{S.my=sel.value;render()};
-function renderMY(){const c=S.my;sel.value=c;const F=(D.finger||{})[c]||{};const rated=RATED(c);
+function renderWho(c){const el=$('my-who'),t=(PEO.trends||{})[c];if(!t){el.style.display='none';return}el.style.display='';
+ const rows=[['tourists','Overnight tourists'],['outside','Visitors from outside Barcelona'],['residents','Residents from other barris'],['everyone','Everyone']].filter(([g])=>t[g]!=null);
+ const disp=(PEO.disp||[]).find(r=>r.barri===c);
+ el.innerHTML=`<div class="small">Who comes, 2023 → 2025 (January–August), compared with the city</div>${disp?'<div class="banner"><b>Tourists in, residents out:</b> more tourists, fewer residents from other barris than three years ago.</div>':''}
+ <div class="kv" style="margin-top:8px">${rows.map(([g,l])=>`<span>${l}</span><span class="${t[g]>=0?'own-up':'own-dn'}">${t[g]>0?'+':''}${Math.round(t[g])}%</span>`).join('')}</div>
+ <p class="small">Each group against the city's own change, so a citywide rise does not count. Residents come from the mobility data; tourists from the tourism data.</p>`}
+function renderMY(){const c=S.my;sel.value=c;renderWho(c);const F=(D.finger||{})[c]||{};const rated=RATED(c);
  const peaks=(F.peaks||[]).map(([k,v])=>`<b>${esc(kname(k))}</b> ${own(v)}`).join(', '),calm=(F.calm||[]).map(([k,v])=>`${esc(kname(k))} ${own(v)}`).join(', ');
  $('my-head').innerHTML=`<h3 style="margin:0;font-size:26px;letter-spacing:-.02em">${esc(N[c])}</h3>${!rated?`<div class="banner">${QF.has(c)?'Break in the data: not rated.':esc(D.measures.not_rated)}</div>`:''}
   <p style="margin:8px 0 0;font-size:16px">${peaks?`Peaks at ${peaks} (vs its average day).`:'No strong peak in 2024–25.'}${calm?` Quieter at ${calm}.`:''}</p>
@@ -301,6 +312,12 @@ function covWhy(){const v=D.v2||{},m=v.mean,h=v.hot||{};if(!m)return '';
  const b=h['RADAR v2']!=null?`<div class="stat"><b>${pc(h['RADAR v2']/bh)}</b><span>of the best possible on hotspots (barris 25% or more above their average day): RADAR finds ${pc(h['RADAR v2'])} of them, a perfect choice ${pc(bh)}. The usual busiest barris reach ${pc((h['Static map']??0)/bh)}.</span></div>`:'';
  const c=hotWin&&(h['Static map']??0)>0?`<div class="stat"><b>${(h['RADAR v2']/h['Static map']).toFixed(1)}×</b><span>as many hotspots found as by reinforcing the usual busiest barris, with the same ${v.k} barris.</span></div>`:`<div class="stat"><b>${pc(m['RADAR v2']/bm)}</b><span>of what a perfect choice made with hindsight would cover.</span></div>`;
  return `<div class="grid3" style="margin-bottom:14px">${!absWin&&hotWin?b+a:a+b}${c}</div>`}
+function notOnly(){if(!PEO.ev&&!PEO.trends)return '';const st=[];
+ const re=Object.entries((PEO.ev||{}).residents||{}).filter(([k,e])=>e.v==='supported'&&Object.keys(e.fp||{}).length).sort((a,b)=>Object.keys(b[1].fp).length-Object.keys(a[1].fp).length);
+ if(re.length){const [k,e]=re[0],fb=Object.keys(e.fp).sort((a,b)=>e.fp[b]-e.fp[a]);st.push(`<div class="stat"><b>${own(e.fp[fb[0]])}</b><span>Barcelona residents in ${esc(N[fb[0]])} during ${esc(kname(k))}, beyond comparable days${fb.length>1?`; also ${fb.slice(1,3).map(c=>esc(N[c])).join(', ')}`:''}. A crowd of locals that tourist data alone never sees.</span></div>`)}
+ const d=PEO.disp||[];if(Object.keys(PEO.trends||{}).length)st.push(`<div class="stat"><b>${d.length}</b><span>barri${d.length===1?'':'s'} where, since 2023, tourists rose at least 10% and residents' visits fell at least 10%, against the city${d.length?`: ${d.slice(0,3).map(r=>esc(N[r.barri])).join(', ')}`:''}.</span></div>`);
+ const co=PEO.co||{};if(co.n)st.push(`<div class="stat"><b>${co.mean>=0?'+':''}${co.mean.toFixed(2)}</b><span>correlation, across barris, between how much tourists and residents rise at a peak (${co.n} peaks)${co.ci90&&co.ci90[1]<0?': where tourists arrive, residents step aside.':': no sign that residents step aside where tourists arrive.'}</span></div>`);
+ return st.length?`<section id="why-people"><div class="kick">Not only tourists</div><h2>Residents move too.</h2><p class="l">Telefónica's tourism data counts people from outside Barcelona. Its mobility data also sees Barcelona residents moving between barris, so RADAR can tell who makes each crowd.</p><div class="grid3">${st.join('')}</div></section>`:''}
 function renderWHY(){const a=I.acc||{},nw=I.new||{},x=I.xmas||{},F=I.footprints||[],hr=(I.horizon||{}).radar||{},L=I.limits||{},imp=D.impact||{};
  const g=o=>esc(JSON.stringify(o)),f1=F[0],x1=(x.top||[])[0];
  const h4m=hr[112]??hr['112'];
@@ -315,6 +332,7 @@ function renderWHY(){const a=I.acc||{},nw=I.new||{},x=I.xmas||{},F=I.footprints|
   <div class="grid3"><div class="stat"><b>${Math.round((a.topk||0)*10)} in 10</b><span>of the barris we flag as top risers, ${a.lead} days ahead, really are. By chance: ${Math.round((a.chance||0)*10)} in 10.</span></div>
   <div class="stat"><b>${h4m!=null?(+h4m).toFixed(2):'–'}</b><span>rank correlation four months ahead: Christmas can be planned in September.</span></div>
   <div class="stat"><b>${a.windows||'–'}</b><span>peaks of 2024–25 tested, each forecast with only the data available at the time.</span></div></div></section>
+ ${notOnly()}
  <section id="why-product"><div class="kick">The product</div><h2>RADAR-BCN: a crowd forecast for every barri.</h2><p class="l">Four tools, one question each.</p>
   <div class="grid2b"><div class="tile" data-go="${g({tab:'fc'})}"><div class="ic">${ICO('map')}</div><b>Forecast</b><span class="small">Which barris will be busier than usual at the next peak, with a crowd-weather map and a printable Monday briefing.</span></div>
   <div class="tile" data-go="${g({tab:'ev'})}"><div class="ic">${ICO('ticket')}</div><b>Event footprints</b><span class="small">Which barris an event fills, and by how much: permits, mobility plans, cleaning on the access routes.</span></div>

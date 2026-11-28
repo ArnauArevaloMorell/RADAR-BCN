@@ -9,6 +9,7 @@ Steps, in order (each reads the outputs of the earlier ones):
     v2        run_forecast_v2.py --exclude-unverified    model v2 + coverage; the dashboard's forecast
     v3        run_forecast_v3.py                         weekly probabilistic forecast + who carries the load
     events    run_events.py                              event footprints caused by the event (placebo test)
+    people    run_people.py                              who makes the crowd: residents, visitors, tourists (needs daily mobility)
     impact    run_impact.py                              IRIS complaints (skipped if the IRIS table is missing)
     dashboard build_dashboard.py                         outputs/<mode>/dashboard/RADAR-BCN.html
     report    build_report.py                            outputs/<mode>/report/RADAR-BCN_report.html
@@ -24,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 STEPS = [("v1", ["run_forecast.py", "--exclude-unverified"]), ("v2", ["run_forecast_v2.py", "--exclude-unverified"]),
-         ("v3", ["run_forecast_v3.py"]), ("events", ["run_events.py"]), ("impact", ["run_impact.py"]),
+         ("v3", ["run_forecast_v3.py"]), ("events", ["run_events.py"]), ("people", ["run_people.py"]), ("impact", ["run_impact.py"]),
          ("dashboard", ["build_dashboard.py"]), ("report", ["build_report.py"])]
 
 
@@ -40,6 +41,9 @@ def main():
     t0 = time.time()
     for name, cmd in STEPS:
         if only and name not in only:
+            continue
+        if name == "people" and args.mode == "real" and not (ROOT / "data" / "telefonica" / "mobility_daily_od.csv.gz").exists():
+            print("== people: skipped (no data/telefonica/mobility_daily_od.csv.gz: see RUN_REAL_DATA.md)", flush=True)
             continue
         if name == "impact" and args.mode == "real" and not (ROOT / "data" / "public" / "open" / "iris_barri_day.csv.gz").exists():
             print("== impact: skipped (no IRIS table)", flush=True)

@@ -95,6 +95,20 @@ and (b) are its probabilities ("72% chance of +25% above its average day") bette
 calibration table. Rules in `forecast_v3_config.json`, committed before this run. Seal with
 `python run_forecast_v3.py --seal` once committed, then commit and push SEALED_FORECASTS.md.
 
+## 1e · Who makes the crowd: residents, visitors, tourists
+
+The tourism tables count only people who live outside Barcelona. Residents moving between barris are in the daily
+mobility tables. Make the daily mobility file once (the code map from `aggregate_mobility.py` must exist):
+
+```
+python aggregate_mobility_daily.py PATH_TO_MOBILITY_ZIP --out data/telefonica/mobility_daily_od.csv.gz
+python run_people.py
+```
+
+Read `outputs/real/people/PEOPLE_SHEET.md`: who drives each peak, whether residents step aside where tourists arrive,
+2023 → 2025 trends per group, and the event test on residents (e.g. Sant Joan). `run_all.py` runs it when the file
+exists. Rules in `people_config.json`, committed before the run.
+
 ## 2 · Seal the forecasts (once the dates are right)
 
 Telefónica holds data after August 2025, so they can score our forecasts on windows we have never seen. Sealing

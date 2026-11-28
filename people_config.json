@@ -1,0 +1,19 @@
+{
+  "_readme": "Who makes the crowd: everyone, residents, visitors from outside Barcelona, overnight tourists (run_people.py, people.py). Fixed on 28/11/2026 BEFORE any of these numbers existed on real data. Change only with a Follow-up Register entry; the sheet flags a file that differs from the committed one.",
+  "fixed_on": "2026-11-28",
+  "why": "The tourism tables count only people who live outside Barcelona. Barcelona residents moving between barris are in the daily mobility tables (segment Residente). Each group is read as % above its OWN average day per barri, so trips and unique visitors never need to be added together.",
+  "groups": {
+    "everyone": "trips into the barri from other barris, every segment (residents + visitors), mobility tables",
+    "residents": "trips into the barri from other barris by Barcelona residents (Residente), mobility tables",
+    "visitors": "trips into the barri from other barris by people from outside Barcelona (international, national, regional), mobility tables",
+    "tourists": "unique overnight tourists (international and national Turista) per day, tourism tables"
+  },
+  "mobility_file": "data/telefonica/mobility_daily_od.csv.gz",
+  "ref_days": 35,
+  "min_window_coverage": 0.8,
+  "peaks": "every critical window (periods and events) in the data: uplift of each group over the barri's weekday-matched ordinary days within ref_days (as periods.window_stats); 'who drives a peak' = the median uplift over the rated barris, averaged over editions",
+  "crowding_out": "per 2024-2025 critical window, Spearman across rated barris between the tourists' uplift and the residents' uplift; mean over windows with a 90% bootstrap interval. 'Residents step aside' is SHOWN if the interval is below 0.",
+  "trends": "per barri and group: change in the mean log level between January-August 2023 and January-August 2025 (same months), minus the city's change for that group",
+  "displacement_rule": "a barri is 'tourists in, residents out' if, relative to the city, its tourists rose at least +10% and residents' trips into it fell at least 10% between 2023 and 2025 (January-August)",
+  "events": "the event placebo test of event_config.json (its second test: editions combined, city-wide events read on their own, own holiday kept) run on the residents and on everyone, next to the visitors result of run_events.py"
+}
