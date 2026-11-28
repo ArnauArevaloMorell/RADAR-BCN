@@ -1,21 +1,27 @@
 {
   "_readme": "Alert levels and recommended measures (actions.py, run_forecast.py). Fixed on 28/11/2026 BEFORE any real run of the alerts. Changing a threshold after reading a real result is tuning: record it in the Follow-up Register first.",
-  "fixed_on": "2026-11-28",
+  "fixed_on": "2026-11-28 (version 2)",
   "rated": "barris with >= 5,000 residents and no data-quality flag; percentiles are taken among them, within each window",
   "signals": {
     "peak": "expected load in the window: the barri's current visitors per resident (anchor) times its forecast rise, as a percentile among rated barris",
-    "surge": "the barri's forecast rise minus the city's (median rated barri), as a percentile among rated barris"
+    "surge": "the barri's forecast rise minus the city's (median rated barri), as a percentile among rated barris",
+    "vs_average": "expected visitors per resident in the window divided by the barri's average day (ordinary days of the year before the forecast date), in %"
   },
   "levels": {
+    "version": 2,
+    "gate_vs_average_min": 10,
     "act": {
       "peak_pct_min": 0.9,
       "surge_pct_min": 0.5,
-      "or_surge_pct_min": 0.95
+      "or_surge_pct_min": 0.95,
+      "usual_peak_pct_min": 0.9
     },
     "prepare": {
       "peak_pct_min": 0.75,
       "surge_pct_min": 0.5,
-      "or_surge_pct_min": 0.9
+      "or_surge_pct_min": 0.9,
+      "or_vs_average_min": 50,
+      "usual_peak_pct_min": 0.75
     },
     "watch": {
       "surge_pct_min": 0.75,
@@ -108,6 +114,14 @@
     "provisional": "Forecast far ahead (low confidence): treat the level as a planning hint and re-run within 4 months of the window.",
     "not_rated": "Not rated: fewer than 5,000 residents or a break in the data."
   },
-  "principle": "An alert means extra resources beyond what the barri usually gets. The most loaded barris already have their everyday operations; they escalate only when they also rise in the window.",
-  "_levels": "ACT: load >= p90 and rising more than the city (surge >= p50), or surge >= p95. PREPARE: load >= p75 and rising, or surge >= p90. WATCH: surge >= p75, or load >= p90 but steady. NORMAL otherwise."
+  "principle": "An alert means extra resources beyond what the barri usually gets. The headline is how much busier than its average day the barri will be; being among the most loaded or fastest-rising barris escalates it.",
+  "_levels": "Version 2 = version 1 plus a gate: no PREPARE or ACT unless the barri is expected at least +10% above its average day. ACT: gate and (load >= p90 and surge >= p50, or surge >= p95). PREPARE: gate and (load >= p75 and surge >= p50, or surge >= p90), or >= +50% vs its average day. WATCH: gate, or (surge >= p75 and above its average), or load >= p90 (always busy). NORMAL otherwise.",
+  "history": {
+    "version 1 (28/11/2026, first real run)": {
+      "rules": "ACT: load >= p90 and surge >= p50, or surge >= p95. PREPARE: load >= p75 and surge >= p50, or surge >= p90. WATCH: surge >= p75, or load >= p90.",
+      "real results, 26 windows, 14 days ahead": "RADAR alerts 15.5 per window, precision 69%, recall 68%, new hotspots 39 of 129 (30%); last year's pattern 13.3, 73%, 62%, 47 of 129 (36%); usual suspects 16, 67%, 68%, 0 of 129. RADAR minus last year on new hotspots: 90% interval [-13%, -1%].",
+      "why it was replaced": "Product requirement (28/11/2026): an alert must mean the barri is above ITS OWN average, not only above the city. Version 1 could put ACT on a barri forecast below its own normal when the whole city was quieter. Replaced for that reason, not because of its scores; both versions are reported."
+    },
+    "version 2 draft (not used)": "A first version 2 (ACT >= +25% vs average and load >= p75 or surge >= p90; PREPARE >= +10% and load or surge >= p75) alerted about half of the barris per window on synthetic data, because in summer the whole city is above its average day. Replaced before any real run by version 1 plus the gate."
+  }
 }

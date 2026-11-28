@@ -51,15 +51,24 @@ def _levels(a: pd.DataFrame) -> dict:
          "pk": {b: _r(v * 100, 0) for b, v in a["peak_pct"].items()},
          "su": {b: _r(v * 100, 0) for b, v in a["surge_pct"].items()},
          "rv": {b: _r(v) for b, v in a["rise_vs_city_pp"].items()},
+         "ov": {b: _r(v, 0) for b, v in a["vs_average_pct"].items()} if "vs_average_pct" in a else {},
          "ctx": {b: v for b, v in a["context"].items()}}
     if "actual_level" in a:
         d["al"] = {b: LVL[v] for b, v in a["actual_level"].items()}
         d["ar"] = {b: _r(v) for b, v in a["actual_rise_vs_city_pp"].items()}
+        if "actual_vs_average_pct" in a:
+            d["oa"] = {b: _r(v, 0) for b, v in a["actual_vs_average_pct"].items()}
     return d
 
 
-def insights(summ: pd.DataFrame, alb: pd.DataFrame, fj: dict, cfg: dict, all_live: pd.DataFrame, obs: pd.DataFrame, L0: int) -> dict:
-    """The figures behind the insight cards, computed from the run's tables (nothing is hard-coded)."""
+def insights(summ: pd.DataFrame, alb: pd.DataFrame, fj: dict, cfg: dict, all_live: pd.DataFrame, obs: pd.DataFrame, L0: int,
+             pred: pd.DataFrame | None = None, live_fc: pd.DataFrame | None = None) -> dict:
+    """The figures behind the overview page, computed from the run's tables (nothing is hard-coded).
+    'own' = % above the barri's own normal (its ordinary days before the window), the number a manager reads first."""
+    own = {}
+    if "actual_vs_average_pct" in alb:
+        al0 = alb[alb["lead"] == L0]
+        own = {(t, b): v for t, b, v in zip(al0["target"], al0["barri"], al0["actual_vs_average_pct"])}
     lead = cfg["primary_lead_days"]
     s = summ[summ["lead"] == lead].set_index("model")
     acc = {"lead": lead, "rho": _r(s.loc["RADAR", "spearman"], 2), "topk": _r(s.loc["RADAR", "top_k_precision"], 2),
@@ -72,7 +81,7 @@ def insights(summ: pd.DataFrame, alb: pd.DataFrame, fj: dict, cfg: dict, all_liv
     ev["key"] = ev["target"].str.rsplit("_", n=1).str[0]
     ev = ev.sort_values("actual_rise_vs_city_pp", ascending=False).drop_duplicates("key")
     foot = [{"t": r.target, "b": r.barri, "ar": _r(r.actual_rise_vs_city_pp, 0), "rv": _r(r.rise_vs_city_pp, 0),
-             "lv": LVL[r.level], "al": LVL[r.actual_level]} for r in ev.head(4).itertuples()]
+             "own": _r(own.get((r.target, r.barri)), 0), "lv": LVL[r.level], "al": LVL[r.actual_level]} for r in ev.head(4).itertuples()]
     av = (fj.get("alerts") or {}).get("validation") or {}
     sm, nw = av.get("summary") or {}, av.get("n_windows") or 0
     new = {"n_windows": nw, "per_window": round(sm["RADAR"]["new_hotspots"] / nw, 1) if nw and "RADAR" in sm else None,
@@ -84,8 +93,9 @@ def insights(summ: pd.DataFrame, alb: pd.DataFrame, fj: dict, cfg: dict, all_liv
     if len(xm):
         t = sorted(xm["target"].unique())[-1]
         g = xm[(xm["target"] == t) & (xm["actual_level"] != "not rated") & ~xm["usual_suspects_level"].isin(["prepare", "act"])]
-        g = g.sort_values("actual_rise_vs_city_pp", ascending=False).head(4)
-        xmas = {"t": t, "top": [{"b": r.barri, "ar": _r(r.actual_rise_vs_city_pp, 0), "lv": LVL[r.level]} for r in g.itertuples()]}
+        g = g.sort_values("actual_vs_average_pct" if "actual_vs_average_pct" in g else "actual_rise_vs_city_pp", ascending=False).head(4)
+        xmas = {"t": t, "top": [{"b": r.barri, "ar": _r(r.actual_rise_vs_city_pp, 0), "own": _r(own.get((t, r.barri)), 0),
+                                 "lv": LVL[r.level]} for r in g.itertuples()]}
     rec = [{"b": b, "share": round(r.k / r.n, 2)} for b, r in obs.head(6).iterrows()]
     sealed = []
     if len(all_live):
@@ -95,11 +105,27 @@ def insights(summ: pd.DataFrame, alb: pd.DataFrame, fj: dict, cfg: dict, all_liv
                 prep = g[g["level"] == "prepare"].sort_values("peak_pct", ascending=False)["barri"].tolist()
                 sealed.append({"t": t, "conf": g["confidence"].iloc[0], "act": act[:5], "prepare": prep[:5],
                                "start": str(g["start"].iloc[0]), "end": str(g["end"].iloc[0])})
+    # spotlight: the next sealed window with high or medium confidence, its barris most above their own normal
+    spot = []
+    if live_fc is not None and len(live_fc) and len(all_live):
+        lvl = all_live.set_index(["target", "barri"])["level"]
+        confs = (fj.get("live") or {}).get("confidence", {})
+        order = [t for t in live_fc["target"].drop_duplicates() if confs.get(t) in ("high", "medium")]
+        order = (order or list(live_fc["target"].drop_duplicates()[:1]))[:2]
+        for t in order:
+            g = live_fc[live_fc["target"] == t]
+            al = all_live[(all_live["target"] == t) & (all_live["level"] != "not rated")]
+            col = "vs_average_pct" if "vs_average_pct" in al else "rise_vs_city_pp"
+            r = al.sort_values(col, ascending=False)
+            spot.append({"t": t, "conf": confs.get(t, ""), "lead": int(g["lead"].iloc[0]),
+                         "top": [{"b": bb, "own": _r(v, 0), "lv": LVL.get(lvl.get((t, bb), "normal"), 0)}
+                                 for bb, v in zip(r["barri"].head(5), r[col].head(5))],
+                         "n_above_20": int((r[col] >= 20).sum()), "n_rated": int(len(r))})
     p = fj.get("paired_vs_b2") or {}
     limits = {"success": fj.get("success"), "diff": _r(p.get("mean_diff"), 3), "ci": p.get("ci90"),
               "quality": len(live.get("quality_flagged") or []), "horizon_days": 112}
     return {"acc": acc, "horizon": horizon, "footprints": foot, "new": new, "xmas": xmas, "recurring": rec,
-            "sealed": sealed, "limits": limits}
+            "sealed": sealed, "limits": limits, "spot": spot}
 
 
 def build(mode: str) -> Path:
@@ -175,7 +201,7 @@ def build(mode: str) -> Path:
     obs = b0[b0["actual_level"] != "not rated"].assign(alert=lambda d: d["actual_level"].isin(alert)) \
         .groupby("barri").agg(n=("target", "nunique"), k=("alert", "sum"))
     obs = obs[obs["k"] / obs["n"] >= 0.5].sort_values("k", ascending=False)
-    ins = insights(summ, alb, fj, cfg, all_live, obs, L0)
+    ins = insights(summ, alb, fj, cfg, all_live, obs, L0, pred, live)
     payload = {
         "ins": ins, "mode": mode, "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
         "evidence": evidence, "vlead": L0,

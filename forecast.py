@@ -125,6 +125,22 @@ def anchor_level(p: Panel, cutoff, anchor_days: int, wcounts: np.ndarray, fallba
     return wmean(p.L[sel]), float(wmean(p.Lc[sel])[0])
 
 
+def year_level(p: Panel, cutoff, days: int = 365, min_days: int = 60) -> np.ndarray:
+    """The barri's AVERAGE DAY: mean log visitors per resident over the ordinary days in the year before the cutoff
+    (all days if fewer than min_days are ordinary). Known at the cutoff. Used to read a forecast as 'X% above the
+    barri's average day', the number a manager asks for; it never enters the model."""
+    i1 = p.idx(cutoff) - 1
+    if i1 < 0:
+        return np.full(len(p.barris), np.nan)
+    sel = np.arange(max(0, i1 - days + 1), min(i1, len(p.days) - 1) + 1)
+    o = sel[p.ordinary[sel]]
+    sel = o if len(o) >= min_days else sel
+    if len(sel) < min_days:
+        return np.full(len(p.barris), np.nan)
+    with np.errstate(all="ignore"):
+        return np.nanmean(p.L[sel], axis=0)
+
+
 def _recent(p: Panel, cutoff, days: int):
     i1 = p.idx(cutoff) - 1
     i0 = max(0, i1 - days + 1)
@@ -187,7 +203,7 @@ def examples(p: Panel, tg: pd.DataFrame, lead: int, anchor_days: int = 28, min_c
         rows.append(pd.DataFrame({
             "target": t["target"], "key": t["key"], "kind": t["kind"], "year": int(t["year"]), "lead": lead,
             "start": t["start"], "end": t["end"], "cutoff": cutoff, "barri": p.barris,
-            "y": y, "y_city": y_c, "anchor_log": anc, "ly": ly, "ly_city": ly_c, "trend_rel": tr - tr_c, "trend_city": tr_c,
+            "y": y, "y_city": y_c, "anchor_log": anc, "year_log": year_level(p, cutoff), "ly": ly, "ly_city": ly_c, "trend_rel": tr - tr_c, "trend_city": tr_c,
             "intl_share": intl, "weekend": weekend, "host": (np.array(p.barris) == str(t["scope"])).astype(float),
             "log_pop": logpop, "log_days": np.log((t["end"] - t["start"]).days + 1)}))
     ex = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
@@ -264,7 +280,7 @@ def backtest(ex: pd.DataFrame, eval_years, alpha: float = 3.0, eval_kinds=("peri
         cutoff = te["cutoff"].iloc[0]
         tr = ex[(ex["lead"] == lead) & (ex["end"] < cutoff)]
         preds = predict_all(tr, te, alpha)
-        r = te[["target", "key", "kind", "year", "lead", "barri", "y", "y_city", "host", "anchor_log"]].copy()
+        r = te[["target", "key", "kind", "year", "lead", "barri", "y", "y_city", "host", "anchor_log", "year_log"]].copy()
         r["n_train_windows"] = tr["target"].nunique()
         for m, v in preds.items():
             r[m] = v
@@ -345,7 +361,7 @@ def live_forecast(p: Panel, past: pd.DataFrame, future: pd.DataFrame, anchor_day
         out.append(pd.DataFrame({"target": t["target"], "key": t["key"], "kind": t["kind"], "start": t["start"].date(),
                                  "end": t["end"].date(), "lead": L, "barri": te["barri"].to_numpy(),
                                  "host": te["host"].to_numpy(), "has_last_year": te["ly"].notna().to_numpy(),
-                                 "anchor_log": te["anchor_log"].to_numpy(),
+                                 "anchor_log": te["anchor_log"].to_numpy(), "year_log": te["year_log"].to_numpy(),
                                  "radar": preds["RADAR"], "b2": preds["B2 own last year"],
                                  "model_used": "RADAR" if n_rows >= 200 else "B2 (too little training at this lead)"}))
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()

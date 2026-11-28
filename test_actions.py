@@ -10,26 +10,37 @@ import actions as A
 CFG = json.loads((Path(__file__).resolve().parent / "action_config.json").read_text(encoding="utf-8"))
 
 
-def window(anchor, pred, target="w", lead=14, kind="period", key="summer", host=None):
+def window(anchor, pred, target="w", lead=14, kind="period", key="summer", host=None, year=None):
+    """year_log defaults to the anchor, so vs_average_pct = exp(pred) - 1."""
     n = len(anchor)
+    anchor = np.asarray(anchor, float)
     return pd.DataFrame({"target": target, "lead": lead, "kind": kind, "key": key, "barri": [f"{i:02d}" for i in range(1, n + 1)],
-                         "anchor_log": anchor, "pred": pred, "y": pred, "host": host if host is not None else [0] * n})
+                         "anchor_log": anchor, "year_log": anchor if year is None else year, "pred": pred, "y": pred,
+                         "host": host if host is not None else [0] * n})
 
 
-def test_levels_follow_the_fixed_rules():
-    n = 40
-    anchor = np.linspace(0, 3.9, n)                       # barri 40 is the most loaded, barri 01 the least
-    pred = np.zeros(n)
-    pred[39] = 0.10                                        # most loaded and rising -> ACT
-    pred[38] = -0.20                                       # very loaded but falling -> WATCH (steady/falling top load)
-    pred[0] = 1.00                                         # least loaded, extreme surge -> ACT
-    pred[1] = 0.60                                         # strong surge (top 10%) -> PREPARE
-    pred[2] = 0.40
-    pred[3] = 0.30                                         # surge in the top 25% -> WATCH
-    lv = A.assign(window(anchor, pred), "pred", {f"{i:02d}" for i in range(1, n + 1)}, CFG).set_index("barri")["level"]
-    # surge percentiles among 40 barris: 01 = 1.0, 02 = 0.975, 03 = 0.95 (>= p95: ACT), 04 = 0.925 (>= p90: PREPARE)
-    assert lv["40"] == "act" and lv["39"] == "watch" and lv["01"] == "act" and lv["03"] == "act"
-    assert lv["04"] == "prepare" and lv["20"] == "normal"
+ALL40 = {f"{i:02d}" for i in range(1, 41)}
+
+
+def test_a_busy_barri_below_its_average_day_never_gets_prepare_or_act():
+    anchor = np.linspace(0, 3.9, 40)                      # barri 40 is the most loaded
+    pred = np.zeros(40)
+    pred[39] = 0.20                                        # most loaded, +22% vs its average, rising -> ACT
+    pred[38] = -0.05                                       # very loaded but below its average day -> only WATCH (always busy)
+    pred[0] = 1.00                                         # least loaded, +172%, extreme surge -> ACT
+    lv = A.assign(window(anchor, pred), "pred", ALL40, CFG).set_index("barri")
+    assert lv.loc["40", "level"] == "act" and lv.loc["39", "level"] == "watch" and lv.loc["01", "level"] == "act"
+    assert lv.loc["20", "level"] == "normal"                # at its average day, not loaded
+    assert abs(lv.loc["40", "vs_average_pct"] - 22.1) < 0.5
+
+
+def test_fifty_percent_above_its_average_day_is_at_least_prepare_even_when_the_whole_city_is_up():
+    anchor = np.linspace(0, 3.9, 40)
+    pred = np.full(40, 0.60)                               # the whole city +82%
+    pred[5] = 0.45                                         # +57% vs its own average, but below the city -> PREPARE
+    pred[6] = 0.05                                         # +5%: below the gate -> not PREPARE/ACT
+    lv = A.assign(window(anchor, pred), "pred", ALL40, CFG).set_index("barri")["level"]
+    assert lv["06"] == "prepare" and lv["07"] not in A.ALERT
 
 
 def test_usual_suspects_are_the_most_loaded_barris_whatever_the_forecast():

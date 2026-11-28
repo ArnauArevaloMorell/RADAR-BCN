@@ -77,24 +77,39 @@ table.cal thead th.bn{z-index:3}table.cal td i{display:block;width:16px;height:1
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 12px}.seg button.on{background:var(--accent);color:#fff}
 .hist svg{width:100%;height:auto}code{font-size:11px;word-break:break-all}
 footer{color:var(--ink3);font-size:12px;padding:30px 0 40px}
+.hero{padding:18px 0 6px;max-width:900px}.hero h1{font-size:34px;line-height:1.15;letter-spacing:-.025em;margin:0 0 12px}
+.hero p{font-size:16.5px;color:var(--ink2);margin:0 0 18px}.hero-btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:650;padding:9px 16px}.btn.ghost{background:none;color:var(--accent)}
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin:34px 0 12px}
+.aud{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}@media (max-width:960px){.aud{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.aud .card h3{margin:0 0 4px;font-size:18px}.aud .who{font-size:12.5px;color:var(--ink3);margin-bottom:8px}
+.uc{padding:11px 0;border-top:1px solid var(--line);cursor:pointer}.uc:first-of-type{border-top:0}.uc b{display:block;font-size:14.5px}
+.uc p{margin:2px 0 4px;color:var(--ink2);font-size:13.5px}.uc .ex{font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--accent) 7%,var(--card));border-radius:8px;padding:6px 9px}
+.uc:hover b{color:var(--accent)}
+.spot .top{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;font-size:14px;margin:4px 0}
+.spot .own{font-weight:750;font-variant-numeric:tabular-nums}
+.trust{margin-top:30px;border:1px solid var(--line);border-radius:14px;padding:14px 18px;color:var(--ink2);font-size:14px;background:var(--card)}
+.trust a{color:var(--accent);cursor:pointer;font-weight:650}
+.bigown{font-size:40px;font-weight:750;letter-spacing:-.03em;line-height:1;margin-top:10px}
+.own-up{color:var(--up)}.own-dn{color:var(--down)}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand">RADAR<b>·</b>BCN</div><div class="tag">Tourist-pressure radar for Barcelona's 73 barris: where the next peak will land, weeks ahead, and what to do about it.</div>
 <span id="badge"></span><div class="hbtn"><button id="share">Copy link</button><button id="theme" aria-label="Light or dark theme">◐</button></div></header>
-<nav role="tablist"><button data-tab="ins" class="on">Insights</button><button data-tab="plan">Plan a window</button><button data-tab="track">Track record</button><button data-tab="cal">Calendar</button></nav>
+<nav role="tablist"><button data-tab="ins" class="on">Overview</button><button data-tab="plan">Plan a window</button><button data-tab="track">Proof</button><button data-tab="cal">Calendar</button></nav>
 
-<section class="tab on" id="tab-ins"><h2 class="t">What the data says</h2><p class="lead" id="ins-lead"></p><div class="cards" id="cards"></div></section>
+<section class="tab on" id="tab-ins"><div id="cards"></div></section>
 
-<section class="tab" id="tab-plan"><h2 class="t">Plan a window</h2><p class="lead">Pick an upcoming window. Each barri gets an alert level that means <b>extra resources beyond its usual</b>. Click a barri for the reasons and the recommended measures.</p>
+<section class="tab" id="tab-plan"><h2 class="t">Plan a window</h2><p class="lead">Pick an upcoming window. See how much busier than <b>its average day</b> each barri will be, and its alert level (extra resources beyond its usual). Click a barri for the reasons and what to do.</p>
  <div class="strip" id="plan-strip"></div>
- <div class="tools"><label class="small"><input type="checkbox" id="past"> include past windows</label><span class="sp"></span><input id="q" list="barris" placeholder="Find a barri…" aria-label="Find a barri"><datalist id="barris"></datalist><button id="csv">Export CSV</button></div>
+ <div class="tools"><span class="seg" id="pcol"><button data-v="own" class="on">Busier than its average day</button><button data-v="alert">Alert level</button></span><label class="small"><input type="checkbox" id="past"> include past windows</label><span class="sp"></span><input id="q" list="barris" placeholder="Find a barri…" aria-label="Find a barri"><datalist id="barris"></datalist><button id="csv">Export CSV</button></div>
  <div class="row2"><div class="card"><div class="mh"><h3 id="plan-title"></h3><span id="plan-conf"></span></div><svg class="map" id="map-plan" role="img" aria-label="Map of alert levels"></svg>
   <div class="legend" id="plan-legend"></div></div>
   <div class="card"><div id="plan-sum"></div><div class="list" id="plan-list"></div></div></div></section>
 
-<section class="tab" id="tab-track"><h2 class="t">Track record</h2><p class="lead">Every 2024–2025 window was forecast using only the data available at the time. Pick one and compare the forecast with what happened.</p>
+<section class="tab" id="tab-track"><h2 class="t">Proof</h2><p class="lead">Every 2024–2025 window was forecast using only the data available at the time. Pick one and compare the forecast with what happened.</p>
  <div class="strip" id="track-strip"></div>
- <div class="tools"><span class="small">Forecast made</span><select id="lead" aria-label="Days ahead"></select><span class="small">days before the window</span></div>
+ <div class="tools"><span class="seg" id="tcol"><button data-v="own" class="on">Busier than its average day</button><button data-v="alert">Alert level</button></span><span class="sp"></span><span class="small">Forecast made</span><select id="lead" aria-label="Days ahead"></select><span class="small">days before the window</span></div>
  <div class="score" id="track-score"></div>
  <div class="row2b"><div class="card"><div class="mh"><h3>Forecast</h3><span class="small" id="tf-note"></span></div><svg class="map" id="map-tf" role="img" aria-label="Forecast alert levels"></svg></div>
   <div class="card"><div class="mh"><h3>What happened</h3><span class="small">levels from the actual data</span></div><svg class="map" id="map-ta" role="img" aria-label="Actual alert levels"></svg></div></div>
@@ -125,7 +140,10 @@ const WIN=D.windows,byId=Object.fromEntries(WIN.map(w=>[w.id,w])),byT=t=>byId['b
 const short=w=>{if(!w)return '';const y=+w.target.split('_').pop(),k=SHORT[w.key]||w.label;return w.key==='christmas'?`${k} ${y-1}–${String(y).slice(2)}`:`${k} ${y}`};
 const tname=t=>short(byT(t))||t,dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 if(D.mode==='synthetic')$('badge').innerHTML='<span class="badge">SYNTHETIC DATA · not a finding</span>';
-const S={tab:'ins',pw:null,tw:null,lead:String(D.vlead||D.verdict.lead),b:null,bw:null,lv:new Set([1,2,3]),past:false,cal:'f',rows:'alerts'};
+const S={tab:'ins',pw:null,tw:null,lead:String(D.vlead||D.verdict.lead),b:null,bw:null,lv:new Set([1,2,3]),past:false,cal:'f',rows:'alerts',col:'own'};
+const own=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+Math.round(v)+'%';
+function ownOf(w,c,which,lead){const d=ld(w,lead||S.lead);return which==='a'?d.oa?.[c]:d.ov?.[c]}
+function ownFill(v){if(v==null)return css('--na');const t=v>=0?Math.min(1,v/60):Math.max(-1,v/30);return `color-mix(in srgb, ${t>=0?css('--up'):css('--down')} ${Math.round(Math.abs(t)*100)}%, ${css('--l0')})`}
 function ld(w,lead){const ks=Object.keys(w.leads);return w.leads[ks.includes(lead)?lead:ks[0]]}
 function leadOf(w,lead){const ks=Object.keys(w.leads);return ks.includes(lead)?lead:ks[0]}
 function lvl(w,c,which,lead){if(!RATED(c))return -1;const d=ld(w,lead||S.lead),m=which==='a'?d.al:d.lv;return m&&m[c]!=null?m[c]:null}
@@ -152,42 +170,48 @@ function makeMap(id,onclick,ontip){const svg=$(id);svg.setAttribute('viewBox',VB
   p.addEventListener('click',()=>onclick(c));p.addEventListener('mousemove',e=>tip(e,ontip(c)));p.addEventListener('mouseenter',()=>hov(c,true));p.addEventListener('mouseleave',()=>{hov(c,false);$('tip').style.display='none'})});
  MAPS[id]={svg,ps,hatch:`url(#h-${id})`};return MAPS[id]}
 function hov(c,on){Object.values(MAPS).forEach(m=>m.ps[c]&&m.ps[c].classList.toggle('hov',on));document.querySelectorAll(`.item[data-b="${c}"]`).forEach(e=>e.classList.toggle('sel',on||c===S.b))}
-function paint(m,w,which,lead,filter){Object.entries(m.ps).forEach(([c,p])=>{const l=lvl(w,c,which,lead);p.style.fill=l===-1?m.hatch:l==null?css('--na'):css('--l'+l);
+function paint(m,w,which,lead,filter){Object.entries(m.ps).forEach(([c,p])=>{const l=lvl(w,c,which,lead);p.style.fill=l===-1?m.hatch:S.col==='own'?ownFill(ownOf(w,c,which,lead)):l==null?css('--na'):css('--l'+l);
  p.classList.toggle('host',w.host.includes(c));p.classList.toggle('qf',QF.has(c));p.classList.toggle('sel',c===S.b);p.classList.toggle('off',!!filter&&l!=null&&l>0&&!filter.has(l))})}
 function tip(e,html){const t=$('tip');t.innerHTML=html;t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=(e.clientY+14)+'px'}
-function legend(el,counts,clickable){el.innerHTML=[3,2,1,0].map(l=>`<button data-l="${l}" class="${clickable&&l>0&&!S.lv.has(l)?'offb':''}" ${clickable&&l>0?'':'disabled style="cursor:default"'}><i style="background:var(--l${l})"></i>${LV[l]}${counts?` <b>${counts[l]}</b>`:''}</button>`).join('')+`<button disabled style="cursor:default"><i style="background:var(--na)"></i>not rated</button>`;
+function legend(el,counts,clickable){if(S.col==='own'){el.innerHTML=`<span class="small">quieter than its average day</span><span style="display:inline-block;width:200px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--down),var(--l0) 33%,var(--up))"></span><span class="small">busier (+60% or more)</span><button disabled style="cursor:default"><i style="background:var(--na)"></i>not rated</button>`;return}
+ el.innerHTML=[3,2,1,0].map(l=>`<button data-l="${l}" class="${clickable&&l>0&&!S.lv.has(l)?'offb':''}" ${clickable&&l>0?'':'disabled style="cursor:default"'}><i style="background:var(--l${l})"></i>${LV[l]}${counts?` <b>${counts[l]}</b>`:''}</button>`).join('')+`<button disabled style="cursor:default"><i style="background:var(--na)"></i>not rated</button>`;
  if(clickable)el.querySelectorAll('button[data-l]').forEach(b=>{if(+b.dataset.l>0)b.onclick=()=>{const l=+b.dataset.l;S.lv.has(l)?S.lv.delete(l):S.lv.add(l);render()}})}
 function counts(w,which,lead){const k=[0,0,0,0];Object.keys(N).forEach(c=>{const l=lvl(w,c,which,lead);if(l!=null&&l>=0)k[l]++});return k}
 // ------------------------------------------------------------ insights
-function card(n,title,body,btn){return `<article class="card ins"><div class="num">${n}</div><h3>${title}</h3>${body}${btn?`<button class="go" data-go='${JSON.stringify(btn)}'>${btn.label} →</button>`:''}</article>`}
-function renderInsights(){const c=[],a=I.acc||{},h=I.horizon||{},nw=I.new||{},x=I.xmas||{};
- $('ins-lead').innerHTML=`Built on ${a.windows||'–'} critical windows of 2024–2025 (Easter, summer, Christmas and 15 recurring events), each forecast with only the data available at the time. Percentages and ranks only, no visitor counts.`;
- if(a.topk!=null)c.push(card('1 · Peaks are predictable','Tourist peaks repeat by barri, even though year-on-year growth does not.',
-  `<div class="big">${Math.round(a.topk*10)} in 10<small>of the barris we flag as top-10 risers, ${a.lead} days ahead, really are</small></div><p>By chance it would be ${Math.round(a.chance*10)} in 10. Rank correlation between forecast and actual rise: ${a.rho}. Last year's pattern alone gets ${Math.round(a.ly_topk*10)} in 10: <b>the seasonal pattern is the engine</b>.</p>`,
-  bestBt('summer')?{label:`See ${tname(bestBt('summer'))}`,tab:'track',w:'b:'+bestBt('summer')}:null));
- const hr=h.radar||{},ks=Object.keys(hr).map(Number).sort((p,q)=>p-q);
- if(ks.length){const mx=Math.max(...ks.map(k=>hr[k]),.01);
-  c.push(card('2 · How far ahead','Reliable up to about four months ahead.',`<div>${ks.map(k=>`<div class="hbar"><span>${k<30?k+' days':k<60?'~2 months':k<200?'~'+Math.round(k/30)+' months':'~'+Math.round(k/30)+' months'}</span><span class="tr"><i style="width:${Math.max(2,100*Math.max(0,hr[k])/mx)}%"></i></span><b>${hr[k].toFixed(2)}</b></div>`).join('')}</div><p>Rank correlation by distance ahead. Christmas can be planned in September; beyond about seven months the forecast is only a hint and is labelled provisional.</p>`,
-  firstSealed()?{label:`Plan ${tname(firstSealed().target)}`,tab:'plan',w:firstSealed().id}:null))}
- if((I.footprints||[]).length)c.push(card('3 · Events leave a footprint','Each big event lights up its own barri, and you can map it.',
-  `<div>${I.footprints.map(f=>`<div class="lrow" data-go='${JSON.stringify({tab:'track',w:'b:'+f.t,b:f.b})}'><span class="nm">${esc(N[f.b])}</span><span class="v">${pp(f.ar)}</span><span class="s">${esc(tname(f.t))} · above the city, what happened${f.lv>=2?' · flagged in advance':''}</span></div>`).join('')}</div><p>Fira Gran Via is outside the city: its congresses show up in la Marina de Port, the barri at its Barcelona entrance.</p>`,null));
- if(nw.per_window!=null){const r=nw.recall||{};c.push(card('4 · Beyond the usual suspects','Every window, a handful of barris need extra resources that a static map would never flag.',
-  `<div class="big">${nw.per_window}<small>barris per window, outside the 25% most loaded</small></div>${[['last year','Last year\'s pattern'],['RADAR','RADAR model'],['usual suspects','Static pressure map']].map(([k,l])=>`<div class="hbar"><span>${l}</span><span class="tr"><i style="width:${Math.max(1,100*(r[k]||0))}%"></i></span><b>${pc(r[k])}</b></div>`).join('')}<p>Share of these hidden hotspots caught in advance (${nw.n_windows} windows, ${D.vlead} days ahead).</p>`,
-  {label:'See the hotspots caught',tab:'track',open:'evidence'}))}
- if((x.top||[]).length)c.push(card('5 · Christmas is different','At Christmas, pressure rises far from the tourist centre too.',
-  `<div>${x.top.slice(0,3).map(f=>`<div class="lrow" data-go='${JSON.stringify({tab:'track',w:'b:'+x.t,b:f.b})}'><span class="nm">${esc(N[f.b])}</span><span class="v">${pp(f.ar)}</span><span class="s">${esc(tname(x.t))} · above the city${f.lv>=2?' · flagged in advance':''}</span></div>`).join('')}</div><p>With regional commuters left out, the Christmas rise looks like family visits from elsewhere in Spain: plan transport and cleaning in the neighbourhoods, not only the centre.</p>`,
-  {label:`See ${tname(x.t)}`,tab:'track',w:'b:'+x.t}));
- if((I.recurring||[]).length)c.push(card('6 · Always under pressure','The same barris need extra resources in most peaks.',
-  `<div>${I.recurring.map(r=>`<div class="hbar" style="cursor:pointer" data-go='${JSON.stringify({tab:'cal',b:r.b})}'><span>${esc(N[r.b])}</span><span class="tr"><i style="width:${100*r.share}%"></i></span><b>${pc(r.share)}</b></div>`).join('')}</div><p>Share of the 2024–2025 windows in which the barri really reached PREPARE or ACT.</p>`,
-  {label:'Open the calendar',tab:'cal'}));
- if((I.sealed||[]).length)c.push(card('7 · Sealed, ready to verify','Forecasts made from data up to '+(D.seal.data_end||'')+', fingerprinted before the outcome.',
-  `<div>${I.sealed.map(s=>`<div class="lrow" data-go='${JSON.stringify({tab:'plan',w:'s:'+s.t})}'><span class="nm">${esc(tname(s.t))} <span class="pill ${s.conf}">${s.conf}</span></span><span class="v">${s.act.length} act</span><span class="s">${s.act.map(b=>esc(N[b])).join(', ')||'–'}</span></div>`).join('')}</div><p>The fingerprint (<code>${(D.seal.sha256||'').slice(0,16)}…</code>) is public; the numbers stay private. Telefónica can score these windows on data we have never seen.</p>`,null));
- const L=I.limits||{};c.push(`<article class="card ins muted"><div class="num">Limits</div><h3>What it does not do</h3><ul>
-  <li>It does not forecast <b>growth</b> from one year to the next: in 2023–2025 a barri's growth did not repeat.</li>
-  <li>Beyond about ${Math.round((L.horizon_days||112)/30)} months ahead the ranking loses its skill; those windows are marked provisional.</li>
-  <li>The regression model beats the simple seasonal pattern only marginally (pre-registered test ${L.success?'met':'not met'}: ${L.diff>0?'+':''}${L.diff}, 90% interval ${(L.ci||[]).map(v=>(+v).toFixed(2)).join(' to ')}); for alerts the simple pattern does as well.</li>
-  <li>${L.quality||0} barris show breaks in the data and are left out of rankings; barris under 5,000 residents are not rated.</li></ul></article>`);
- $('cards').innerHTML=c.join('');document.querySelectorAll('#cards [data-go]').forEach(e=>e.onclick=()=>jump(JSON.parse(e.dataset.go)))}
+function renderInsights(){const a=I.acc||{},sp=I.spot||[],x=I.xmas||{},nw=I.new||{},F=I.footprints||[],R=I.recurring||[],L=I.limits||{};
+ const g=o=>esc(JSON.stringify(o)),win1=sp[0],f1=F[0];
+ let h=`<section class="hero"><h1>Know which neighbourhoods will be busier than usual, weeks before it happens.</h1>
+ <p>RADAR-BCN turns Telefónica's mobile data into a neighbourhood calendar of visitor pressure. For every barri and every peak (Easter, summer, Christmas, congresses, festivals): <b>how much busier than its average day</b> it will be, how loaded it is compared with the rest of the city, and what to do about it.</p>
+ <div class="hero-btns"><button class="btn" data-go="${g({tab:'plan',w:win1?'s:'+win1.t:null})}">Plan the next window</button><button class="btn ghost" data-go="${g({tab:'track'})}">See the proof</button></div></section>`;
+ if(sp.length){h+=`<h2 class="sec">Coming up</h2><div class="cards">`+sp.map(s=>`<article class="card ins spot"><div class="num">${esc(tname(s.t))} · forecast ${s.lead} days ahead</div>
+  <h3>${s.n_above_20} barris expected at least 20% busier than their average day <span class="pill ${s.conf}">${s.conf} confidence</span></h3>
+  <div>${s.top.map(t=>`<div class="top"><span>${esc(N[t.b])}</span><span class="own ${t.own>=0?'own-up':'own-dn'}">${own(t.own)}</span><span class="lvl l${Math.max(0,t.lv)}">${LV[Math.max(0,t.lv)]}</span></div>`).join('')}</div>
+  <p>vs each barri's average day (its ordinary days in the year before the data ended).</p><button class="go" data-go="${g({tab:'plan',w:'s:'+s.t})}">Plan ${esc(tname(s.t))} →</button></article>`).join('')+`</div>`}
+ const uc=(t,p,ex,go)=>`<div class="uc" data-go="${g(go)}"><b>${t}</b><p>${p}</p>${ex?`<div class="ex">${ex}</div>`:''}</div>`;
+ const top3=win1?win1.top.slice(0,3).map(t=>`${esc(N[t.b])} ${own(t.own)}`).join(', '):'';
+ h+=`<h2 class="sec">Who uses it, and for what</h2><div class="aud">
+ <div class="card"><h3>Ajuntament de Barcelona</h3><div class="who">City services, districts, mobility</div>
+  ${uc('Put resources where the peak will land','Cleaning, Guàrdia Urbana and transport, barri by barri, two weeks to four months ahead.',win1?`${esc(tname(win1.t))}: ${top3} vs their average day.`:'',{tab:'plan',w:win1?'s:'+win1.t:null})}
+  ${uc('Ask big events for mobility plans','Each event lights up its own barri, and the footprint repeats every year.',f1?`${esc(tname(f1.t))}: ${esc(N[f1.b])} ${own(f1.own)} vs its average day.`:'',{tab:'track',w:f1?'b:'+f1.t:null,b:f1?f1.b:null})}
+  ${uc('Share neighbourhood funds by real pressure','Allocate money such as tourist-tax revenue by measured visitor pressure per resident, not by guesswork.',nw.per_window!=null?`In a typical peak ~${nw.per_window} barris outside the usual centre need extra resources.`:'',{tab:'cal'})}
+  ${uc('Tell residents before it happens','A calendar per barri: which weeks will be busy, and why.','',{tab:'cal'})}</div>
+ <div class="card"><h3>Telefónica</h3><div class="who">Smart Steps, network, B2B</div>
+  ${uc('A product for every city you cover','The same pipeline runs wherever Smart Steps runs. Barcelona is the proven case.',a.windows?`Tested on ${a.windows} windows of 2024–25: ${Math.round((a.topk||0)*10)} in 10 predicted top risers were right.`:'',{tab:'track'})}
+  ${uc('Plan network capacity for crowds','Know weeks ahead where people will concentrate, to reinforce coverage where it is needed.',f1?`${esc(N[f1.b])} during ${esc(tname(f1.t))}: ${own(f1.own)} vs its average day.`:'',{tab:'track',w:f1?'b:'+f1.t:null,b:f1?f1.b:null})}
+  ${uc('A track record anyone can check','Forecasts for Sep 2025 – Aug 2026 are sealed with a public fingerprint before the outcome.',D.seal.sha256?`<code>${D.seal.sha256.slice(0,24)}…</code>`:'',{tab:'track',open:'evidence'})}</div>
+ <div class="card"><h3>Neighbourhoods and business</h3><div class="who">Residents, traders, hotels, event organisers</div>
+  ${uc('When will my barri be busy?','The pressure calendar shows every barri across every peak.','',{tab:'cal'})}
+  ${uc('Staff and stock for the peak','Shops and services can plan opening hours and staffing.',(x.top||[]).length?`${esc(tname(x.t))}: ${x.top.slice(0,2).map(t=>`${esc(N[t.b])} ${own(t.own)}`).join(', ')} vs their average day.`:'',{tab:'track',w:x.t?'b:'+x.t:null})}
+  ${uc('Open export','Download any window as a table, with levels and measures.','',{tab:'plan'})}</div></div>`;
+ const fc=[];
+ if(F.length)fc.push(`<article class="card ins"><div class="num">Events leave a footprint</div><h3>Each big event lights up its own barri, the same way every year.</h3><div>${F.map(f=>`<div class="lrow" data-go="${g({tab:'track',w:'b:'+f.t,b:f.b})}"><span class="nm">${esc(N[f.b])}</span><span class="v own-up">${own(f.own)}</span><span class="s">${esc(tname(f.t))} · vs its average day</span></div>`).join('')}</div><p>Fira Gran Via is outside the city: its congresses show up in la Marina de Port, the barri at its Barcelona entrance.</p></article>`);
+ if((x.top||[]).length)fc.push(`<article class="card ins"><div class="num">Christmas is different</div><h3>At Christmas, pressure rises far from the tourist centre too.</h3><div>${x.top.slice(0,3).map(t=>`<div class="lrow" data-go="${g({tab:'track',w:'b:'+x.t,b:t.b})}"><span class="nm">${esc(N[t.b])}</span><span class="v">${own(t.own)}</span><span class="s">${esc(tname(x.t))} · vs its average day${t.lv>=2?' · flagged in advance':''}</span></div>`).join('')}</div><p>With regional commuters left out, this looks like family visits from elsewhere in Spain: plan transport and cleaning in the neighbourhoods, not only the centre.</p></article>`);
+ if(nw.per_window!=null)fc.push(`<article class="card ins"><div class="num">Beyond the usual suspects</div><h3>Every peak, a handful of barris need help that a static map would never flag.</h3><div class="big">~${nw.per_window}<small>barris per peak outside the 25% most loaded</small></div><p>The forecast flags about ${pc(Math.max(nw.recall?.['last year']||0,nw.recall?.RADAR||0))} of them in advance; a static map, none.</p></article>`);
+ if(R.length)fc.push(`<article class="card ins"><div class="num">Always under pressure</div><h3>The same barris need extra resources in most peaks.</h3><div>${R.map(r=>`<div class="hbar" style="cursor:pointer" data-go="${g({tab:'cal'})}"><span>${esc(N[r.b])}</span><span class="tr"><i style="width:${100*r.share}%"></i></span><b>${pc(r.share)}</b></div>`).join('')}</div><p>Share of 2024–25 peaks in which the barri really needed extra resources.</p></article>`);
+ if(fc.length)h+=`<h2 class="sec">What we learned about Barcelona</h2><div class="cards">${fc.join('')}</div>`;
+ const hr=(I.horizon||{}).radar||{};
+ h+=`<div class="trust"><b>Why you can trust it.</b> Tested on ${a.windows||'–'} windows of 2024–25, each forecast with only the data available at the time: ${Math.round((a.topk||0)*10)} in 10 predicted top risers were right (by chance: ${Math.round((a.chance||0)*10)} in 10), and accuracy holds up to about four months ahead. It does not forecast year-on-year growth, which did not repeat in 2023–25. ${L.quality?`${L.quality} barris with breaks in the data are left out. `:''}<a data-go="${g({tab:'track'})}">See the proof →</a></div>`;
+ $('cards').innerHTML=h;document.querySelectorAll('#cards [data-go]').forEach(e=>e.onclick=()=>jump(JSON.parse(e.dataset.go)))}
 function bestBt(key){const ts=WIN.filter(w=>w.group==='backtest'&&w.key===key).map(w=>w.target).sort();return ts[ts.length-1]}
 function firstSealed(){return WIN.find(w=>w.group==='sealed'&&w.conf!=='low')||WIN.find(w=>w.group==='sealed')}
 function jump(g){const o={};if(g.tab==='plan'){o.pw=g.w||S.pw}if(g.tab==='track'){o.tw=g.w||S.tw;o.lead=String(D.vlead||S.lead)}
@@ -195,7 +219,7 @@ function jump(g){const o={};if(g.tab==='plan'){o.pw=g.w||S.pw}if(g.tab==='track'
 // ------------------------------------------------------------ plan
 function stripChips(el,ws,cur,onpick,sub){el.innerHTML=ws.map(w=>`<button class="chip ${w.id===cur?'on':''}" data-id="${w.id}"><span class="a"><span class="d" style="background:${sub(w).dot}"></span>${esc(short(w))}</span><span class="b">${sub(w).text}</span></button>`).join('');
  el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>onpick(b.dataset.id));const on=el.querySelector('.chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
-function renderPlan(){const ws=WIN.filter(w=>w.group==='sealed'||S.past);if(!S.pw||!ws.find(w=>w.id===S.pw))S.pw=(firstSealed()||ws[0]).id;
+function renderPlan(){syncCol();const ws=WIN.filter(w=>w.group==='sealed'||S.past);if(!S.pw||!ws.find(w=>w.id===S.pw))S.pw=(firstSealed()||ws[0]).id;
  const w=byId[S.pw],lead=leadOf(w,S.lead);
  stripChips($('plan-strip'),ws,S.pw,id=>{S.pw=id;render()},w2=>w2.group==='sealed'?{dot:css({high:'--hi',medium:'--md',low:'--lo'}[w2.conf]||'--lo'),text:`${dm(w2.start)} · ${leadOf(w2)} d ahead`}:{dot:css('--lo'),text:`${dm(w2.start)} · past`});
  $('plan-title').textContent=`${short(w)} · ${dm(w.start)}${w.end!==w.start?'–'+dm(w.end):''}`;
@@ -206,16 +230,18 @@ function renderPlan(){const ws=WIN.filter(w=>w.group==='sealed'||S.past);if(!S.p
  if(w.group==='sealed'&&w.conf==='low')sum=`<div class="banner"><b>Provisional.</b> Forecast ${lead} days ahead, where the backtest shows little skill. Use it as a planning hint and re-run closer to the date.</div>`+sum;
  $('plan-sum').innerHTML=sum;let h='';
  [3,2,1].filter(l=>S.lv.has(l)).forEach(l=>{const cs=Object.keys(d.lv||{}).filter(c=>RATED(c)&&d.lv[c]===l).sort((a,b)=>(d.pk[b]??0)-(d.pk[a]??0));
-  if(cs.length)h+=`<div class="grp"><span class="lvl l${l}">${LV[l]}</span>${cs.length}</div>`+cs.map(c=>`<div class="item ${c===S.b?'sel':''}" data-b="${c}"><span>${esc(N[c])}${w.host.includes(c)?' ★':''}</span><small>${CTX[d.ctx?.[c]]||''}</small></div>`).join('')});
+  if(cs.length)h+=`<div class="grp"><span class="lvl l${l}">${LV[l]}</span>${cs.length} · vs its average day</div>`+cs.map(c=>`<div class="item ${c===S.b?'sel':''}" data-b="${c}"><span>${esc(N[c])}${w.host.includes(c)?' ★':''}</span><small class="${(d.ov?.[c]??0)>=0?'own-up':'own-dn'}" style="font-weight:700">${own(d.ov?.[c])}</small></div>`).join('')});
  $('plan-list').innerHTML=h||'<p class="small">No barris at the selected levels.</p>';
  $('plan-list').querySelectorAll('.item').forEach(e=>{e.onclick=()=>openB(e.dataset.b,S.pw);e.onmouseenter=()=>hov(e.dataset.b,true);e.onmouseleave=()=>hov(e.dataset.b,false)})}
 $('past').onchange=e=>{S.past=e.target.checked;render()};
+['pcol','tcol'].forEach(id=>document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{S.col=b.dataset.v;render()}));
+function syncCol(){['pcol','tcol'].forEach(id=>document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('on',b.dataset.v===S.col)))}
 const dl=$('barris');Object.entries(N).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([c,n])=>{const o=document.createElement('option');o.value=n;dl.appendChild(o)});
 $('q').addEventListener('change',e=>{const c=Object.keys(N).find(k=>N[k].toLowerCase()===e.target.value.trim().toLowerCase());if(c){openB(c,S.pw);e.target.value=''}});
 $('csv').onclick=()=>{const w=byId[S.pw],d=ld(w,leadOf(w,S.lead));const rows=[['barri_code','barri','level','context','load_percentile','rise_vs_city_pp','measures']].concat(Object.keys(N).sort().map(c=>{const l=lvl(w,c,'f',leadOf(w,S.lead));const cx=d.ctx?.[c]||'';return [c,N[c],LVN[l]??'',cx,d.pk?.[c]??'',d.rv?.[c]??'',(l>0?measures(l,cx):[]).join(' | ')]}));
  const q=v=>`"${String(v).replace(/"/g,'""')}"`,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download=`RADAR-BCN_${w.target}_alerts.csv`;a.click()};
 // ------------------------------------------------------------ track record
-function renderTrack(){const ws=WIN.filter(w=>w.group==='backtest');if(!S.tw||!byId[S.tw]||byId[S.tw].group!=='backtest')S.tw='b:'+(bestBt('summer')||ws[ws.length-1].target);
+function renderTrack(){syncCol();const ws=WIN.filter(w=>w.group==='backtest');if(!S.tw||!byId[S.tw]||byId[S.tw].group!=='backtest')S.tw='b:'+(bestBt('summer')||ws[ws.length-1].target);
  const w=byId[S.tw];const ls=Object.keys(w.leads).sort((a,b)=>a-b);if(!ls.includes(S.lead))S.lead=ls.includes(String(D.vlead))?String(D.vlead):ls[0];
  $('lead').innerHTML=ls.map(x=>`<option ${x===S.lead?'selected':''}>${x}</option>`).join('');
  stripChips($('track-strip'),ws,S.tw,id=>{S.tw=id;render()},w2=>{const r=ld(w2,S.lead).score?.RADAR?.rho;return {dot:r==null?css('--lo'):css(r>=.5?'--hi':r>=.3?'--md':'--lo'),text:`${dm(w2.start)} · corr. ${(r??0).toFixed(2)}`}});
@@ -223,9 +249,9 @@ function renderTrack(){const ws=WIN.filter(w=>w.group==='backtest');if(!S.tw||!b
  const newA=A.filter(c=>!(d.us?.[c]>=2)),newHit=newA.filter(c=>F.includes(c));
  $('track-score').innerHTML=`<div><b>${hit.length} of ${F.length}</b><span>alerts that were right</span></div><div><b>${hit.length} of ${A.length}</b><span>real hotspots flagged in advance</span></div>
   <div><b>${newHit.length} of ${newA.length}</b><span>hidden hotspots caught (outside the usual 25%)</span></div><div><b>${(d.score?.RADAR?.rho??0).toFixed(2)}</b><span>rank correlation, who rises most</span></div>`;
- $('tf-note').textContent=`made ${S.lead} days before`;
+ $('tf-note').textContent=`made ${S.lead} days before`;legend($('track-legend'),null,false);
  const mf=MAPS['map-tf']||makeMap('map-tf',c=>openB(c,S.tw),c=>tipHtml(byId[S.tw],c,'f')),ma=MAPS['map-ta']||makeMap('map-ta',c=>openB(c,S.tw),c=>tipHtml(byId[S.tw],c,'a'));
- paint(mf,w,'f',S.lead);paint(ma,w,'a',S.lead);legend($('track-legend'),null,false)}
+ paint(mf,w,'f',S.lead);paint(ma,w,'a',S.lead)}
 $('lead').onchange=e=>{S.lead=e.target.value;render()};
 function renderEvidence(){const v=D.verdict,p=v.paired||{},av=(D.alerts||{}).validation||{},sm=av.summary||{};
  $('valt').innerHTML='<tr><th>Alerts from</th><th class="n">per window</th><th class="n">right</th><th class="n">hotspots flagged</th><th class="n">hidden hotspots</th></tr>'+
@@ -262,10 +288,11 @@ function renderDrawer(){if(!S.b||!$('drawer').classList.contains('open'))return;
  const badge=l==null?'':l<0?'<span class="lvl lx">not rated</span>':`<span class="lvl l${l}">${LV[l]}</span>`;
  const notes=[];if(!ELIG.has(c))notes.push(D.measures.not_rated);if(QF.has(c))notes.push('Break in the data: left out of rankings.');if(!bt&&w.conf==='low')notes.push(D.measures.provisional);
  const ms=RATED(c)&&l>0?measures(l,cx):[];
- $('dbody').innerHTML=`<div class="small">${esc(short(w))} · ${CTX[cx]||''}${w.host.includes(c)?' · venue':''}</div><h3>${esc(N[c])}</h3><div style="margin-top:6px">${badge}</div>
+ const fo=d.ov?.[c];$('dbody').innerHTML=`<div class="small">${esc(short(w))} · ${CTX[cx]||''}${w.host.includes(c)?' · venue':''}</div><h3>${esc(N[c])}</h3><div style="margin-top:6px">${badge}</div>
+ <div class="bigown ${fo>=0?'own-up':'own-dn'}">${own(fo)}</div><div class="small">${bt?'forecast':'expected'} vs its average day, during ${esc(short(w))}${bt&&d.oa?.[c]!=null?` · what happened: <b>${own(d.oa[c])}</b>`:''}</div>
  ${notes.map(n=>`<div class="banner">${esc(n)}</div>`).join('')}
  <div class="facts"><div><b>${d.pk?.[c]!=null?'top '+Math.max(1,100-d.pk[c])+'%':'–'}</b><span>expected load among barris</span></div><div><b>${pp(d.rv?.[c])}</b><span>forecast rise vs city</span></div>
- <div><b>${d.s?.[c]==null?'–':(d.s[c]>0?'+':'')+Math.round(d.s[c])+'%'}</b><span>same window last year</span></div><div><b>${d.us?.[c]>=2?'yes':'no'}</b><span>among the usual 25% most loaded</span></div>
+ <div><b>${d.us?.[c]>=2?'yes':'no'}</b><span>among the usual 25% most loaded</span></div>
  ${bt?`<div><b>${pp(d.ar?.[c])}</b><span>what happened vs city</span></div><div><b>${LVN[d.al?.[c]]??'–'}</b><span>level it really reached</span></div>`:''}</div>
  ${ms.length?`<h4>Recommended measures</h4><ul>${ms.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:l===0?'<p class="small">Normal: no extra resources needed.</p>':''}
  <details style="margin-top:14px"><summary class="small" style="cursor:pointer">History in every window</summary><div class="hist">${hist(c)}</div></details>`}

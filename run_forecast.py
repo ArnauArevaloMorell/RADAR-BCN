@@ -236,13 +236,14 @@ def alerts_block(prim: dict, live: dict, names, out: Path, cfg: dict) -> dict:
 
     # backtest: forecast levels (every lead), actual levels, usual suspects
     fb = A.assign(bt, "RADAR", rated, acfg)
-    ab = A.assign(bt, "y", rated, acfg)[["target", "lead", "barri", "level", "rise_vs_city_pp"]] \
-        .rename(columns={"level": "actual_level", "rise_vs_city_pp": "actual_rise_vs_city_pp"})
+    ab = A.assign(bt, "y", rated, acfg)[["target", "lead", "barri", "level", "rise_vs_city_pp", "vs_average_pct"]] \
+        .rename(columns={"level": "actual_level", "rise_vs_city_pp": "actual_rise_vs_city_pp", "vs_average_pct": "actual_vs_average_pct"})
     sb = A.assign(bt, None, rated, acfg)[["target", "lead", "barri", "level"]].rename(columns={"level": "usual_suspects_level"})
     alb = fb.merge(ab, on=["target", "lead", "barri"]).merge(sb, on=["target", "lead", "barri"])
     alb["context"] = ctx(alb)
     alb.assign(name=nm(alb["barri"]))[["target", "kind", "year", "lead", "barri", "name", "context", "level", "actual_level",
-                                       "usual_suspects_level", "peak_pct", "surge_pct", "rise_vs_city_pp", "actual_rise_vs_city_pp"]] \
+                                       "usual_suspects_level", "peak_pct", "surge_pct", "rise_vs_city_pp", "actual_rise_vs_city_pp",
+                                       "vs_average_pct", "actual_vs_average_pct"]] \
         .round(3).to_csv(tab / "alerts_backtest.csv", index=False)
     v = A.validate(bt, rated, acfg)
     if v["n_windows"]:
@@ -265,15 +266,15 @@ def alerts_block(prim: dict, live: dict, names, out: Path, cfg: dict) -> dict:
         all_live["provisional"] = all_live["confidence"].eq("low")
         all_live.assign(name=nm(all_live["barri"]))[["target", "kind", "start", "end", "lead", "confidence", "provisional", "barri",
                                                      "name", "context", "level", "usual_suspects_level", "peak_pct", "surge_pct",
-                                                     "rise_vs_city_pp"]].round(3).to_csv(out / "live" / "alerts_live.csv", index=False)
+                                                     "rise_vs_city_pp", "vs_average_pct"]].round(3).to_csv(out / "live" / "alerts_live.csv", index=False)
         beyond_live = all_live[all_live["level"].isin(A.ALERT) & ~all_live["usual_suspects_level"].isin(A.ALERT)
                                & ~all_live["provisional"]]
     # sheet
     S = ["## Alert levels and recommended measures", "",
-         f"Rules in `action_config.json` (fixed on {acfg['fixed_on']}, before the real run). {acfg['principle']} "
-         "ACT: load in the top 10% and rising more than the city, or an extreme surge (top 5%). PREPARE: load in the top 25% "
-         "and rising, or surge in the top 10%. WATCH: surge in the top 25%, or top-10% load but steady. Load and surge are "
-         f"percentiles among the {len(rated)} rated barris (>= 5,000 residents, no data break).", ""]
+         f"Rules in `action_config.json` ({acfg['fixed_on']}). {acfg['principle']} {acfg['_levels']} "
+         "'vs its average day' compares the window with the barri's ordinary days in the year before the forecast date. "
+         f"Load and surge are percentiles among the {len(rated)} rated barris (>= 5,000 residents, no data break). "
+         "Version 1 and its results are kept in `action_config.json` (history).", ""]
     if v["n_windows"]:
         sm = v["summary"]
         S += [f"### Do the alerts work? {v['n_windows']} windows of 2024-2025, {L0} days ahead", "",
@@ -288,10 +289,10 @@ def alerts_block(prim: dict, live: dict, names, out: Path, cfg: dict) -> dict:
     if len(caught):
         c = caught.assign(name=nm(caught["barri"]))
         S += [f"### Hotspots RADAR flagged {L0} days ahead that a static map would have missed (and that did happen)", "",
-              X.md_table(c.sort_values(["target", "actual_rise_vs_city_pp"], ascending=[True, False])
-                         [["target", "name", "level", "actual_level", "rise_vs_city_pp", "actual_rise_vs_city_pp"]]
+              X.md_table(c.sort_values(["target", "actual_vs_average_pct"], ascending=[True, False])
+                         [["target", "name", "level", "actual_level", "vs_average_pct", "actual_vs_average_pct"]]
                          .rename(columns={"target": "window", "name": "barri", "level": "forecast level", "actual_level": "actual level",
-                                          "rise_vs_city_pp": "forecast vs city (pp)", "actual_rise_vs_city_pp": "actual vs city (pp)"})
+                                          "vs_average_pct": "forecast vs its average day (%)", "actual_vs_average_pct": "actual vs its average day (%)"})
                          .round(1)), ""]
     if len(observed):
         S += ["### Recurring hotspots: barris at PREPARE or ACT in at least half of the 2024-2025 windows (actual)", "",
