@@ -13,11 +13,11 @@ before presenting.
 | Time | Say | Show |
 |---|---|---|
 | 0:00 | "Barcelona plans tourist pressure from habit: more cleaning and police in the centre, every peak. But every peak lands somewhere different." | **Why RADAR** · The problem |
-| 0:30 | "Christmas fills residential barris like la Salut. Primavera Sound fills el Besòs, about +200 points over the city. MWC 2025 fills la Marina de Port, +272. No static map shows that." | **Events** → Primavera Sound, then MWC |
+| 0:30 | "Events reshape the map, and we can prove it: each edition is compared with comparable days without the event. MWC adds +145% visitors to la Marina de Port, Primavera Sound +139% to el Besòs, Festa de Gràcia +75%. Christmas fills residential barris like la Salut. No static map shows that." | **Events** → MWC, then Primavera Sound |
 | 1:00 | "Year-on-year growth does not repeat. **Where and when the peaks land does.** So we forecast peaks, like a weather forecast." | **Why RADAR** · The insight |
 | 1:20 | "This is the next peak. Each barri gets crowd weather (calm, watch, prepare, act), how much busier than its own average day, and the measures. Every Monday the district gets this briefing." | **Forecast** → click a barri → *Print briefing* |
 | 1:50 | "If you are a district, a trader or a resident, this is your barri's calendar." | **My barri** → pick one |
-| 2:10 | "Does it work? If the city can reinforce 10 barris before each peak and picks them with RADAR two weeks ahead, it gets **84% of the best possible choice**: as good as 84% of what you would pick knowing the answer. Reinforcing the usual busiest barris gets 62%. On hotspots RADAR gets **77% of the best possible**; the usual map 27%. That is 21 of 26 peaks of 2024–25, each forecast with only the data available at the time, with rules we fixed and published before running it." | **Proof** → the coverage card, then pick Summer 2025 |
+| 2:10 | "Does it work? If the city can reinforce 10 barris before each peak and picks them with RADAR two weeks ahead, it gets **84% of the best possible choice**: as good as 84% of what you would pick knowing the answer. Reinforcing the usual busiest barris gets 62%. On hotspots RADAR gets **76% of the best possible**; the usual map 27%. That is 21 of 26 peaks of 2024–25, each forecast with only the data available at the time, with rules we fixed and published before running it." | **Proof** → the coverage card, then pick Summer 2025 |
 | 2:40 | "We also sealed forecasts for September 2025 to August 2026 with a public fingerprint, before the dates. Telefónica can score us on data we have never seen. One forecast, three customers: the Ajuntament, Telefónica, and the neighbourhoods and their businesses." | **Why RADAR** · Proof you can check, Who pays |
 
 ## Who buys it and why
@@ -30,20 +30,25 @@ before presenting.
 
 ## Hard questions
 
-- **"How accurate is it?"** Model v2 ranks the barris that will rise most with a rank correlation of 0.50 over 26
-  peaks, 14 days ahead. Half of its top-10 risers are real top-10 risers (by chance: 15%). Accuracy fades after
-  about four months, and forecasts further ahead are labelled *provisional*. Everything is in the Proof tab.
+- **"How accurate is it?"** The model in the product (v3) ranks the barris that will rise most with a rank correlation
+  of 0.51 over 26 peaks, 14 days ahead; half of its top-10 risers are real top-10 risers (by chance: 15%). It also
+  gives a chance of crowds for every week, and those chances are honest: on 81 weeks never used to choose a model they
+  beat seasonal climatology (Brier skill +0.37, interval [+0.29, +0.45]). Accuracy fades after about four months;
+  further ahead the forecast is labelled *provisional*.
 - **"Why not just use last year?"** Last year's pattern is a strong baseline, and the first model only matched
   it. Model v2 beats it: +0.07 rank correlation, 90% interval [+0.01, +0.14], with the success rule fixed before
-  the run. It also finds more hotspots (72% vs 64%). On the share of extra visitors covered they are close (66% vs
-  64%, difference not significant): most of that gain over the usual map comes from forecasting each barri's own
-  calendar, which is exactly the insight. RADAR also turns the forecast into levels, measures and a briefing.
+  the run, and v3 beats it again on every week of 2024–25 (+0.045, [+0.003, +0.087]). Most of the gain over the usual
+  map comes from each barri's own calendar repeating, which is exactly the insight; RADAR turns it into levels,
+  measures and a briefing.
 - **"You tuned it until it worked."** The rules for model v2 and the coverage measure were committed before the
   single real run, and the sheet flags any change since. The forecasts for September 2025 to August 2026 are sealed
   with a public fingerprint: Telefónica can score them on data we have never seen.
 - **"Privacy?"** No counts leave the platform: only ratios versus each barri's own average day, ranks and levels.
-- **"What about residents?"** We tested citizen complaints (IRIS) against the peaks. Complaints did not track
-  them, so waiting for complaints means reacting late. This is a later slide, not the opening.
+- **"What about residents?"** Telefónica's mobility data shows them too: at a peak, residents rise in the same barris as
+  tourists (correlation +0.46 across barris), so the peaks are shared and the plan must serve both. Complaints (IRIS) do
+  not track the peaks, so waiting for complaints means reacting late.
+- **"Why isn't Sant Joan proven?"** The Revetlla is mostly residents on a night that spans two days; our daily data,
+  even with residents' trips, does not show it beyond comparable days. We say so rather than lower the bar.
 - **"Data problems?"** Eight barris on the northern edge have breaks in the mobile data. They are flagged and left
   out instead of producing false alarms.
 

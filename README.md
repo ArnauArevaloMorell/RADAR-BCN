@@ -17,8 +17,10 @@ what to do, from two weeks to four months ahead.
 | If the city reinforces 10 barris two weeks before each peak, how close is it to the best possible choice (the best 10, picked with hindsight = 100%)? | **RADAR 84%** · the usual busiest barris 62% · random 20%. In raw terms: 66% of the extra visitors, against 79% for the best possible and 49% for the usual busiest barris (+17 points, 90% interval [+9, +25], better in 21 of 26 peaks) |
 | And on hotspots (+25% above their average day)? | **RADAR 77% of the best possible** · the usual busiest barris 27% · random 17% (raw: 72% and 25% of all hotspots; best possible 93%) |
 | Does it rank who rises most better than each barri's own last year? | **Yes (model v2)**: rank correlation 0.50 vs 0.43, +0.07 [+0.01, +0.14], rule fixed before the run |
-| Can a model v3 (weekly, with probabilities) do better? | Rules fixed, run pending (`run_forecast_v3.py`); the dashboard switches to v3 only if it beats v2 under a rule fixed in advance |
-| What do events really add? | Placebo test: rules fixed, run pending (`run_events.py`) |
+| Can a model v3 (weekly, with probabilities) do better? | **Yes, v3 now drives the dashboard.** On 81 weeks never used to choose a model it beats last year's pattern (+0.045, [+0.003, +0.087]) and its chances beat seasonal climatology (Brier skill +0.37, [+0.29, +0.45]); on the 26 peaks it ranks as well as v2 (0.51) |
+| What do events really add? | **Proven** (placebo test, rules fixed before the run), effect on the venue barri beyond comparable days: MWC +145% (la Marina de Port), Primavera Sound +139% (el Besòs), Festa de Gràcia +75%, ISE +65%, Godó +24%, Festa de Sants +12%. **Supported by a second test** declared after the first run: Marathon, Sant Jordi, Smart City Expo |
+| Residents and tourists | Where tourists rise at a peak, residents rise too: correlation across barris +0.46 [+0.42, +0.50] over the 2024–25 peaks (residents from the daily mobility data) |
+| Do complaints follow the crowds? | No: IRIS cleaning, noise and civic requests do not track the peaks (+0.02, [−0.03, +0.07]) |
 
 Every test had its rules committed **before** its single real run ([`*_config.json`](forecast_v2_config.json));
 forecasts for September 2025 – August 2026 are **sealed** with public fingerprints in
