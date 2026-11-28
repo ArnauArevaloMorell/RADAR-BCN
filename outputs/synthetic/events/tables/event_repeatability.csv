@@ -1,9 +1,0 @@
-key,from,to,n_barris,spearman_excess
-festa_gracia,festa_gracia_2023,festa_gracia_2024,65,0.51
-festa_gracia,festa_gracia_2024,festa_gracia_2025,65,0.664
-mwc,mwc_2023,mwc_2024,66,0.485
-mwc,mwc_2024,mwc_2025,66,0.459
-primavera,primavera_2023,primavera_2024,65,0.636
-primavera,primavera_2024,primavera_2025,65,0.664
-sonar,sonar_2023,sonar_2024,65,-0.048
-sonar,sonar_2024,sonar_2025,65,-0.061

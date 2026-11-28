@@ -1,6 +1,0 @@
-ring,n_instances,median_excess_log,share_p_le_0.10,median_excess_pct
-host,9,0.5826,0.7778,79.0674
-near (<=1 km),12,0.3077,0.8333,36.028
-mid (1-2.5 km),12,0.1233,0.9167,13.1199
-far (2.5-5 km),12,0.0364,0.75,3.7083
-remote (>5 km),12,0.0,0.0,0.0
