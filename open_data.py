@@ -44,6 +44,8 @@ DATASETS = {
     "effects": "afectacions-turistiques",
     "hut_density": "densitat-huts",
     "peuat": "mapa-peuat",
+    "green": "afectacions-turistiques-a-espais-verds",
+    "poi": "punts-informacio-turistica",
 }
 
 
@@ -84,9 +86,9 @@ def pick_resources(key: str, res: list[dict], years=YEARS) -> list[dict]:
     if key == "iris":
         out = [r for r in res if r["format"] == "csv" and any(str(y) in r["name"] + r["url"] for y in years)]
         return sorted(out, key=lambda r: r["name"])
-    if key == "hut":
+    if key in ("hut", "poi"):
         csv = [r for r in res if r["format"] == "csv"]
-        return csv[-1:] if csv else []
+        return csv[:1] if csv else []
     gpkg = [r for r in res if r["format"] in ("gpkg", "geopackage") or r["url"].lower().endswith(".gpkg")]
     return gpkg[-1:] if gpkg else [r for r in res if r["url"].lower().endswith((".zip",))][-1:]
 
@@ -224,8 +226,15 @@ def aggregate_hut(path: Path, keys: dict) -> tuple[pd.DataFrame, list[str]]:
     return t, rep
 
 
+SKIP_FIELDS = {"fid", "objectid", "id", "shape_area", "shape_length", "shape_leng", "area", "perimeter", "perimetre"}
+
+
 def aggregate_zones(path: Path, barris_geo: Path, key: str) -> tuple[pd.DataFrame, list[str]]:
-    """Share of each barri's area in each class of a zoning layer (GPKG)."""
+    """Per barri, from every layer of a GPKG (long format: barri, source, layer, field, kind, cls, value):
+      polygons:  kind 'share'    share of the barri's area in each class of a categorical field
+                 kind 'mean'     area-weighted mean of each numeric field over the part of the barri the layer covers
+                 kind 'coverage' share of the barri's area covered by the layer at all
+      points:    kind 'count'    points per barri (and per class of a categorical field)"""
     import geopandas as gpd
     path = Path(path)
     rep = []
@@ -237,25 +246,65 @@ def aggregate_zones(path: Path, barris_geo: Path, key: str) -> tuple[pd.DataFram
     b = gpd.read_file(barris_geo)
     b["barri"] = b["BARRI"].astype(str).str.zfill(2)
     b = b[["barri", "geometry"]].to_crs(25831)
-    b["area"] = b.area
+    b["barea"] = b.area
     rows = []
     for layer in layers:
         z = gpd.read_file(path, layer=layer) if layer else gpd.read_file(path)
-        cand = [c for c in z.columns if c != "geometry" and (pd.api.types.is_string_dtype(z[c]) or z[c].dtype == object)
-                and 1 < z[c].nunique() <= 12]
-        cls = cand[0] if cand else None
-        rep.append(f"{key} {path.name} layer {layer}: {len(z)} features; columns {list(z.columns)}; class column: {cls}")
+        if z.crs is None:
+            z = z.set_crs(25831)
         z = z.to_crs(25831)
-        z["cls"] = z[cls].astype(str) if cls else "in zone"
-        inter = gpd.overlay(b, z[["cls", "geometry"]], how="intersection", keep_geom_type=False)
-        inter["share"] = inter.area / inter["area"]
-        g = inter.groupby(["barri", "cls"])["share"].sum().reset_index()
-        g["layer"] = layer or ""
-        rows.append(g)
-    t = pd.concat(rows) if rows else pd.DataFrame(columns=["barri", "cls", "share", "layer"])
-    t["source"] = key
-    t["share"] = t["share"].clip(upper=1).round(4)
+        fields = [c for c in z.columns if c != "geometry" and c.lower() not in SKIP_FIELDS]
+        cats = [c for c in fields if (pd.api.types.is_string_dtype(z[c]) or z[c].dtype == object) and 1 < z[c].nunique() <= 12]
+        nums = [c for c in fields if pd.api.types.is_numeric_dtype(z[c]) and z[c].nunique() > 1]
+        gtype = str(z.geom_type.mode().iat[0]) if len(z) else ""
+        rep.append(f"{key} {path.name} layer {layer}: {len(z)} {gtype} features; fields {fields}; categorical {cats}; numeric {nums}")
+        lname = layer or ""
+        if "Point" in gtype:
+            j = gpd.sjoin(z, b[["barri", "geometry"]], how="inner", predicate="within")
+            for bb, n in j.groupby("barri").size().items():
+                rows.append({"barri": bb, "layer": lname, "field": "", "kind": "count", "cls": "", "value": float(n)})
+            for c in cats[:1]:
+                for (bb, cl), n in j.groupby(["barri", c]).size().items():
+                    rows.append({"barri": bb, "layer": lname, "field": c, "kind": "count", "cls": str(cl), "value": float(n)})
+            continue
+        z = z[z.geometry.notna() & ~z.geometry.is_empty].copy()
+        z["_k"] = range(len(z))
+        inter = gpd.overlay(b, z[["_k", "geometry"] + cats + nums], how="intersection", keep_geom_type=False)
+        if inter.empty:
+            continue
+        inter["a"] = inter.area
+        inter["share"] = inter["a"] / inter["barea"]
+        for bb, g in inter.groupby("barri"):
+            rows.append({"barri": bb, "layer": lname, "field": "", "kind": "coverage", "cls": "", "value": min(1.0, g["share"].sum())})
+            for c in nums:
+                v = g[[c, "a"]].dropna()
+                if len(v) and v["a"].sum() > 0:
+                    rows.append({"barri": bb, "layer": lname, "field": c, "kind": "mean", "cls": "",
+                                 "value": float((v[c] * v["a"]).sum() / v["a"].sum())})
+            for c in cats:
+                for cl, sh in g.groupby(c)["share"].sum().items():
+                    rows.append({"barri": bb, "layer": lname, "field": c, "kind": "share", "cls": str(cl), "value": min(1.0, sh)})
+    t = pd.DataFrame(rows, columns=["barri", "layer", "field", "kind", "cls", "value"])
+    t.insert(1, "source", key)
+    t["value"] = t["value"].round(4)
     return t, rep
+
+
+def aggregate_poi(path: Path, keys: dict) -> tuple[pd.DataFrame, list[str]]:
+    """Points of interest per barri (and per category) from the Open Data BCN cultural interest points CSV."""
+    df = read_any(path)
+    rep = [f"POI {Path(path).name}: {len(df)} rows; columns {list(df.columns)[:25]}"]
+    bc = _col(df, "addresses_neighborhood_id", "CODI_BARRI", "neighborhood_id") or _col(df, "addresses_neighborhood_name", "BARRI")
+    cat = _col(df, "secondary_filters_name", "values_category", "CATEGORIA", "category")
+    if bc is None:
+        rep.append("  NOT USED: no barri column")
+        return pd.DataFrame(columns=["barri", "category", "points"]), rep
+    d = pd.DataFrame({"barri": to_code(df[bc], keys), "category": df[cat].str.strip() if cat else "all"})
+    rep.append(f"  barri from '{bc}', category from '{cat}': {d['barri'].notna().mean():.1%} matched")
+    d = d.dropna(subset=["barri"])
+    t = pd.concat([d.groupby("barri").size().rename("points").reset_index().assign(category="all"),
+                   d.groupby(["barri", "category"]).size().rename("points").reset_index()])
+    return t[["barri", "category", "points"]], rep
 
 
 def license_class(v: str) -> str:
@@ -325,7 +374,7 @@ def step_aggregate(years=YEARS):
         t.to_csv(OUT / "hut_barri.csv", index=False)
         report.append(f"-> hut_barri.csv: {len(t)} barris, {int(t['hut_licences'].sum()) if len(t) else 0} licences")
     zones = []
-    for key in ("intensity", "effects", "hut_density", "peuat"):
+    for key in ("intensity", "effects", "hut_density", "peuat", "green"):
         for f in sorted((RAW / key).glob("*")) if (RAW / key).exists() else []:
             if f.suffix.lower() in (".gpkg", ".zip"):
                 try:
@@ -338,6 +387,12 @@ def step_aggregate(years=YEARS):
         z = pd.concat(zones)
         z.to_csv(OUT / "tourism_zones_barri.csv", index=False)
         report.append(f"-> tourism_zones_barri.csv: {len(z)} rows ({', '.join(sorted(z['source'].unique()))})")
+    poi = sorted((RAW / "poi").glob("*.csv")) if (RAW / "poi").exists() else []
+    if poi:
+        t, rep = aggregate_poi(poi[-1], keys)
+        report += rep
+        t.to_csv(OUT / "poi_barri.csv", index=False)
+        report.append(f"-> poi_barri.csv: {t['barri'].nunique()} barris")
     ab = RAW / "airbnb"
     lst = sorted(ab.glob("*listings.csv*")) if ab.exists() else []
     if lst:

@@ -67,9 +67,33 @@ def test_zoning_layer_gives_the_share_of_each_barri_in_each_class(tmp_path):
     f = tmp_path / "zones.gpkg"
     z.to_file(f, driver="GPKG")
     t, _ = O.aggregate_zones(f, "data/public/barris.geojson", "intensity")
-    s = t.set_index(["barri", "cls"])["share"]
+    s = t[t["kind"] == "share"].set_index(["barri", "cls"])["value"]
     assert abs(s[("01", "Alta")] - 1) < 0.01 and abs(s[("02", "Mitjana")] - 1) < 0.01
     assert ("01", "Mitjana") not in s.index or s[("01", "Mitjana")] < 0.01
+
+
+def test_a_numeric_score_layer_gives_an_area_weighted_mean_per_barri(tmp_path):
+    import geopandas as gpd
+    b = gpd.read_file("data/public/barris.geojson")
+    b["code"] = b["BARRI"].astype(str).str.zfill(2)
+    z = b[b["code"].isin(["01", "02"])][["geometry"]].copy()
+    z["index_pressio"] = [0.9, 0.3]
+    f = tmp_path / "score.gpkg"
+    z.to_file(f, driver="GPKG")
+    t, _ = O.aggregate_zones(f, "data/public/barris.geojson", "effects")
+    m = t[(t["kind"] == "mean") & (t["field"] == "index_pressio")].set_index("barri")["value"]
+    assert abs(m["01"] - 0.9) < 0.01 and abs(m["02"] - 0.3) < 0.01
+    cov = t[t["kind"] == "coverage"].set_index("barri")["value"]
+    assert cov["01"] > 0.98
+
+
+def test_points_of_interest_are_counted_per_barri_and_category(tmp_path):
+    f = tmp_path / "pics.csv"
+    pd.DataFrame({"name": ["a", "b", "c"], "addresses_neighborhood_id": ["2", "2", "6"],
+                  "secondary_filters_name": ["Museus", "Monuments", "Monuments"]}).to_csv(f, index=False)
+    t, _ = O.aggregate_poi(f, KEYS)
+    a = t[t["category"] == "all"].set_index("barri")["points"]
+    assert a["02"] == 2 and a["06"] == 1
 
 
 def test_airbnb_page_parser_finds_the_latest_barcelona_snapshot():
