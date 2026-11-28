@@ -1,5 +1,7 @@
 # RADAR-BCN · Team 101C · Handoff pack (code v0.6, 11/11/2026)
 
+> **Now (28/11):** `main` is the only branch. Next step is `python run_decision.py` on the real data, see `RUN_REAL_DATA.md`.
+>
 > **Iteration 3:** `python run_iteration3.py` runs everything (indicators, index, weight check, 2025 validation, sensitivity, ranking, clusters, map, profile sheets). It stops before the 2025 validation until the decisions in `iteration3_config.json` are confirmed. See README, "Iteration 3: one command".
 
 **What this is.** All the project code written so far, plus drafts of the documents that depend on it. Everything runs end to end
@@ -25,7 +27,7 @@ zips yet.** So every number in `outputs/synthetic/` is fake: it proves the code 
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                                                                    # 153 tests, ~2 min
+python -m pytest -q                                                                    # 158 tests, ~2 min
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb      # index, validation, clusters, map (synthetic)
 jupyter nbconvert --to notebook --execute --inplace 06_outlook_and_drivers.ipynb       # recalculation + outlook (synthetic)
 ```

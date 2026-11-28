@@ -7,16 +7,18 @@ This file is the technical reference. Everything below is built and tested on sy
 
 | | |
 |---|---|
-| Code runs end to end, 153/153 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
+| Code runs end to end, 158/158 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
 | Pipeline recovers a planted signal | **Yes**: 7 of 8 planted emerging areas land in the top 10; Spearman 0.53 vs later growth (7 of the top 10 match, ~1.8 expected by chance) |
 | Reads the real Telefónica files | **Yes** (Iteration 2 report): 32 of 32 months, 73 of 73 barris matched, loaders adapted to the monthly delivery |
 | The idea works on real data | **Unknown.** The synthetic generator plants the answer, so recovery shows the code is right, not that spillover predicts anything in Barcelona. That is what 1.4.7 will test |
 
-## This branch: everything in one place (28/11/2026)
+## One branch: `main` (28/11/2026)
 
-All team branches are merged here: `iteration-3-runner` (Pol: Iteration 3 runner, critical periods), `events_test`
+`main` is the only branch. All earlier team branches are merged into it: `iteration-3-runner` (Pol: Iteration 3 runner, critical periods), `events_test`
 (Oscar: event rings and placebo, `events.py`, notebook 07), `events_affectation` (Oriol: daily event impact model,
-`event_impact.py`, the event list) and `porposals_test` (Oriol: learned-weight experiments, not blind). Work here from now on.
+`event_impact.py`, the event list) and `porposals_test` (Oriol: learned-weight experiments, not blind). History was rewritten on 28/11: re-clone, or `git fetch` then `git reset --hard origin/main`.
+
+- **Next: which visitors count.** `python run_decision.py` runs the critical periods under four visitor definitions and applies criteria fixed in `decision_criteria.json` before any real run. Step by step: `RUN_REAL_DATA.md`.
 
 - **Event venues** follow one rule (`docs/EVENT_VENUES.md`): host = the barri that contains the venue, else the
   nearest one. Primavera Sound / Cruïlla → 70 el Besòs i el Maresme; Fira Gran Via (L'Hospitalet) → 13 la Marina de
@@ -125,7 +127,7 @@ An area is **eligible for ranking** if it is not in *S*, has ≥ 5,000 residents
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                      # 153 tests, ~2 min
+python -m pytest -q                      # 158 tests, ~2 min
 jupyter nbconvert --to notebook --execute --inplace 04_spillover_indicator.ipynb     # spillover, synthetic mode
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb    # index + 2025 validation, synthetic mode
 ```
