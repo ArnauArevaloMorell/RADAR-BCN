@@ -252,6 +252,23 @@ def build(mode: str, model: str = "auto") -> Path:
                       for k, v in (cv.get("compare") or {}).items() if v.get("n")},
               "curve": cv.get("curve"), "success": vj.get("success_v2"), "rho": vj.get("spearman"),
               "vs_b2": {"d": (vj.get("paired_v2_b2") or {}).get("mean_diff"), "ci": (vj.get("paired_v2_b2") or {}).get("ci90")}}
+    v3_path = ROOT / "outputs" / mode / "forecast_v3" / "v3.json"
+    v3 = {}
+    if v3_path.exists():
+        vj = json.loads(v3_path.read_text(encoding="utf-8"))
+        rk, br = vj.get("rank_vs_b2") or {}, vj.get("brier") or {}
+        v3 = {"success": vj.get("success"), "hp": vj.get("hotspot_pct"), "lead": vj.get("lead"),
+              "rank": {"d": rk.get("mean_diff"), "ci": rk.get("ci90"), "n": rk.get("n")},
+              "brier": {"skill": br.get("skill"), "ci": br.get("ci90"), "base": br.get("base_rate"), "n": br.get("n"),
+                        "flat": br.get("skill_vs_flat")},
+              "rel": [{"b": r["bin"], "n": r["forecasts"], "p": round(r["mean_p"], 3), "o": round(r["observed"], 3)}
+                      for r in vj.get("reliability") or []],
+              "spw": {k: round(v, 3) for k, v in (vj.get("spearman_weeks") or {}).items()},
+              "weeks": vj.get("forecasts") or [],
+              "load": {"year": (vj.get("load") or {}).get("year"),
+                       "rows": [{"b": r["barri"], "cd": r["crowded_days"], "ev": r["extra_visitors_pct"],
+                                 "rc": r["residents_x_crowded_pct"], "pr": r["per_resident_pct"]}
+                                for r in (vj.get("load") or {}).get("rows") or []]}}
     ev_path = ROOT / "outputs" / mode / "events_product" / "events.json"
     causal = {}
     if ev_path.exists():
@@ -277,7 +294,7 @@ def build(mode: str, model: str = "auto") -> Path:
                    "caught": [{"t": r.target, "b": r.barri, "lv": LVL[r.level], "al": LVL[r.actual_level],
                                "rv": _r(r.rise_vs_city_pp), "ar": _r(r.actual_rise_vs_city_pp)} for r in caught.itertuples()],
                    "recurring": [{"b": b, "n": int(r.n), "k": int(r.k)} for b, r in obs.iterrows()]},
-        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2, "causal": causal,
+        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2, "causal": causal, "v3": v3,
         "measures": acfg["measures"], "geo": simplified_geometry(ROOT / "data" / "public" / "barris.geojson")}
     out = ROOT / "outputs" / mode / "dashboard"
     out.mkdir(parents=True, exist_ok=True)
