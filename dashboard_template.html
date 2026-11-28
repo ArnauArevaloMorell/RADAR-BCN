@@ -2,10 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RADAR-BCN</title>
 <style>
-:root{--bg:#f4f3ef;--card:#fff;--ink:#15140f;--ink2:#5a5852;--ink3:#8e8c84;--line:#e3e1d9;--accent:#2457c5;--accent2:#e8eefb;--up:#d9572b;--down:#2a78d6;--na:#dad8d0;
---l0:#ecebe5;--l1:#f2c744;--l2:#ee8a2e;--l3:#d23a2f;--ok:#1d8a4e;--hi:#1d8a4e;--md:#c98f0e;--lo:#9a988f;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f100e;--card:#191a17;--ink:#f1efe8;--ink2:#aba99f;--ink3:#7d7b73;--line:#2d2e29;--accent:#7ea4ff;--accent2:#1d2638;--up:#ff8a5c;--down:#6aa7ff;--na:#33342f;--l0:#262723;--l1:#e5bc3e;--l2:#ff9a45;--l3:#ff5a4e;--ok:#4cc28a;--hi:#4cc28a;--md:#e6b43a;--lo:#7d7b73;--shadow:none;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f100e;--card:#191a17;--ink:#f1efe8;--ink2:#aba99f;--ink3:#7d7b73;--line:#2d2e29;--accent:#7ea4ff;--accent2:#1d2638;--up:#ff8a5c;--down:#6aa7ff;--na:#33342f;--l0:#262723;--l1:#e5bc3e;--l2:#ff9a45;--l3:#ff5a4e;--ok:#4cc28a;--hi:#4cc28a;--md:#e6b43a;--lo:#7d7b73;--shadow:none;color-scheme:dark}
+:root{--bg:#f3f5f9;--card:#fff;--ink:#0f172a;--ink2:#475569;--ink3:#8592a6;--line:#e1e6ee;--accent:#4338ca;--accent2:#eef0fe;--onacc:#fff;--up:#e0592a;--down:#2f6fdb;--mid:#eef1f5;--na:#e3e7ed;--l0:#3fae78;--l1:#f4c20d;--l2:#f5841f;--l3:#d92d3f;--g0:#fff;--g1:#3b2f00;--g2:#fff;--g3:#fff;--ok:#1e8a55;--hi:#1e8a55;--md:#b7860b;--lo:#8592a6;--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 28px rgba(15,23,42,.06);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#141b2d;--ink:#e8ecf3;--ink2:#a3adc0;--ink3:#6d7890;--line:#243049;--accent:#8b93ff;--accent2:#1d2145;--onacc:#0b1020;--up:#ff8a5c;--down:#6aa2ff;--mid:#1e2638;--na:#222b3d;--l0:#2f9a66;--l1:#e8b90b;--l2:#f37a1c;--l3:#ec4256;--g0:#eafff3;--g1:#2a2100;--g2:#fff;--g3:#fff;--ok:#4cc28a;--hi:#4cc28a;--md:#e6b43a;--lo:#6d7890;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#141b2d;--ink:#e8ecf3;--ink2:#a3adc0;--ink3:#6d7890;--line:#243049;--accent:#8b93ff;--accent2:#1d2145;--onacc:#0b1020;--up:#ff8a5c;--down:#6aa2ff;--mid:#1e2638;--na:#222b3d;--l0:#2f9a66;--l1:#e8b90b;--l2:#f37a1c;--l3:#ec4256;--g0:#eafff3;--g1:#2a2100;--g2:#fff;--g3:#fff;--ok:#4cc28a;--hi:#4cc28a;--md:#e6b43a;--lo:#6d7890;--shadow:none;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
 button{cursor:pointer}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -25,9 +24,14 @@ h2.t{font-size:28px;letter-spacing:-.02em;margin:0 0 4px}.lead{color:var(--ink2)
 .strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin}
 .chip{flex:0 0 auto;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);min-width:120px}
 .chip .a{font-weight:700;font-size:13.5px;white-space:nowrap;display:flex;align-items:center;gap:6px}.chip .b{font-size:11.5px;color:var(--ink3);white-space:nowrap}
-.chip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.chip .wx{font-size:17px}
+.chip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.chip .wx{font-size:17px;display:inline-flex}
+.wxi{display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;border-radius:50%;vertical-align:-.3em;flex:0 0 auto}
+.wxi svg{width:72%;height:72%;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.wxi.l0{background:var(--l0);color:var(--g0)}.wxi.l1{background:var(--l1);color:var(--g1)}.wxi.l2{background:var(--l2);color:var(--g2)}.wxi.l3{background:var(--l3);color:var(--g3)}.wxi.lx{background:var(--na);color:var(--ink3)}
+.ico{display:inline-flex;width:1.15em;height:1.15em;color:var(--accent)}.ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile .ic .ico{width:30px;height:30px;padding:5px;border-radius:9px;background:var(--accent2)}
 .tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}.tools .sp{flex:1}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 12px}.seg button.on{background:var(--accent);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 12px}.seg button.on{background:var(--accent);color:var(--onacc)}
 .small{font-size:12.5px;color:var(--ink2)}.muted{color:var(--ink3)}
 svg.map{width:100%;height:auto;display:block;max-height:70vh}svg.map path{stroke:var(--card);stroke-width:.7;cursor:pointer;transition:opacity .15s}
 svg.map path.host{stroke:var(--ink);stroke-width:2}svg.map path.qf{stroke:var(--ink2);stroke-dasharray:3 2}svg.map path.sel{stroke:var(--accent);stroke-width:3}
@@ -37,11 +41,11 @@ svg.map path.off{opacity:.22}svg.map path.hov{stroke:var(--ink);stroke-width:2.2
 .legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:650;border:1px solid var(--line)}.pill.high{color:var(--hi);border-color:var(--hi)}.pill.medium{color:var(--md);border-color:var(--md)}.pill.low{color:var(--lo)}
 .lvl{display:inline-flex;align-items:center;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.04em;border-radius:5px;padding:2px 8px;color:#111;line-height:1.4}
-.lvl.l3{background:var(--l3);color:#fff}.lvl.l2{background:var(--l2)}.lvl.l1{background:var(--l1)}.lvl.l0{background:var(--l0);color:var(--ink2)}.lvl.lx{background:var(--na);color:var(--ink2)}
+.lvl.l3{background:var(--l3);color:var(--g3)}.lvl.l2{background:var(--l2);color:var(--g2)}.lvl.l1{background:var(--l1);color:var(--g1)}.lvl.l0{background:var(--l0);color:var(--g0)}.lvl.lx{background:var(--na);color:var(--ink2)}
 .brief h3{margin:0;font-size:20px;letter-spacing:-.01em}.brief .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
-.brief p{margin:8px 0}.brief .line{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.brief .line .ic{font-size:20px;line-height:1.2;width:26px;text-align:center}
+.brief p{margin:8px 0}.brief .line{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.brief .line .ic{font-size:20px;line-height:1.2;width:26px;text-align:center;display:flex;justify-content:center}
 .brief .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.btn{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:650}.btn.ghost{background:none;color:var(--accent)}
+.btn{border-color:var(--accent);background:var(--accent);color:var(--onacc);font-weight:650}.btn.ghost{background:none;color:var(--accent)}
 .banner{border-radius:10px;padding:9px 12px;font-size:13px;margin:8px 0;background:color-mix(in srgb,var(--l1) 18%,var(--card));border:1px solid color-mix(in srgb,var(--l1) 50%,var(--card))}
 .list{max-height:420px;overflow:auto;margin-top:8px}.grp{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-size:12px;color:var(--ink3)}
 .item{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}.item:hover,.item.sel{background:var(--accent2)}
@@ -122,9 +126,10 @@ code{font-size:11px;word-break:break-all}footer{color:var(--ink3);font-size:12px
 "use strict";
 const D=JSON.parse(document.getElementById('data').textContent),I=D.ins||{};
 const $=id=>document.getElementById(id),N=D.names,ELIG=new Set(D.eligible),QF=new Set(D.quality||[]),RATED=c=>ELIG.has(c)&&!QF.has(c);
-const LV=['normal','watch','prepare','act'],LVN={'-1':'not rated',0:'normal',1:'watch',2:'prepare',3:'act'},WX=['☀️','⛅','🌧️','⛈️'],WXN=['calm','watch','prepare','act'];
+const LV=['normal','watch','prepare','act'],LVN={'-1':'not rated',0:'normal',1:'watch',2:'prepare',3:'act'},WXG=[`<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>`, `<path d="M7.5 18.5h9.2a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1.6 3.2 3.2 0 0 0 1.2 6.4z"/>`, `<path d="M7.5 14.5h9.2a3.7 3.7 0 0 0 .4-7.4A5.4 5.4 0 0 0 6.6 8.6a3 3 0 0 0 .9 5.9z"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/>`, `<path d="M7.5 14h9.2a3.7 3.7 0 0 0 .4-7.4A5.4 5.4 0 0 0 6.6 8.1a3 3 0 0 0 .9 5.9z"/><path d="M12.8 14.5l-2.3 3.6h3l-2.2 3.6"/>`],WX=WXG.map((g,l)=>`<span class="wxi l${l}" aria-hidden="true"><svg viewBox="0 0 24 24">${g}</svg></span>`),WX0=`<span class="wxi lx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 12h10"/></svg></span>`,WXN=['calm','watch','prepare','act'];
 const SHORT={christmas:'Christmas',easter:'Easter',summer:'Summer',mwc:'MWC',primavera:'Primavera Sound',sonar:'Sónar',sant_joan:'Sant Joan',festa_gracia:'Festa de Gràcia',merce:'La Mercè',cruilla:'Cruïlla',godo:'Godó',ise:'ISE',marathon:'Marathon',sants:'Festa de Sants',smart_city:'Smart City Expo',sant_jordi:'Sant Jordi',seafood:'Seafood Expo',wine_week:'Wine Week'};
 const CTX={event_host:'hosts the event',event_nearby:'near an event',summer:'summer peak',easter:'Easter peak',christmas:'Christmas',other:'peak'};
+const ICO=k=>`<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${{up:`<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>`,down:`<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>`,list:`<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>`,check:`<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/>`,map:`<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/>`,ticket:`<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7z"/><path d="M14 7v10" stroke-dasharray="2 2"/>`,pin:`<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>`}[k]}</svg></span>`;
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const own=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+Math.round(v)+'%',pc=v=>v==null?'–':Math.round(v*100)+'%',pp=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+Math.round(v)+' pp';
 const WIN=D.windows,byId=Object.fromEntries(WIN.map(w=>[w.id,w])),byT=t=>byId['b:'+t]||byId['s:'+t];
@@ -162,13 +167,13 @@ function makeMap(id,onclick,ontip){if(MAPS[id])return MAPS[id];const svg=$(id);s
   p.addEventListener('click',()=>onclick(c));p.addEventListener('mousemove',e=>tip(e,ontip(c)));p.addEventListener('mouseenter',()=>hov(c,true));p.addEventListener('mouseleave',()=>{hov(c,false);$('tip').style.display='none'})});
  return MAPS[id]={svg,ps,hatch:`url(#h-${id})`}}
 function hov(c,on){Object.values(MAPS).forEach(m=>m.ps[c]&&m.ps[c].classList.toggle('hov',on));document.querySelectorAll(`.item[data-b="${c}"]`).forEach(e=>e.classList.toggle('sel',on))}
-function ownFill(v){if(v==null||isNaN(v))return css('--na');const t=v>=0?Math.min(1,v/60):Math.max(-1,v/30);return `color-mix(in srgb, ${t>=0?css('--up'):css('--down')} ${Math.round(Math.abs(t)*100)}%, ${css('--l0')})`}
+function ownFill(v){if(v==null||isNaN(v))return css('--na');const t=v>=0?Math.min(1,v/60):Math.max(-1,v/30);return `color-mix(in srgb, ${t>=0?css('--up'):css('--down')} ${Math.round(Math.abs(t)*100)}%, ${css('--mid')})`}
 function paintLevels(m,fn,host,filter){Object.entries(m.ps).forEach(([c,p])=>{const l=fn(c);p.style.fill=l===-1?m.hatch:l==null?css('--na'):css('--l'+Math.max(0,l));
  p.classList.toggle('host',(host||[]).includes(c));p.classList.toggle('qf',QF.has(c));p.classList.toggle('off',!!filter&&l>0&&!filter.has(l))})}
 function paintOwn(m,fn,host){Object.entries(m.ps).forEach(([c,p])=>{p.style.fill=!RATED(c)?m.hatch:ownFill(fn(c));p.classList.toggle('host',(host||[]).includes(c));p.classList.toggle('qf',QF.has(c));p.classList.remove('off')})}
 function legendLevels(el,counts,clickable){el.innerHTML=[3,2,1,0].map(l=>`<button data-l="${l}" class="${clickable&&l>0&&!S.lv.has(l)?'offb':''}" ${clickable&&l>0?'':'disabled style="cursor:default"'}>${WX[l]} ${WXN[l]}${counts?` <b>${counts[l]}</b>`:''}</button>`).join('')+'<span class="small">· hatched: not rated</span>';
  if(clickable)el.querySelectorAll('button[data-l]').forEach(b=>{if(+b.dataset.l>0)b.onclick=()=>{const l=+b.dataset.l;S.lv.has(l)?S.lv.delete(l):S.lv.add(l);render()}})}
-function legendOwn(el){el.innerHTML=`<span class="small">quieter than its average day</span><span style="display:inline-block;width:190px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--down),var(--l0) 33%,var(--up))"></span><span class="small">busier (+60% or more) · outlined: event venue</span>`}
+function legendOwn(el){el.innerHTML=`<span class="small">quieter than its average day</span><span style="display:inline-block;width:190px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--down),var(--mid) 33%,var(--up))"></span><span class="small">busier (+60% or more) · outlined: event venue</span>`}
 function tip(e,html){const t=$('tip');t.innerHTML=html;t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=(e.clientY+14)+'px'}
 function counts(w,which,lead){const k=[0,0,0,0];Object.keys(N).forEach(c=>{const l=lvl(w,c,which,lead);if(l!=null&&l>=0)k[l]++});return k}
 function chips(el,ws,cur,pick,sub){el.innerHTML=ws.map(w=>{const s=sub(w);return `<button class="chip ${w.id===cur?'on':''}" data-id="${w.id}"><span class="a">${s.icon?`<span class="wx">${s.icon}</span>`:''}${esc(short(w))}</span><span class="b">${s.text}</span></button>`}).join('');
@@ -192,10 +197,10 @@ function renderFC(){const ws=S.past?WIN:sealedWins();if(!S.fw||!ws.find(w=>w.id=
  if(!bt&&w.conf==='low')h+=`<div class="banner"><b>Provisional:</b> this far ahead the forecast is only a planning hint. Re-run it within 4 months of the date.</div>`;
  h+=`<div class="line"><span class="ic">${WX[3]}</span><div><b>Act in ${k[3]} barri${k[3]===1?'':'s'}</b>${k[3]?': '+nm(byLv(3)):''}</div></div>
  <div class="line"><span class="ic">${WX[2]}</span><div><b>Prepare in ${k[2]}</b>${k[2]?': '+nm(byLv(2)):''}</div></div>
- <div class="line"><span class="ic">📈</span><div>Biggest rises vs their average day: ${nm(top.slice(0,3))}.${beyond.length?` <b>${beyond.length}</b> of the warnings are <b>outside the usual busiest barris</b>: ${beyond.slice(0,4).map(c=>esc(N[c])).join(', ')}${beyond.length>4?'…':''}.`:''}</div></div>
- <div class="line"><span class="ic">🌙</span><div>${quiet.every(c=>d.ov[c]<0)?'Quieter than usual':'Least affected'}: ${nm(quiet)}.</div></div>
- <div class="line"><span class="ic">🧹</span><div>Main measures (${esc(CTX[mainCtx]||'peak')}): ${measures(Math.max(2,worst(w,lead)),mainCtx).slice(0,3).map(esc).join('; ')}.</div></div>`;
- if(bt){const F=rated.filter(c=>d.lv?.[c]>=2),A=rated.filter(c=>d.al?.[c]>=2);h+=`<div class="line"><span class="ic">✅</span><div>What happened: ${F.filter(c=>A.includes(c)).length} of ${F.length} warnings were right; ${A.length} barris really needed extra resources.</div></div>`}
+ <div class="line"><span class="ic">${ICO('up')}</span><div>Biggest rises vs their average day: ${nm(top.slice(0,3))}.${beyond.length?` <b>${beyond.length}</b> of the warnings are <b>outside the usual busiest barris</b>: ${beyond.slice(0,4).map(c=>esc(N[c])).join(', ')}${beyond.length>4?` and ${beyond.length-4} more`:''}.`:''}</div></div>
+ <div class="line"><span class="ic">${ICO('down')}</span><div>${quiet.every(c=>d.ov[c]<0)?'Quieter than usual':'Least affected'}: ${nm(quiet)}.</div></div>
+ <div class="line"><span class="ic">${ICO('list')}</span><div>Main measures (${esc(CTX[mainCtx]||'peak')}): ${measures(Math.max(2,worst(w,lead)),mainCtx).slice(0,3).map(esc).join('; ')}.</div></div>`;
+ if(bt){const F=rated.filter(c=>d.lv?.[c]>=2),A=rated.filter(c=>d.al?.[c]>=2);h+=`<div class="line"><span class="ic">${ICO('check')}</span><div>What happened: ${F.filter(c=>A.includes(c)).length} of ${F.length} warnings were right; ${A.length} barris really needed extra resources.</div></div>`}
  h+=`<div class="btns"><button class="btn" id="print">Print briefing</button><button class="btn ghost" id="csv">Export table</button></div>`;
  $('brief').innerHTML=h;$('print').onclick=()=>window.print();$('csv').onclick=()=>exportCSV(w,lead);
  let L='';[3,2,1].filter(l=>S.lv.has(l)).forEach(l=>{const cs=byLv(l);if(cs.length)L+=`<div class="grp">${WX[l]} ${WXN[l]} · ${cs.length}</div>`+cs.map(c=>`<div class="item" data-b="${c}"><span>${esc(N[c])}${w.host.includes(c)?' ★':''}</span><span class="${(d.ov?.[c]??0)>=0?'own-up':'own-dn'}">${own(d.ov?.[c])}</span></div>`).join('')});
@@ -235,7 +240,7 @@ function renderMY(){const c=S.my;sel.value=c;const F=(D.finger||{})[c]||{};const
  const ws=WIN.slice().sort((a,b)=>a.start.localeCompare(b.start));let h='',nowDone=false;
  ws.forEach(w=>{const fut=w.group==='sealed',lead=fut?leadOf(w):String(D.vlead),d=ld(w,lead);const v=fut?d.ov?.[c]:d.oa?.[c],l=fut?d.lv?.[c]:d.al?.[c];if(v==null&&l==null)return;
   if(fut&&!nowDone){h+=`<div class="now"><span>data ends</span></div>`;nowDone=true}
-  h+=`<div class="day ${fut?'fut':''}" data-w="${w.id}" title="${esc(w.label)}"><div class="wx">${l==null||l<0?'▫️':WX[l]}</div><div class="n">${esc(short(w))}</div><div class="d">${dm(w.start)}</div><div class="v ${(v??0)>=0?'own-up':'own-dn'}">${own(v)}</div></div>`});
+  h+=`<div class="day ${fut?'fut':''}" data-w="${w.id}" title="${esc(w.label)}"><div class="wx">${l==null||l<0?WX0:WX[l]}</div><div class="n">${esc(short(w))}</div><div class="d">${dm(w.start)}</div><div class="v ${(v??0)>=0?'own-up':'own-dn'}">${own(v)}</div></div>`});
  $('my-cal').innerHTML=h||'<p class="small">No data.</p>';$('my-cal').querySelectorAll('.day').forEach(e=>e.onclick=()=>openB(c,e.dataset.w));
  const nxt=sealedWins().map(w=>({w,d:ld(w)})).filter(x=>x.d.lv?.[c]!=null).sort((a,b)=>(b.d.lv[c]-a.d.lv[c])||((b.d.ov?.[c]??0)-(a.d.ov?.[c]??0)))[0];
  if(nxt&&rated){const l=nxt.d.lv[c],cx=nxt.d.ctx?.[c]||'other';$('my-next').innerHTML=`<div class="small">Its biggest upcoming peak</div><h3 style="margin:4px 0;font-size:22px">${WX[l]} ${esc(short(nxt.w))}</h3>
@@ -258,10 +263,10 @@ function renderWHY(){const a=I.acc||{},nw=I.new||{},x=I.xmas||{},F=I.footprints|
   <div class="stat"><b>${h4m!=null?(+h4m).toFixed(2):'–'}</b><span>rank correlation four months ahead: Christmas can be planned in September.</span></div>
   <div class="stat"><b>${a.windows||'–'}</b><span>peaks of 2024–25 tested, each forecast with only the data available at the time.</span></div></div></section>
  <section><div class="kick">The product</div><h2>RADAR-BCN: a crowd forecast for every barri.</h2><p class="l">Four tools, one question each.</p>
-  <div class="grid2b"><div class="tile" data-go="${g({tab:'fc'})}"><div class="ic">⛈️</div><b>Forecast</b><span class="small">Which barris will be busier than usual at the next peak, with a crowd-weather map and a printable Monday briefing.</span></div>
-  <div class="tile" data-go="${g({tab:'ev'})}"><div class="ic">🎪</div><b>Event footprints</b><span class="small">Which barris an event fills, and by how much: permits, mobility plans, cleaning on the access routes.</span></div>
-  <div class="tile" data-go="${g({tab:'my'})}"><div class="ic">📍</div><b>My barri</b><span class="small">Each barri's tourism calendar and what to do at its next peak: for districts, traders and residents.</span></div>
-  <div class="tile" data-go="${g({tab:'proof'})}"><div class="ic">✅</div><b>Proof</b><span class="small">Forecast vs what happened for every past peak, and sealed forecasts anyone can check.</span></div></div></section>
+  <div class="grid2b"><div class="tile" data-go="${g({tab:'fc'})}"><div class="ic">${ICO('map')}</div><b>Forecast</b><span class="small">Which barris will be busier than usual at the next peak, with a crowd-weather map and a printable Monday briefing.</span></div>
+  <div class="tile" data-go="${g({tab:'ev'})}"><div class="ic">${ICO('ticket')}</div><b>Event footprints</b><span class="small">Which barris an event fills, and by how much: permits, mobility plans, cleaning on the access routes.</span></div>
+  <div class="tile" data-go="${g({tab:'my'})}"><div class="ic">${ICO('pin')}</div><b>My barri</b><span class="small">Each barri's tourism calendar and what to do at its next peak: for districts, traders and residents.</span></div>
+  <div class="tile" data-go="${g({tab:'proof'})}"><div class="ic">${ICO('check')}</div><b>Proof</b><span class="small">Forecast vs what happened for every past peak, and sealed forecasts anyone can check.</span></div></div></section>
  <section><div class="kick">Who uses it, and why it pays</div><h2>One forecast, three customers.</h2>
   <div class="grid3"><div class="who"><h3>Ajuntament de Barcelona</h3><ul><li>Send cleaning, Guàrdia Urbana and transport where the peak will land, two weeks to four months ahead.</li><li>Ask big events for mobility plans based on their measured footprint.</li><li>Share neighbourhood funds by measured visitor pressure per resident.</li><li>Warn residents before it happens.</li></ul></div>
   <div class="who"><h3>Telefónica</h3><ul><li>A ready-made product on top of Smart Steps, for every city it covers: Barcelona is the proven case.</li><li>Plan its own network capacity where crowds will be.</li><li>Only aggregated ratios leave the platform: privacy by design.</li></ul></div>
