@@ -205,7 +205,12 @@ def seal(live: dict, cfg_hash: str, args):
              f"- sha256 of `outputs/real/forecast/live/live_forecasts.csv`: `{live['sha256']}`",
              f"- code commit `{head}` · forecast_config sha256 `{cfg_hash[:12]}` · calendar sha256 `{cal_sha}` · data up to {live['data_end']}",
              f"- {live['n_windows']} windows: " + ", ".join(f"{w['target']} ({w['start']} to {w['end']}, {w['lead']} days ahead)"
-                                                         for w in live["windows"]), ""]
+                                                         for w in live["windows"])]
+    if live.get("quality_flagged") is not None:
+        block += [f"- data-quality flags (left out of rankings): {', '.join(live['quality_flagged']) or 'none'}"]
+    if getattr(args, "seal_note", ""):
+        block += [f"- note: {args.seal_note}"]
+    block += [""]
     path = ROOT / "SEALED_FORECASTS.md"
     head_txt = path.read_text(encoding="utf-8") if path.exists() else ""
     path.write_text(head_txt.rstrip("\n") + "\n\n" + "\n".join(block), encoding="utf-8")
@@ -220,6 +225,7 @@ def main():
     ap.add_argument("--periods-config", default="periods_config.json")
     ap.add_argument("--seal", action="store_true",
                     help="record the fingerprint of the live forecasts in SEALED_FORECASTS.md (real mode, committed code)")
+    ap.add_argument("--seal-note", default="", help="one line saved with the seal (e.g. why a new seal supersedes an earlier one)")
     ap.add_argument("--exclude-unverified", action="store_true",
                     help="leave out future windows whose dates are still marked verify in the calendar")
     args = ap.parse_args()
