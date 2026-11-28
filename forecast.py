@@ -288,13 +288,13 @@ def backtest(ex: pd.DataFrame, eval_years, alpha: float = 3.0, eval_kinds=("peri
     return pd.concat(res, ignore_index=True) if res else pd.DataFrame()
 
 
-def score(bt: pd.DataFrame, eligible, k: int = 10) -> pd.DataFrame:
+def score(bt: pd.DataFrame, eligible, k: int = 10, models=MODELS) -> pd.DataFrame:
     """Per (target, lead, model): Spearman across eligible barris (who rises most), MAE of the log uplift, and
     precision of the top-k predicted risers. A prediction that is the same for every barri has no ranking: 0."""
     rows = []
     for (tgt, lead), g in bt[bt["barri"].isin(eligible)].dropna(subset=["y"]).groupby(["target", "lead"], sort=False):
         top_true = set(g.nlargest(k, "y")["barri"])
-        for m in MODELS:
+        for m in models:
             pr = g[m].to_numpy()
             const = np.nanstd(pr) < 1e-12
             rho = 0.0 if const else float(spearmanr(pr, g["y"], nan_policy="omit")[0])

@@ -35,6 +35,24 @@ Read `outputs/real/forecast/FORECAST_SHEET.md`: the backtest, the sealed forecas
 alert section (do the alerts work, hotspots caught beyond the usual suspects, recurring hotspots, alerts per sealed
 window). The sealed file `live/live_forecasts.csv` is never changed by the alerts; they go to `live/alerts_live.csv`.
 
+## 1b · Model v2 and coverage (run once, report whatever it says)
+
+```
+git pull
+python run_forecast_v2.py --exclude-unverified
+python build_dashboard.py
+```
+
+Read `outputs/real/forecast_v2/V2_SHEET.md`: section 1 = coverage (share of the extra visitors and of the hotspots
+covered by the 10 barris each strategy picks 14 days ahead), section 2 = model v2 against last year's pattern
+(same rule as v1). The rules are in `forecast_v2_config.json`, committed before this run: do not change them after
+reading the sheet. If the v2 sealed file looks right, seal it (separate from the v1 seal, which stays as it is):
+
+```
+python run_forecast_v2.py --exclude-unverified --seal
+git add SEALED_FORECASTS.md && git commit -m "Seal model v2 forecasts" && git push
+```
+
 ## 2 · Seal the forecasts (once the dates are right)
 
 Telefónica holds data after August 2025, so they can score our forecasts on windows we have never seen. Sealing

@@ -1,0 +1,35 @@
+{
+  "_readme": "RADAR model v2 and the coverage measure (run_forecast_v2.py). Fixed on 28/11/2026, written BEFORE any v2 or coverage result on real data existed. What was known: the aggregate v1 results on real data (v1 about level with B2, own last year, at 14 days). v2 was designed from that fact and first principles only, never tuned on real data: one real run, reported whatever it says. Changing any value after a real run is tuning: record it in the Follow-up Register first; the sheet flags a file that differs from the committed one.",
+  "fixed_on": "2026-11-28",
+  "base_config": "forecast_config.json",
+  "_base": "visitors, leads, anchor days, window coverage, evaluation years and kinds, ridge alpha and top_k all come from forecast_config.json, unchanged.",
+  "v2_changes": {
+    "1_weekday_fair_last_year": "v1 measures last year's uplift against an anchor weighted by THIS year's weekdays; v2 weights last year's anchor by LAST year's window weekdays, so an event that fell on a Saturday last year and a Tuesday this year is compared like with like. The anchor of this year keeps this year's weekdays, as in v1.",
+    "2_every_past_edition": "v1 uses the same window one year earlier; v2 uses the mean, beyond the city, of every earlier edition in the data (one year and two years earlier when both exist), which halves the noise of a single edition. editions = how many were used.",
+    "3_weekend_mix": "a leisure barri (high weekend profile) rises more in a window with many weekend days: weekend profile x (weekend share of the window - 2/7).",
+    "4_event_neighbours": "events spill over to the barris around the venue: exp(-d / near_event_km), d = distance (km) between the barri's centroid and the host barri's centroid; 0 for periods and for events without a host barri.",
+    "5_weight_critical_windows": "training rows of critical windows (periods, events) are weighted so that, in every training set, they weigh as much in total as the ordinary weeks (v1: the weeks outnumber them about 3 to 1)."
+  },
+  "near_event_km": 1.5,
+  "geometry": "data/public/barris.geojson",
+  "success_rule_v2": "Same rule as v1 (forecast_config.json): RADAR v2 succeeds if its mean Spearman at the primary lead is above 0 and above B2, with the 90% bootstrap interval of v2 minus B2 over windows above 0. v2 minus v1 is reported with its interval, not part of the rule.",
+  "coverage": {
+    "budget_k": [10],
+    "curve_k": [5, 10, 15, 20],
+    "lead": 14,
+    "definition": "For each 2024-2025 window at the lead: extra visitors of rated barri j = residents_j x (visitors per resident in the window - on its average day), positive part (average day = its ordinary days in the year before the forecast date). A strategy picks budget_k barris BEFORE the window; its coverage = share of the extra visitors of all rated barris that fall in the barris it picked. Mean over windows. Only shares are reported, never visitor counts.",
+    "strategies": {
+      "RADAR v2": "top k by forecast extra visitors: residents x (forecast visitors per resident - average day), forecast = anchor x forecast uplift",
+      "RADAR v1": "same with the v1 forecast",
+      "Last year": "same with B2 (each barri's own uplift in the same window last year)",
+      "Static map": "top k by visitors on an average day at the forecast date: the usual busiest barris, what a city reinforces by habit",
+      "Random": "k / number of rated barris (expected share of a random pick of equal-size barris; reported as reference)",
+      "Best possible": "top k by the ACTUAL extra visitors: the ceiling no forecast can beat"
+    },
+    "primary": "mean coverage of RADAR v2 at budget 10, compared with the Static map: 90% bootstrap interval over windows of the difference. Also reported against Last year and RADAR v1, and as a share of the Best possible.",
+    "secondary": "hotspots found: of the rated barris at least +25% above their average day in the window, the share found among k barris picked by the forecast % vs the average day (models), by visitors per resident on an average day (Static map: the usual intensity map), or by the actual % (Best possible).",
+    "_amended": "28/11/2026, on SYNTHETIC data only, before any real run: the first draft ranked hotspots by extra visitors, so the 'best possible' pick was not the best at finding hotspots. Each question now uses its own ranking."
+  },
+  "hotspot_vs_average_pct": 25,
+  "sealed": "run_forecast_v2.py writes live/live_forecasts_v2.csv (same windows and columns as the v1 sealed file) and, with --seal, records its fingerprint in SEALED_FORECASTS.md as a separate model-v2 seal. The v1 sealed file and its fingerprint are never touched."
+}

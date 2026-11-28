@@ -238,6 +238,17 @@ def build(mode: str) -> Path:
         .groupby("barri").agg(n=("target", "nunique"), k=("alert", "sum"))
     obs = obs[obs["k"] / obs["n"] >= 0.5].sort_values("k", ascending=False)
     ins = insights(summ, alb, fj, cfg, all_live, obs, L0, pred, live)
+    v2_path = ROOT / "outputs" / mode / "forecast_v2" / "v2.json"
+    v2 = {}
+    if v2_path.exists():
+        vj = json.loads(v2_path.read_text(encoding="utf-8"))
+        cv = vj.get("coverage") or {}
+        v2 = {"k": cv.get("k"), "lead": cv.get("lead"), "windows": cv.get("windows"), "rated": cv.get("rated"),
+              "mean": cv.get("mean"), "hot": cv.get("hotspots"), "better": cv.get("primary_better"),
+              "cmp": {k: {"d": v.get("mean_diff"), "ci": v.get("ci90"), "w": v.get("wins"), "l": v.get("losses")}
+                      for k, v in (cv.get("compare") or {}).items() if v.get("n")},
+              "curve": cv.get("curve"), "success": vj.get("success_v2"), "rho": vj.get("spearman"),
+              "vs_b2": {"d": (vj.get("paired_v2_b2") or {}).get("mean_diff"), "ci": (vj.get("paired_v2_b2") or {}).get("ci90")}}
     imp_path = ROOT / "outputs" / mode / "impact" / "impact.json"
     impact = {}
     if imp_path.exists():
@@ -255,7 +266,7 @@ def build(mode: str) -> Path:
                    "caught": [{"t": r.target, "b": r.barri, "lv": LVL[r.level], "al": LVL[r.actual_level],
                                "rv": _r(r.rise_vs_city_pp), "ar": _r(r.actual_rise_vs_city_pp)} for r in caught.itertuples()],
                    "recurring": [{"b": b, "n": int(r.n), "k": int(r.k)} for b, r in obs.iterrows()]},
-        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact,
+        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2,
         "measures": acfg["measures"], "geo": simplified_geometry(ROOT / "data" / "public" / "barris.geojson")}
     out = ROOT / "outputs" / mode / "dashboard"
     out.mkdir(parents=True, exist_ok=True)
