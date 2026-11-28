@@ -5,6 +5,7 @@ outputs/
 data/open_raw/
 *.zip
 *_quality.txt
+profile_*.txt
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
