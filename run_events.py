@@ -35,7 +35,7 @@ def log(m=""):
     print(m, flush=True)
 
 
-def analyse_all(b, c, cat, inst, geo, eligible, base, cfg) -> pd.DataFrame:
+def analyse_all(b, c, cat, inst, geo, eligible, base, cfg, no_venue_benchmark: str = "city") -> pd.DataFrame:
     """One row per (edition, barri): effect, placebo median, excess, p-value; every edition in the data range."""
     rng = np.random.default_rng(cfg["seed"])
     params = {k: cfg[k] for k in ("ref_days", "min_window_coverage", "n_placebo", "min_placebo")}
@@ -43,7 +43,7 @@ def analyse_all(b, c, cat, inst, geo, eligible, base, cfg) -> pd.DataFrame:
     rows, status = [], []
     for _, ev in inst.iterrows():
         dist = EV.venue_distances(geo, ev["lat"], ev["lon"]) if pd.notna(ev["lat"]) else None
-        res = EV.analyse_event(b, c, cat, ev, dist, eligible, dict(base, **params, benchmark=cfg["benchmark"] if dist is not None else "city"), rng)
+        res = EV.analyse_event(b, c, cat, ev, dist, eligible, dict(base, **params, benchmark=cfg["benchmark"] if dist is not None else no_venue_benchmark), rng)
         status.append({"window": ev["window"], "key": ev["key"], "status": res["status"], "n_placebo": res.get("n_placebo", 0)})
         u = res.get("units")
         if u is None or res["status"] != "ok":
@@ -57,12 +57,17 @@ def analyse_all(b, c, cat, inst, geo, eligible, base, cfg) -> pd.DataFrame:
     return (pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()), pd.DataFrame(status)
 
 
-def trim_holidays(inst: pd.DataFrame, cal: pd.DataFrame) -> pd.DataFrame:
-    """Public holidays at either end of an event are trimmed off its window (placebo days are never holidays)."""
-    hol = set(pd.concat([pd.Series(pd.date_range(r.start, r.end)) for r in cal[cal["kind"] == "holiday"].itertuples()]))
+def trim_holidays(inst: pd.DataFrame, cal: pd.DataFrame, keep_own: bool = False) -> pd.DataFrame:
+    """Public holidays at either end of an event are trimmed off its window (placebo days are never holidays).
+    keep_own: a holiday with the same key as the event (Sant Joan, La Merce) belongs to the event and is kept."""
+    hk = {}
+    for r in cal[cal["kind"] == "holiday"].itertuples():
+        for d in pd.date_range(r.start, r.end):
+            hk.setdefault(d, set()).add(r.key)
     inst = inst.copy()
     orig = inst[["start", "end"]].copy()
     for i, r in inst.iterrows():
+        hol = {d for d, ks in hk.items() if not (keep_own and r["key"] in ks)}
         s, e = r["start"], r["end"]
         while s <= e and s in hol:
             s += pd.Timedelta(days=1)
@@ -73,6 +78,42 @@ def trim_holidays(inst: pd.DataFrame, cal: pd.DataFrame) -> pd.DataFrame:
     inst["trimmed"] = (inst["start"] != orig["start"]) | (inst["end"] != orig["end"])
     inst["n_days"] = (inst["end"] - inst["start"]).dt.days + 1
     return inst
+
+
+def second_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> dict:
+    """Second test (event_config.json, second_test): editions combined with Fisher's method; host supported if its
+    combined p <= host_alpha; footprint = Benjamini-Hochberg at q over the rated barris and a mean effect >= +10%."""
+    from scipy.stats import chi2
+    st = cfg["second_test"]
+    meta = inst.drop_duplicates("key").set_index("key")
+    out = {}
+    for key, g in U.groupby("key"):
+        g = g.dropna(subset=["p_value", "excess"])
+        per = g.groupby("barri").agg(k=("p_value", "size"), lnp=("p_value", lambda v: float(np.log(v).sum())), excess=("excess", "mean"))
+        per["p"] = chi2.sf(-2 * per["lnp"], 2 * per["k"])
+        host = str(meta.loc[key, "host"]) if key in meta.index and pd.notna(meta.loc[key, "host"]) else ""
+        cand = per[per.index.isin(rated) & (per.index != host)].sort_values("p")
+        m = len(cand)
+        passed = set()
+        if m:
+            thr = st["fdr_q"] * np.arange(1, m + 1) / m
+            ok = cand["p"].to_numpy() <= thr
+            if ok.any():
+                passed = set(cand.index[: int(np.flatnonzero(ok).max()) + 1])
+        big = per["excess"] >= np.log1p(cfg["min_effect_pct"] / 100)
+        fp = per[per.index.isin(passed) & big & (per["excess"] > 0)].sort_values("excess", ascending=False)
+        if host and host in per.index:
+            hp = float(per.loc[host, "p"])
+            verdict = "supported" if hp <= st["host_alpha"] and per.loc[host, "excess"] > 0 else "not shown"
+            heff = float(pct(per.loc[host, "excess"]))
+        else:
+            hp, heff = None, None
+            verdict = "supported" if len(fp) else "not shown"
+        out[key] = {"verdict": verdict, "host_p": hp, "host_effect_pct": heff, "editions": sorted(g["window"].unique()),
+                    "footprint": {b: round(float(pct(r.excess)), 0) for b, r in fp.iterrows()},
+                    "effect": {b: round(float(pct(r.excess)), 0) for b, r in per.iterrows() if np.isfinite(r.excess)},
+                    "p": {b: round(float(v), 4) for b, v in per["p"].items()}}
+    return out
 
 
 def footprints(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> dict:
@@ -156,6 +197,20 @@ def main():
     U, st = run(cfg["visitors"])
     log(f"    {U['window'].nunique() if len(U) else 0} editions analysed in {time.time() - t0:.0f} s")
     E = footprints(U, inst, rated, cfg)
+
+    # second test (designed after the first real run; reported separately, never as 'proven')
+    S2 = {}
+    if "second_test" in cfg:
+        inst2 = trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=True)
+        cfg2 = dict(cfg, n_placebo=cfg["second_test"]["changes"]["placebos"])
+        b2_, c2_ = PR.daily_panel(PR.filter_visitors(tb_all, cfg["visitors"]), PR.filter_visitors(tc_all, cfg["visitors"]), pop)
+        cat2_ = PR.day_catalogue(pd.DatetimeIndex(b2_["day"].unique()), cal)
+        U2s, _ = analyse_all(b2_, c2_, cat2_, inst2, geo, eligible, base, cfg2, no_venue_benchmark="none")
+        S2 = second_test(U2s, inst2, rated, cfg) if len(U2s) else {}
+        for k, v in S2.items():
+            if k in E:
+                E[k]["second"] = v
+        log(f"    second test done in {time.time() - t0:.0f} s")
     sens = {}
     if not args.no_sensitivity:
         U2, _ = run(cfg["visitors_sensitivity"])
@@ -194,6 +249,16 @@ def main():
             fp = v["footprint"] or v["tentative"]
             L += [f"- **{v['name']}**{' (tentative: one edition)' if not v['footprint'] else ''}: "
                   + ", ".join(f"{names.get(b, b)} {x:+.0f}%" for b, x in list(fp.items())[:12])]
+    if S2:
+        L += ["", "## Second test (designed after the first run, reported separately)", "",
+              cfg["second_test"]["status"], "", cfg["second_test"]["why"], "",
+              X.md_table(pd.DataFrame([{"event": E[k]["name"] if k in E else k, "first test": E[k]["verdict"] if k in E else "–",
+                                        "second test": v["verdict"],
+                                        "host effect": f"{v['host_effect_pct']:+.0f}%" if v["host_effect_pct"] is not None else "–",
+                                        "host combined p": f"{v['host_p']:.3f}" if v["host_p"] is not None else "–",
+                                        "footprint barris": len(v["footprint"]),
+                                        "footprint": ", ".join(f"{names.get(b, b)} {x:+.0f}%" for b, x in list(v["footprint"].items())[:6])}
+                                       for k, v in S2.items()])), ""]
     L += ["", "Log ratios, percentages and p-values only; no visitor counts. Derived from confidential data: share only as "
           "agreed (risk R10).", ""]
     (out / "EVENTS_SHEET.md").write_text("\n".join(L), encoding="utf-8")
@@ -202,8 +267,11 @@ def main():
         "n_placebo": cfg["n_placebo"], "visitors": cfg["visitors"], "events": E, "sensitivity": sens,
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     shown = [v["name"] for v in E.values() if v["verdict"] == "caused"]
+    sup = [v["name"] for v in E.values() if v.get("second", {}).get("verdict") == "supported" and v["verdict"] != "caused"]
     log(f"Host effect shown for {len(shown)} of {sum(v['verdict'] != 'no venue' for v in E.values())} events with a venue: "
         + ", ".join(shown))
+    if S2:
+        log(f"Second test (designed after the first run) also supports: {', '.join(sup) or 'no other event'}")
     log(f"Done in {time.time() - t0:.0f} s. Read {out / 'EVENTS_SHEET.md'}")
     if not syn:
         log("Derived from confidential Telefonica data: share it only as agreed (risk R10).")

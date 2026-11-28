@@ -237,7 +237,11 @@ def analyse_event(b, c, cat, ev: pd.Series, dist: Optional[pd.DataFrame], eligib
     if ev["window"] not in set(eff["window"]):
         return {"window": ev["window"], "status": "outside the data range or too few days", "units": None}
     rel = eff.pivot(index="unit", columns="window", values="rel_uplift")
-    if dist is not None and cfg.get("benchmark", "city") == "remote":
+    if cfg.get("benchmark") == "none":
+        # city-wide event: the city series carries the event itself, so each barri is read on its own (season and
+        # weekday are handled by its reference days and by the placebo windows)
+        rel = eff.pivot(index="unit", columns="window", values="uplift")
+    elif dist is not None and cfg.get("benchmark", "city") == "remote":
         # alternative baseline: barris more than 5 km from the venue (instead of the whole city, which contains the event)
         ring0 = assign_rings(dist, cfg["ring_edges_km"])
         rem = [u for u in ring0.index[ring0 == "remote (>5 km)"] if u in eligible and u in rel.index]

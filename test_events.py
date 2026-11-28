@@ -188,6 +188,9 @@ def test_run_events_finds_the_planted_events_and_not_the_control():
     for k in ("primavera", "festa_gracia", "mwc"):           # planted in make_synthetic_events.PLANTS
         assert E[k]["verdict"] == "caused", k
     assert E["sonar"]["verdict"] != "caused"                 # negative control
+    for k in ("primavera", "festa_gracia", "mwc"):           # the second test keeps what the first proved
+        assert E[k]["second"]["verdict"] == "supported", k
+    assert E["sonar"]["second"]["verdict"] != "supported"   # and still rejects the control
     assert E["sonar"]["footprint"] == {}
     # primavera's footprint is near the venue: every footprint barri closer than 5 km
     geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")

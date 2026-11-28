@@ -300,7 +300,10 @@ def build(mode: str, model: str = "auto") -> Path:
         ej = json.loads(ev_path.read_text(encoding="utf-8"))
         causal = {k: {"v": e["verdict"], "h": e["host"], "hp": _r(e["host_effect_pct"], 0) if e["host_effect_pct"] is not None else None,
                       "p": [round(x, 2) for x in e["host_p"]], "fp": e["footprint"], "tn": e["tentative"], "ef": e["effect"],
-                      "hit": e["hits"], "ed": e["editions"], "ch": e["chance_footprint"]} for k, e in ej["events"].items()}
+                      "hit": e["hits"], "ed": e["editions"], "ch": e["chance_footprint"],
+                      "s2": {"v": e["second"]["verdict"], "hp": _r(e["second"]["host_effect_pct"], 0) if e["second"]["host_effect_pct"] is not None else None,
+                             "fp": e["second"]["footprint"], "ef": e["second"]["effect"]} if e.get("second") else None}
+                  for k, e in ej["events"].items()}
         causal = {"ev": causal, "hit_p": ej["hit_p"], "n_placebo": ej["n_placebo"]}
     imp_path = ROOT / "outputs" / mode / "impact" / "impact.json"
     impact = {}

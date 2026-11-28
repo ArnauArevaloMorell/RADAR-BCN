@@ -20,5 +20,21 @@
   "effect_pct": "shown as (exp(mean excess over editions) - 1) x 100: % more visitors per resident than comparable days without the event, beyond the benchmark.",
   "min_effect_pct": 10,
   "holidays": "public holidays at either end of an event (Sant Joan 24 June, Assumption 15 August in Festa de Gracia, La Merce 24 September) are trimmed off the event window: placebo days are never holidays, so a holiday inside the window would be credited to the event.",
-  "_amended": "28/11/2026, after a SYNTHETIC run only, before any real run: host rule made stricter (one hit in two editions passed), minimum effect for a footprint added, holidays trimmed off event windows."
+  "_amended": "28/11/2026, after a SYNTHETIC run only, before any real run: host rule made stricter (one hit in two editions passed), minimum effect for a footprint added, holidays trimmed off event windows.",
+  "second_test": {
+    "fixed_on": "2026-11-28",
+    "status": "Designed AFTER the first real run (which is kept and reported as the primary result), BEFORE running this second test. Reported separately as 'supported by a second test', never as 'proven'.",
+    "why": "The first run exposed two design problems: (1) city-wide events (no venue) were read against the city series, which carries the event itself and cancels it; (2) an event's OWN public holiday (Sant Joan 24 June, La Merce 24 September) was trimmed, although the holiday exists because of the event. And the 'every edition at p <= 0.10' rule throws away evidence: two editions at p = 0.03 and 0.13 fail it.",
+    "changes": {
+      "city_wide_events": "no benchmark: each barri's uplift over its own weekday-matched ordinary reference days, minus the placebo median",
+      "own_holiday": "a holiday with the same key as the event is kept in the window; other holidays at the ends are still trimmed",
+      "placebos": 60,
+      "combine_editions": "Fisher's method: combined p = chi-square tail of -2 sum ln p over the editions (2k degrees of freedom)",
+      "host_rule": "supported if the host's combined p <= 0.05 and its mean effect > 0",
+      "footprint_rule": "Benjamini-Hochberg over the rated barris of the event at false-discovery rate q = 0.10, and a mean effect of at least +10%",
+      "city_wide_rule": "for events with no venue, 'supported' if at least one barri passes the footprint rule"
+    },
+    "host_alpha": 0.05,
+    "fdr_q": 0.1
+  }
 }

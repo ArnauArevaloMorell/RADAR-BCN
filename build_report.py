@@ -236,8 +236,8 @@ def build(mode: str, team: str) -> Path:
     if m:
         R.append(f'<p>{cv.get("windows")} peaks of 2024–25, barris chosen {cv.get("lead")} days ahead among {cv.get("rated")} rated barris. '
                  f'RADAR minus the usual busiest barris: {num(c0.get("mean_diff", 0) * 100, 1)} points {ci(c0.get("ci90"), 1, 100)}.</p>'
-                 f'<div class="two"><div><b>Extra visitors covered</b>{bars([(k, m.get(k)) for k in (M, "Last year", "Static map", "Random", "Best possible")], M)}</div>'
-                 f'<div><b>Hotspots found</b>{bars([(k, h.get(k)) for k in (M, "Last year", "Static map", "Random", "Best possible")], M)}</div></div>'
+                 f'<div class="two"><div><b>Extra visitors covered</b>{bars([(k, m.get(k)) for k in (M, "Static map", "Random", "Best possible")], M)}</div>'
+                 f'<div><b>Hotspots found</b>{bars([(k, h.get(k)) for k in (M, "Static map", "Random", "Best possible")], M)}</div></div>'
                  '<p class="note">Bars: share of the best possible, i.e. of what the best 10 barris chosen with hindsight achieve (= 100%); in brackets, the share of all extra visitors or hotspots. "Static map" = the 10 barris with most visitors on an average day: what a city reinforces by habit.</p>')
     else:
         R.append(missing("coverage", "python run_forecast_v2.py"))
