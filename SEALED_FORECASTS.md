@@ -29,3 +29,9 @@ barri's `forecast_pct` with its actual uplift in the window, computed the same w
 - made with `python run_forecast_v2.py --exclude-unverified`; the model-v1 seal above is unchanged
 - 14 windows: smart_city_2025 (2025-11-04 to 2025-11-06, 64 days ahead), christmas_2026 (2025-12-22 to 2026-01-06, 112 days ahead), mwc_2026 (2026-03-02 to 2026-03-05, 182 days ahead), easter_2026 (2026-03-29 to 2026-04-06, 209 days ahead), godo_2026 (2026-04-13 to 2026-04-19, 224 days ahead), seafood_2026 (2026-04-21 to 2026-04-23, 232 days ahead), sant_jordi_2026 (2026-04-23 to 2026-04-23, 234 days ahead), primavera_2026 (2026-06-03 to 2026-06-07, 275 days ahead), sonar_2026 (2026-06-18 to 2026-06-20, 290 days ahead), sant_joan_2026 (2026-06-23 to 2026-06-24, 295 days ahead), summer_2026 (2026-07-01 to 2026-08-31, 303 days ahead), cruilla_2026 (2026-07-08 to 2026-07-11, 310 days ahead), festa_gracia_2026 (2026-08-15 to 2026-08-21, 348 days ahead), sants_2026 (2026-08-22 to 2026-08-30, 355 days ahead)
 - data-quality flags (left out of rankings): 42, 46, 47, 49, 51, 55, 56, 58
+
+## Sealed 2026-11-28 21:56 UTC · model v3 (weekly, with probabilities)
+
+- sha256 of `outputs/real/forecast_v3/live/live_forecasts_v3.csv`: `dca0564a9a001767d50730dfa6fb197fce424604d29d0cd26e03c616694ef278`
+- code commit `d401b0df607adbd6fa5b3d2d5fc42a235152900a` · forecast_v3_config sha256 `e30e76dba86e` · data up to 2025-08-31
+- 16 weeks from 2025-09-01 and 14 critical windows; the v1 and v2 seals above are unchanged
