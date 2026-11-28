@@ -55,13 +55,16 @@ def table(rows, cols, num_cols=()):
 
 
 def bars(items, accent="RADAR v2", best="Best possible"):
-    """items: [(label, value 0..1)]: horizontal bars, accent on one label, dashed outline for the ceiling."""
+    """items: [(label, share 0..1)]: bars as a share of the best possible (the ceiling = 100%), raw share in brackets."""
     out = []
+    ceil = dict(items).get(best) or 1
     for lab, v in items:
         if v is None:
             continue
         cls = "me" if lab.startswith(accent) else "best" if lab == best else ""
-        out.append(f'<div class="bl {cls}"><span>{E(lab)}</span><span class="tr"><i style="width:{v * 100:.0f}%"></i></span><span class="v">{pct(v)}</span></div>')
+        r = min(1.0, v / ceil)
+        name = "Perfect choice (hindsight)" if lab == best else lab
+        out.append(f'<div class="bl {cls}"><span>{E(name)}</span><span class="tr"><i style="width:{r * 100:.0f}%"></i></span><span class="v">{pct(r)} <small>({pct(v)})</small></span></div>')
     return f'<div class="bars">{"".join(out)}</div>'
 
 
@@ -181,9 +184,11 @@ def build(mode: str, team: str) -> Path:
     # ---------------------------------------------------------------- cover + summary
     key = []
     if m:
-        key.append(f"Picking 10 barris two weeks before each peak, RADAR covers <b>{pct(m.get(M))}</b> of the extra visitors; "
-                   f"the usual busiest barris cover <b>{pct(m.get('Static map'))}</b> ({c0.get('wins', '–')} of {c0.get('n', '–')} peaks better). "
-                   f"It finds <b>{pct(h.get(M))}</b> of the hotspots, against {pct(h.get('Static map'))}.")
+        bm, bh = m.get("Best possible") or 1, h.get("Best possible") or 1
+        key.append(f"Picking 10 barris two weeks before each peak, RADAR gets <b>{pct(m.get(M) / bm)} of the best possible choice</b> "
+                   f"(made with hindsight): its barris hold {pct(m.get(M))} of the extra visitors, the best 10 hold {pct(bm)}. The usual busiest "
+                   f"barris get {pct(m.get('Static map') / bm)} ({c0.get('wins', '–')} of {c0.get('n', '–')} peaks better with RADAR). On hotspots RADAR gets "
+                   f"<b>{pct(h.get(M) / bh)} of the best possible</b>, the usual busiest barris {pct((h.get('Static map') or 0) / bh)}.")
     if f2:
         p = f2.get("paired_v2_b2") or {}
         key.append(f"Model v2 beats each barri's own last-year pattern at ranking who rises most: rank correlation "
@@ -233,7 +238,7 @@ def build(mode: str, team: str) -> Path:
                  f'RADAR minus the usual busiest barris: {num(c0.get("mean_diff", 0) * 100, 1)} points {ci(c0.get("ci90"), 1, 100)}.</p>'
                  f'<div class="two"><div><b>Extra visitors covered</b>{bars([(k, m.get(k)) for k in (M, "Last year", "Static map", "Random", "Best possible")], M)}</div>'
                  f'<div><b>Hotspots found</b>{bars([(k, h.get(k)) for k in (M, "Last year", "Static map", "Random", "Best possible")], M)}</div></div>'
-                 '<p class="note">"Static map" = the 10 barris with most visitors on an average day: what a city reinforces by habit. "Best possible" = chosen with hindsight.</p>')
+                 '<p class="note">Bars: share of the best possible, i.e. of what the best 10 barris chosen with hindsight achieve (= 100%); in brackets, the share of all extra visitors or hotspots. "Static map" = the 10 barris with most visitors on an average day: what a city reinforces by habit.</p>')
     else:
         R.append(missing("coverage", "python run_forecast_v2.py"))
     R.append("<h3>4.2 Ranking who rises most, per peak</h3>")
@@ -307,8 +312,8 @@ h1{font-size:44px;letter-spacing:-.03em;margin:4px 0}h2{font-size:20px;margin:28
 .cover{border-bottom:1px solid #e2e8f0;padding-bottom:12px}.box{border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px;padding:10px 16px;margin-top:14px}.box h3{margin:4px 0}.box li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:6px 0}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #e2e8f0;vertical-align:top}th{color:#475569;font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}
 code{font-size:8.5pt;background:#f1f5f9;padding:0 3px;border-radius:3px}.note{color:#64748b;font-size:9pt}.miss{color:#b45309}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.bars{margin:6px 0}.bl{display:grid;grid-template-columns:120px 1fr 40px;gap:6px;align-items:center;font-size:9.5pt;margin:3px 0}
-.tr{height:10px;background:#eef1f5;border-radius:3px;position:relative;overflow:hidden}.tr i{position:absolute;inset:0 auto 0 0;background:#94a3b8;border-radius:3px}.me .tr i{background:#4338ca}.me{font-weight:700}.best .tr i{background:none;border:1.5px dashed #94a3b8}.v{text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.bars{margin:6px 0}.bl{display:grid;grid-template-columns:140px 1fr 78px;gap:6px;align-items:center;font-size:9.5pt;margin:3px 0}
+.tr{height:10px;background:#eef1f5;border-radius:3px;position:relative;overflow:hidden}.tr i{position:absolute;inset:0 auto 0 0;background:#94a3b8;border-radius:3px}.me .tr i{background:#4338ca}.me{font-weight:700}.best .tr i{background:none;border:1.5px dashed #94a3b8}.v{text-align:right;white-space:nowrap}.v small{color:#64748b}
 .chart{width:100%;height:auto}.chart .tk{font-size:9px;fill:#64748b}.chart .ax{font-size:9px;fill:#475569}.chart .diag{stroke:#cbd5e1;stroke-dasharray:4 3}.chart .ln{fill:none;stroke:#4338ca;stroke-width:1.5}
 .chart .dot{fill:#4338ca}.chart .b2{fill:#94a3b8}.chart .cn{stroke:#cbd5e1;stroke-width:2}.chart .grid{stroke:#eef1f5}.map .bp{stroke:#fff;stroke-width:.5}
 section{break-inside:auto}h2,h3{break-after:avoid}.two,table,svg{break-inside:avoid}@media print{body{padding:0}}'''

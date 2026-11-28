@@ -14,8 +14,8 @@ what to do, from two weeks to four months ahead.
 
 | Question | Result |
 |---|---|
-| If the city reinforces 10 barris two weeks before each peak, what share of the extra visitors do they hold? | **RADAR 66%** · the usual busiest barris 49% (+17 points, 90% interval [+9, +25], better in 21 of 26 peaks) · best possible 79% |
-| Which share of the hotspots (+25% above their average day) does it find? | **RADAR 72%** · last year's pattern 64% · the usual busiest barris 25% |
+| If the city reinforces 10 barris two weeks before each peak, how close is it to the best possible choice (the best 10, picked with hindsight = 100%)? | **RADAR 84%** · last year's pattern 81% · the usual busiest barris 62% · random 20%. In raw terms: 66% of the extra visitors, against 79% for the best possible and 49% for the usual busiest barris (+17 points, 90% interval [+9, +25], better in 21 of 26 peaks) |
+| And on hotspots (+25% above their average day)? | **RADAR 77% of the best possible** · last year's pattern 69% · the usual busiest barris 27% (raw: 72%, 64%, 25% of all hotspots; best possible 93%) |
 | Does it rank who rises most better than each barri's own last year? | **Yes (model v2)**: rank correlation 0.50 vs 0.43, +0.07 [+0.01, +0.14], rule fixed before the run |
 | Can a model v3 (weekly, with probabilities) do better? | Rules fixed, run pending (`run_forecast_v3.py`); the dashboard switches to v3 only if it beats v2 under a rule fixed in advance |
 | What do events really add? | Placebo test: rules fixed, run pending (`run_events.py`) |
