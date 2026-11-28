@@ -32,6 +32,8 @@ import periods as PR
 
 RING_EDGES_KM = (1.0, 2.5, 5.0)
 RING_ORDER = ("host", "near (<=1 km)", "mid (1-2.5 km)", "far (2.5-5 km)", "remote (>5 km)")
+NEAREST_HOST = True                # venue in no barri polygon -> host = nearest barri (see venue_distances)
+EDGE_TOLERANCE_KM = 0.1            # closer than this to a barri: a boundary/coastline artefact, not a venue outside the city
 MIN_PAIR_REF_TRIPS = 15            # flows: pair needs at least this many trips per ordinary day (censoring threshold)
 
 
@@ -96,8 +98,14 @@ def _dist_to_boundary(pt: np.ndarray, poly: np.ndarray) -> float:
     return float(np.sqrt(((pt - proj) ** 2).sum(1)).min())
 
 
-def venue_distances(geo: Geometry, lat: float, lon: float) -> pd.DataFrame:
-    """Per barri: is the venue inside it, and the distance (km) from the venue to its polygon (0 inside)."""
+def venue_distances(geo: Geometry, lat: float, lon: float, nearest_host: bool = NEAREST_HOST) -> pd.DataFrame:
+    """Per barri: is it the venue's host, and the distance (km) from the venue to its polygon (0 inside).
+
+    Host rule (one rule for every venue, see docs/EVENT_VENUES.md): the barri whose polygon contains the venue;
+    if none does, the NEAREST barri (`host_basis` = "nearest"). Two cases end up there: a venue on the city edge
+    that the generalised coastline/boundary leaves a few metres outside (Parc del Forum, Primavera Sound), and a
+    venue outside the municipality whose visitors reach Barcelona through the nearest barri (Fira Gran Via,
+    L'Hospitalet -> la Marina de Port). `nearest_host=False` gives the strict reading (no host) for a sensitivity run."""
     pt = geo.km([lon], [lat])[0]
     rows = []
     for code, rs in geo.rings.items():
@@ -106,6 +114,11 @@ def venue_distances(geo: Geometry, lat: float, lon: float) -> pd.DataFrame:
         d = 0.0 if inside else min(_dist_to_boundary(pt, p) for p in proj)
         rows.append({"barri": code, "host": inside, "dist_km": d})
     out = pd.DataFrame(rows).set_index("barri")
+    out["host_basis"] = np.where(out["host"], "contains", "")
+    if nearest_host and not out["host"].any():
+        near = out["dist_km"].idxmin()
+        out.loc[near, ["host", "host_basis"]] = [True, "nearest"]
+    out["host"] = out["host"].astype(bool)
     cxy = geo.km(geo.centroid["lon"], geo.centroid["lat"])
     out["centroid_km"] = np.sqrt(((cxy - pt) ** 2).sum(1))
     return out
@@ -138,18 +151,27 @@ def event_instances(cal: pd.DataFrame, reg: pd.DataFrame, geo: Geometry) -> pd.D
     hosts = []
     for _, r in ev.iterrows():
         if pd.isna(r["lat"]):
-            hosts.append((None, "no venue (city-wide or not yet in the register)"))
+            hosts.append((None, "", np.nan, "no venue (city-wide or not yet in the register)"))
             continue
         d = venue_distances(geo, r["lat"], r["lon"])
         h = d.index[d["host"]]
-        if len(h):
+        if not len(h):
+            hosts.append((None, "", float(d["dist_km"].min() * 1000), "outside Barcelona (no host: nearest_host is off)"))
+            continue
+        h, basis, dm = h[0], d.loc[h[0], "host_basis"], float(d.loc[h[0], "dist_km"] * 1000)
+        if basis == "contains":
             pt = geo.km([r["lon"], ], [r["lat"], ])[0]
-            bd = min(_dist_to_boundary(pt, geo.km(x[:, 0], x[:, 1])) for x in geo.rings[h[0]])
-            hosts.append((h[0], "inside Barcelona" + (f" (only {bd * 1000:.0f} m from the barri boundary: host assignment is fragile)" if bd < 0.3 else "")))
+            bd = min(_dist_to_boundary(pt, geo.km(x[:, 0], x[:, 1])) for x in geo.rings[h])
+            status = "inside Barcelona" + (f" (only {bd * 1000:.0f} m from the barri boundary: host assignment is fragile)" if bd < 0.3 else "")
+        elif dm < EDGE_TOLERANCE_KM * 1000:
+            status = f"city edge: {dm:.0f} m outside the barri polygon (boundary/coastline artefact); nearest barri is host"
         else:
-            hosts.append((None, "outside Barcelona"))
-    ev["host"] = [h for h, _ in hosts]
-    ev["venue_status"] = [s for _, s in hosts]
+            status = f"outside Barcelona: {dm:.0f} m from the nearest barri, which is used as the gateway host"
+        hosts.append((h, basis, dm, status))
+    ev["host"] = [x[0] for x in hosts]
+    ev["host_basis"] = [x[1] for x in hosts]
+    ev["host_dist_m"] = [x[2] for x in hosts]
+    ev["venue_status"] = [x[3] for x in hosts]
     ev["scope_check"] = np.where(ev["scope"].eq("city") | ev["host"].isna(), "n/a",
                                  np.where(ev["scope"] == ev["host"], "scope = computed host", "MISMATCH: calendar scope differs from the venue's barri"))
     return ev.reset_index(drop=True)
@@ -285,7 +307,7 @@ def run_events(b, c, cat, inst: pd.DataFrame, geo: Geometry, eligible, cfg: dict
         dist = venue_distances(geo, ev["lat"], ev["lon"]) if pd.notna(ev["lat"]) else None
         res = analyse_event(b, c, cat, ev, dist, eligible, cfg, rng)
         row = {"window": ev["window"], "key": ev["key"], "year": int(ev["year"]), "name": ev["name"], "venue_status": ev["venue_status"],
-               "host": ev["host"], "scope_check": ev["scope_check"], "status": res["status"], "n_placebo": res.get("n_placebo", 0)}
+               "host": ev["host"], "host_basis": ev.get("host_basis", ""), "scope_check": ev["scope_check"], "status": res["status"], "n_placebo": res.get("n_placebo", 0)}
         if res.get("units") is None or dist is None:
             summ.append(row)
             continue

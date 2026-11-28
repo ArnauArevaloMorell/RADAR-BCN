@@ -1,5 +1,5 @@
 key,venue,lat,lon,setting,attendance_per_day,source,check
-primavera,Parc del Fòrum (Esplanada),41.4112,2.2254,open-air festival site (sits on the 69 Diagonal Mar / 70 Besòs i el Maresme boundary; treat ring <=1 km alongside host),,OpenStreetMap / Parc del Fòrum main esplanade,ok
+primavera,Parc del Fòrum (Esplanada),41.4112,2.2254,open-air festival site; host 70 el Besòs i el Maresme (point is 8 m outside its polygon: city-edge case of the venue rule in docs/EVENT_VENUES.md); 69 Diagonal Mar is in the <=1 km ring,,OpenStreetMap / Parc del Fòrum main esplanade,ok
 cruilla,Parc del Fòrum (Esplanada),41.4107,2.2263,open-air festival site (sits on the 69 Diagonal Mar / 70 Besòs i el Maresme boundary),,events_bcn_2023_2025.csv / Parc del Fòrum,ok
 festa_gracia,Plaça de la Vila de Gràcia,41.4003,2.1576,street festival spread across barri 31 (Vila de Gràcia),,OpenStreetMap / Ajuntament de Barcelona (barri 31),ok
 sants,Parc de l'Espanya Industrial / Carrers de Sants,41.3775,2.1408,street festival spread across barri 18 (Sants),,Ajuntament de Barcelona (barri 18),ok

@@ -11,7 +11,7 @@ import spillover as sp
 import tourism as TM
 
 TEST_REGISTER = """key,venue,lat,lon,setting,attendance_per_day,source,check
-primavera,Parc del Forum,41.4100,2.2200,open-air festival site,,test fixture,ok
+primavera,Parc del Forum,41.4112,2.2254,open-air festival site (8 m outside barri 70: the city-edge case),,test fixture,ok
 festa_gracia,Placa de la Vila de Gracia,41.4036,2.1565,street festival,,test fixture,ok
 sonar,Fira Montjuic,41.3743,2.1500,trade-fair venue,,test fixture,ok
 mwc,Fira Gran Via (L'Hospitalet),41.3544,2.1280,trade-fair venue outside Barcelona,,test fixture,ok
@@ -46,17 +46,26 @@ def world(tmp_path_factory):
 
 def test_venue_lands_in_the_barri_the_calendar_says(world):
     inst = world["inst"]
-    for key, barri in (("primavera", "69"), ("festa_gracia", "31")):
-        assert inst.loc[inst["key"] == key, "host"].iloc[0] == barri
+    for key, barri, basis in (("primavera", "70", "nearest"), ("festa_gracia", "31", "contains")):
+        row = inst.loc[inst["key"] == key].iloc[0]
+        assert row["host"] == barri and row["host_basis"] == basis
+    assert inst.loc[inst["key"] == "primavera", "venue_status"].iloc[0].startswith("city edge")
     assert (inst.loc[inst["key"] == "primavera", "scope_check"] == "scope = computed host").all()
 
 
-def test_external_venue_has_no_host_but_has_distances(world):
+def test_external_venue_gets_the_nearest_barri_as_gateway_host(world):
     row = world["inst"].query("key == 'mwc'").iloc[0]
-    assert pd.isna(row["host"]) and row["venue_status"] == "outside Barcelona"
+    assert row["host"] == "13" and row["host_basis"] == "nearest" and row["venue_status"].startswith("outside Barcelona")
+    assert 300 < row["host_dist_m"] < 600                      # Fira Gran Via is ~450 m from la Marina de Port
     d = EV.venue_distances(world["geo"], row["lat"], row["lon"])
+    assert d["host"].sum() == 1 and d.loc["13", "dist_km"] > 0
+    assert EV.assign_rings(d)["13"] == "host" and EV.assign_rings(d).drop("13").isin(EV.RING_ORDER[1:]).all()
+
+
+def test_strict_reading_leaves_an_outside_venue_without_host(world):
+    row = world["inst"].query("key == 'mwc'").iloc[0]
+    d = EV.venue_distances(world["geo"], row["lat"], row["lon"], nearest_host=False)
     assert not d["host"].any() and d["dist_km"].min() > 0
-    assert EV.assign_rings(d).isin(EV.RING_ORDER[1:]).all()
 
 
 def test_host_ring_and_zero_distance(world):
@@ -115,7 +124,7 @@ def test_decay_fit_recovers_the_planted_length_and_sees_nothing_in_the_control(r
 
 def test_event_outside_the_city_still_gets_a_distance_profile(result):
     r = result["remote"]["rings"].query("window == 'mwc_2024'")
-    assert "host" not in set(r["ring"]) and r["excess"].max() > 0.03
+    assert "host" in set(r["ring"]) and r["excess"].max() > 0.03   # host = gateway barri 13; barri 12 (<=1 km) is under 5,000 residents
 
 
 def test_outputs_carry_no_counts(result):
@@ -131,7 +140,11 @@ def test_flows_into_the_host_rise_on_event_days(world):
     to = f[f["direction"] == "to_host"]
     assert abs(to["median_uplift_log"].median() - np.log(2.0)) < 0.25        # planted x (1 + A) = x2 into the host
     assert abs(to["share_of_extra_trips"].sum() - 1) < 1e-6
-    assert EV.flow_effects(world["od"], world["cat"], world["inst"].query("key == 'mwc'").iloc[0], dist, CFG).empty
+    mwc = world["inst"].query("key == 'mwc'").iloc[0]
+    assert not EV.flow_effects(world["od"], world["cat"], mwc, dist, CFG).empty       # outside venue: flows via gateway barri 13
+    strict = mwc.copy()
+    strict["host"] = None
+    assert EV.flow_effects(world["od"], world["cat"], strict, dist, CFG).empty                     # no host, no flows
 
 
 def test_recurring_event_pattern_is_repeatable_and_the_control_is_not(world):
@@ -145,16 +158,15 @@ def test_recurring_event_pattern_is_repeatable_and_the_control_is_not(world):
     assert abs(np.mean(rp["sonar"])) < 0.3
 
 
-@pytest.mark.xfail(strict=True, reason="data: the Primavera coordinate in event_register.csv is 8 m outside barri 70, "
-                   "so events.py sees no host. Fix the coordinate (Oscar), then remove this xfail.")
-def test_register_venues_resolve():
-    """Data check on the team's register: a venue marked ok must sit inside a barri or clearly outside the city
-    (> 100 m from every barri). A point a few metres outside a polygon is a coordinate slip, not an outside venue."""
+def test_every_register_venue_has_a_host_and_a_reason():
+    """Data check on the team's register (data/public/event_register.csv): the venue rule gives every venue a host,
+    and any venue a polygon does not contain is either a city-edge artefact (< 100 m) or a venue outside Barcelona."""
     geo = EV.load_geometry("data/public/barris.geojson")
     reg = EV.load_register("data/public/event_register.csv")
-    slips = []
-    for _, r in reg[reg["check"] == "ok"].iterrows():
+    for _, r in reg.iterrows():
         d = EV.venue_distances(geo, r["lat"], r["lon"])
-        if not d["host"].any() and d["dist_km"].min() < 0.1:
-            slips.append(f"{r['key']}: {d['dist_km'].min() * 1000:.0f} m from barri {d['dist_km'].idxmin()}")
-    assert not slips, "venues just outside a barri polygon: " + "; ".join(slips)
+        assert d["host"].sum() == 1, r["key"]
+    pv = EV.venue_distances(geo, *reg.set_index("key").loc["primavera", ["lat", "lon"]])
+    gv = EV.venue_distances(geo, *reg.set_index("key").loc["mwc", ["lat", "lon"]])
+    assert pv.index[pv["host"]][0] == "70" and pv.loc["70", "dist_km"] < EV.EDGE_TOLERANCE_KM
+    assert gv.index[gv["host"]][0] == "13" and gv.loc["13", "dist_km"] > EV.EDGE_TOLERANCE_KM

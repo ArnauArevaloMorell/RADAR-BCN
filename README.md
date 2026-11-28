@@ -7,10 +7,22 @@ This file is the technical reference. Everything below is built and tested on sy
 
 | | |
 |---|---|
-| Code runs end to end, 151 tests pass (+1 expected failure flagging a venue coordinate, see `test_events.py`) | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
+| Code runs end to end, 153/153 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
 | Pipeline recovers a planted signal | **Yes**: 7 of 8 planted emerging areas land in the top 10; Spearman 0.53 vs later growth (7 of the top 10 match, ~1.8 expected by chance) |
 | Reads the real Telefónica files | **Yes** (Iteration 2 report): 32 of 32 months, 73 of 73 barris matched, loaders adapted to the monthly delivery |
 | The idea works on real data | **Unknown.** The synthetic generator plants the answer, so recovery shows the code is right, not that spillover predicts anything in Barcelona. That is what 1.4.7 will test |
+
+## This branch: everything in one place (28/11/2026)
+
+All team branches are merged here: `iteration-3-runner` (Pol: Iteration 3 runner, critical periods), `events_test`
+(Oscar: event rings and placebo, `events.py`, notebook 07), `events_affectation` (Oriol: daily event impact model,
+`event_impact.py`, the event list) and `porposals_test` (Oriol: learned-weight experiments, not blind). Work here from now on.
+
+- **Event venues** follow one rule (`docs/EVENT_VENUES.md`): host = the barri that contains the venue, else the
+  nearest one. Primavera Sound / Cruïlla → 70 el Besòs i el Maresme; Fira Gran Via (L'Hospitalet) → 13 la Marina de
+  Port as the gateway barri; Fira Montjuïc stays in 11 el Poble-sec.
+- **Confidentiality:** only `outputs/synthetic/` may be committed, and `test_confidentiality.py` fails if a committed
+  notebook still carries output of a real run. Clear outputs before committing.
 
 ## Iteration 3: one command (WBS 1.4.1 - 1.4.10)
 
@@ -82,7 +94,7 @@ Sónar, Sant Joan, Festa de Gràcia, La Mercè; rows marked `verify` need a date
 |---|---|
 | Day catalogue | every day typed: ordinary weekday / weekend, holiday, critical period, event (`day_catalogue.csv`) |
 | Window uplift | per barri and window: visitors per resident vs weekday-matched ordinary days around it, beyond the city |
-| Sanity check | can the data see Primavera Sound at the Fòrum (69) and the Festa de Gràcia (31)? If not, it sees nothing |
+| Sanity check | can the data see Primavera Sound at the Fòrum (70) and the Festa de Gràcia (31)? If not, it sees nothing |
 | Cross-year | Easter 2024 vs Easter 2023, summer 2025 vs summer 2024, ... relative to the city, next to the old Jan-Aug view |
 | Years look alike? | spread of the year-on-year change across barris, average vs peaks, and whether changes persist |
 | Barri catalogue | what drives each barri's peaks (summer, Christmas, Easter, an event, weekends, none), from 2023-2024 only |
@@ -113,7 +125,7 @@ An area is **eligible for ranking** if it is not in *S*, has ≥ 5,000 residents
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                      # 151 tests + 1 xfail, ~2 min
+python -m pytest -q                      # 153 tests, ~2 min
 jupyter nbconvert --to notebook --execute --inplace 04_spillover_indicator.ipynb     # spillover, synthetic mode
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb    # index + 2025 validation, synthetic mode
 ```

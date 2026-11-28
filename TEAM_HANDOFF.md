@@ -25,7 +25,7 @@ zips yet.** So every number in `outputs/synthetic/` is fake: it proves the code 
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                                                                    # 151 tests + 1 xfail, ~2 min
+python -m pytest -q                                                                    # 153 tests, ~2 min
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb      # index, validation, clusters, map (synthetic)
 jupyter nbconvert --to notebook --execute --inplace 06_outlook_and_drivers.ipynb       # recalculation + outlook (synthetic)
 ```

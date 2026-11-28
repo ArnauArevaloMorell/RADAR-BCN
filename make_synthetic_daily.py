@@ -3,7 +3,7 @@
 NOT real data. It uses the real public population and plants a known story, so run_periods.py can be checked:
   * PEAK_RISERS: their Easter and summer peaks grow faster than the city every year (2023 -> 2024 -> 2025).
     The signal check must find them; their Jan-Aug average barely moves (other months compensate).
-  * Primavera Sound lifts barri 69 (Diagonal Mar i el Front Marítim) and the Festa de Gràcia lifts barri 31.
+  * Primavera Sound lifts barri 70 (el Besòs i el Maresme, home of the Parc del Fòrum) and the Festa de Gràcia lifts barri 31.
   * CHRISTMAS_BARRIS peak at Christmas, BEACH_BARRIS in summer, barri 03 also at weekends.
   * Every barri gets a random, NON-persistent shock in each window instance (noise the method must not chase).
 """
@@ -62,7 +62,7 @@ def make_daily(pop: pd.DataFrame, cal: pd.DataFrame, seed: int = 5, start="2023-
         if r["key"] in ("summer", "easter"):
             mult[isin(PEAK_RISERS)] *= 1.30 ** (y - 2023)                    # the planted persistent signal
         if r["key"] == "primavera":
-            mult[isin(["69"])] *= 2.0
+            mult[isin(["70"])] *= 2.0
         if r["key"] == "festa_gracia":
             mult[isin(["31"])] *= 1.8
         lam[:, m] *= mult[:, None]

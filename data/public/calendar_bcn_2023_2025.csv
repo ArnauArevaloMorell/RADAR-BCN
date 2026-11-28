@@ -50,9 +50,9 @@ period,summer,Estiu (juliol-agost),2025-07-01,2025-08-31,city,team definition,ok
 event,mwc,Mobile World Congress,2023-02-27,2023-03-02,city,event website,verify
 event,mwc,Mobile World Congress,2024-02-26,2024-02-29,city,event website,verify
 event,mwc,Mobile World Congress,2025-03-03,2025-03-06,city,event website,verify
-event,primavera,Primavera Sound,2023-05-31,2023-06-04,69,event website (Parc del Fòrum),verify
-event,primavera,Primavera Sound,2024-05-29,2024-06-02,69,event website (Parc del Fòrum),verify
-event,primavera,Primavera Sound,2025-06-04,2025-06-08,69,event website (Parc del Fòrum),verify
+event,primavera,Primavera Sound,2023-05-31,2023-06-04,70,event website (Parc del Fòrum; barri 70 per Ajuntament listing and venue rule in docs/EVENT_VENUES.md),ok
+event,primavera,Primavera Sound,2024-05-29,2024-06-02,70,event website (Parc del Fòrum; barri 70 per Ajuntament listing and venue rule in docs/EVENT_VENUES.md),ok
+event,primavera,Primavera Sound,2025-06-04,2025-06-08,70,event website (Parc del Fòrum; barri 70 per Ajuntament listing and venue rule in docs/EVENT_VENUES.md),ok
 event,sonar,Sónar,2023-06-15,2023-06-17,city,event website,verify
 event,sonar,Sónar,2024-06-13,2024-06-15,city,event website,verify
 event,sonar,Sónar,2025-06-12,2025-06-14,city,event website,verify

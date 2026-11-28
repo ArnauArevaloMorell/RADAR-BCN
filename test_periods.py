@@ -103,7 +103,7 @@ def test_catalogue_finds_the_planted_types_without_reading_2025(syn, pop):
     cb = PR.barri_catalogue(syn["ws"], wk, syn["b"], syn["cat"], names, upto_year=2024)
     assert all(cb.loc[c, "type"].startswith("Christmas") for c in CHRISTMAS_BARRIS)
     assert sum(cb.loc[c, "type"].startswith("Summer") for c in BEACH_BARRIS if c != "03") >= 2
-    assert cb.loc["69", "type"] == "event: Primavera Sound" and cb.loc["31", "type"] == "event: Festa de Gràcia"
+    assert cb.loc["70", "type"] == "event: Primavera Sound" and cb.loc["31", "type"] == "event: Festa de Gràcia"
     assert (cb["type"] == "no marked peak").sum() >= 40                 # most barris have no special driver
     ws2 = syn["ws"].copy()
     ws2.loc[ws2["year"] == 2025, "rel_uplift"] = 9.0                      # poison 2025
