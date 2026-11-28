@@ -120,3 +120,18 @@ def test_iris_codes_are_read_as_codes_even_when_many_requests_have_no_location(t
     t, rep = O.aggregate_iris([f], KEYS)
     assert sorted(t["barri"]) == ["01", "31", "73"] and t["day"].unique().tolist() == ["2026-01-05"]
     assert any("diagnostics" in r for r in rep)
+
+
+def test_airbnb_calendar_gives_the_share_of_nights_already_taken_per_barri(tmp_path):
+    lst = tmp_path / "2025-03-10_listings.csv.gz"
+    with gzip.open(lst, "wt", encoding="utf-8") as fh:
+        pd.DataFrame({"id": ["1", "2", "3"], "neighbourhood_cleansed": ["la Barceloneta", "la Barceloneta", "el Raval"]}).to_csv(fh, index=False)
+    cal = tmp_path / "2025-03-10_calendar.csv.gz"
+    with gzip.open(cal, "wt", encoding="utf-8") as fh:
+        pd.DataFrame({"listing_id": ["1", "2", "3", "1", "2", "9"], "date": ["2025-04-01"] * 3 + ["2025-04-02"] * 2 + ["2025-04-01"],
+                      "available": ["f", "t", "f", "f", "f", "f"], "price": ["$1"] * 6}).to_csv(fh, index=False)
+    g, _ = O.aggregate_airbnb_calendar(cal, lst, KEYS)
+    g = g.set_index(["day", "barri"])
+    assert g.loc[("2025-04-01", "03"), "listings"] == 2 and g.loc[("2025-04-01", "03"), "unavailable_share"] == 0.5
+    assert g.loc[("2025-04-02", "03"), "unavailable_share"] == 1.0 and g.loc[("2025-04-01", "01"), "unavailable_share"] == 1.0
+    assert (g["snapshot"] == "2025-03-10").all() and "price" not in g.columns

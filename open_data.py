@@ -405,6 +405,45 @@ def aggregate_airbnb(listings: Path, reviews: Path | None, keys: dict) -> tuple[
     return t, months, rep
 
 
+def _snapshot(path: Path) -> str:
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", Path(path).name)
+    return m.group(1) if m else ""
+
+
+def listing_barri(listings: Path, keys: dict) -> pd.Series:
+    """listing id -> barri code, from one snapshot's listings file."""
+    df = read_any(listings)
+    nb, lid = _col(df, "neighbourhood_cleansed", "neighbourhood"), _col(df, "id")
+    if nb is None or lid is None:
+        return pd.Series(dtype=str)
+    s = pd.Series(to_code(df[nb], keys).to_numpy(), index=df[lid].astype(str).to_numpy())
+    return s.dropna()
+
+
+def aggregate_airbnb_calendar(calendar: Path, listings: Path, keys: dict, chunk: int = 2_000_000) -> tuple[pd.DataFrame, list[str]]:
+    """Per (snapshot, future day, barri): listings in the calendar and the share of them NOT available that night
+    (booked or blocked by the host). Known on the snapshot date, so it can be a forward-looking signal: the share of
+    nights already taken in a barri weeks before a peak. Only listing counts and shares (public data, CC BY 4.0)."""
+    lb = listing_barri(listings, keys)
+    snap = _snapshot(calendar)
+    parts, n = [], 0
+    for c in pd.read_csv(calendar, usecols=lambda x: x in ("listing_id", "date", "available"), dtype=str, chunksize=chunk):
+        n += len(c)
+        c["barri"] = c["listing_id"].map(lb)
+        c = c.dropna(subset=["barri"])
+        c["taken"] = c["available"].str.lower().isin(["f", "false", "0"])
+        parts.append(c.groupby(["date", "barri"]).agg(listings=("taken", "size"), taken=("taken", "sum")))
+    rep = [f"Airbnb calendar {Path(calendar).name}: {n} listing-nights, {len(lb)} listings with a barri"]
+    if not parts:
+        return pd.DataFrame(), rep
+    g = pd.concat(parts).groupby(level=[0, 1]).sum().reset_index()
+    g["unavailable_share"] = (g["taken"] / g["listings"]).round(4)
+    g.insert(0, "snapshot", snap)
+    g = g.rename(columns={"date": "day"})[["snapshot", "day", "barri", "listings", "unavailable_share"]]
+    rep.append(f"  days {g['day'].min()} to {g['day'].max()}, {g['barri'].nunique()} barris")
+    return g, rep
+
+
 def step_aggregate(years=YEARS):
     import spillover as sp
     pop = sp.load_population(ROOT / "data" / "public" / "Padro_population_by_neighbourhood_2023_2025.csv")
@@ -448,14 +487,33 @@ def step_aggregate(years=YEARS):
     lst = sorted(ab.glob("*listings.csv*")) if ab.exists() else []
     if lst:
         rv = sorted(ab.glob("*reviews.csv*"))
-        t, m, rep = aggregate_airbnb(lst[-1], rv[-1] if rv else None, keys)
-        report += rep
-        if len(t):
+        snaps = []
+        for i, f in enumerate(lst):                              # every snapshot: supply and licences over time
+            t, m, rep = aggregate_airbnb(f, rv[-1] if (rv and i == len(lst) - 1) else None, keys)
+            report += rep
+            if len(t):
+                snaps.append(t.assign(snapshot=_snapshot(f)))
+            if len(m):                                           # reviews history from the latest snapshot
+                m.to_csv(OUT / "airbnb_reviews_barri_month.csv", index=False)
+                report.append(f"-> airbnb_reviews_barri_month.csv: {len(m)} rows, months {m['month'].min()} to {m['month'].max()}")
+        if snaps:
+            t = pd.concat(snaps, ignore_index=True)
             t.to_csv(OUT / "airbnb_barri.csv", index=False)
-            report.append(f"-> airbnb_barri.csv: {len(t)} barris, {int(t['listings'].sum())} listings (snapshot {lst[-1].name[:10]})")
-        if len(m):
-            m.to_csv(OUT / "airbnb_reviews_barri_month.csv", index=False)
-            report.append(f"-> airbnb_reviews_barri_month.csv: {len(m)} rows, months {m['month'].min()} to {m['month'].max()}")
+            report.append(f"-> airbnb_barri.csv: {t['snapshot'].nunique()} snapshots, {t['barri'].nunique()} barris")
+        cals = []
+        for cf in sorted(ab.glob("*calendar.csv*")):
+            same = [f for f in lst if _snapshot(f) == _snapshot(cf)]
+            if not same:
+                report.append(f"Airbnb calendar {cf.name}: NOT USED, no listings file of the same snapshot date")
+                continue
+            g, rep = aggregate_airbnb_calendar(cf, same[0], keys)
+            report += rep
+            if len(g):
+                cals.append(g)
+        if cals:
+            g = pd.concat(cals, ignore_index=True)
+            g.to_csv(OUT / "airbnb_calendar_barri_day.csv.gz", index=False, compression="gzip")
+            report.append(f"-> airbnb_calendar_barri_day.csv.gz: {g['snapshot'].nunique()} snapshots, {len(g)} rows")
     (OUT / "open_data_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
     log("\n".join(report) if report else "Nothing to aggregate: run --step download first.")
     log(f"\nReport: {OUT / 'open_data_report.txt'} (paste it back if any source says NOT USED)")
