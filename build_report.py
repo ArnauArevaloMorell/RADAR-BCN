@@ -177,6 +177,8 @@ def build(mode: str, team: str) -> Path:
     m, h = cv.get("mean") or {}, cv.get("hotspots") or {}
     c0 = (cv.get("compare") or {}).get(f"{M} - Static map") or {}
     br, rk = (f3 or {}).get("brier") or {}, (f3 or {}).get("rank_vs_b2") or {}
+    proven = lambda e: e["verdict"] == "caused" or (e.get("second") or {}).get("verdict") == "supported"
+    n_proven = sum(proven(e) for e in ((ev or {}).get("events") or {}).values())
     caused = sorted([e for e in ((ev or {}).get("events") or {}).values() if e["verdict"] == "caused" and e["host_effect_pct"] is not None],
                     key=lambda e: -e["host_effect_pct"])
     L = []
@@ -199,7 +201,7 @@ def build(mode: str, team: str) -> Path:
     if caused:
         e0 = caused[0]
         key.append(f"Placebo tests prove what events add: {E(e0['name'])} adds <b>{e0['host_effect_pct']:+.0f}%</b> visitors to "
-                   f"{nm(e0['host'])} beyond comparable days without it ({len(caused)} events proven).")
+                   f"{nm(e0['host'])} beyond comparable days without it ({n_proven} events proven).")
     model = "v3" if (f3 or {}).get("better_than_v2") else "v2"
     L.append(f'''<section class="cover"><div class="kick">Telefónica data challenge · UPC · UPF</div><h1>RADAR·BCN</h1>
 <p class="sub">A crowd forecast for Barcelona's 73 barris: before every peak, which barris will be busier than their own average day, by how much, and what to do.</p>
@@ -264,12 +266,15 @@ def build(mode: str, team: str) -> Path:
     if ev:
         rows = [{"event": E(e["name"]), "venue barri": nm(e["host"]) if e["host"] else "city-wide", "editions": len(e["editions"]),
                  "effect on the venue barri": f'{e["host_effect_pct"]:+.0f}%' if e["host_effect_pct"] is not None else "–",
-                 "verdict": E(e["verdict"]), "footprint barris": len(e["footprint"]),
+                 "verdict": "proven" if proven(e) else E(e["verdict"]),
+                 "test": "every edition" if e["verdict"] == "caused" else "combined" if proven(e) else "–",
+                 "footprint barris": len(e["footprint"] or (e.get("second") or {}).get("footprint") or {}),
                  "expected by chance": e["chance_footprint"] if e["chance_footprint"] is not None else "–"}
                 for e in sorted(ev["events"].values(), key=lambda e: -(e["host_effect_pct"] if e["host_effect_pct"] is not None else -1e9))]
-        R.append(table(rows, ["event", "venue barri", "editions", "effect on the venue barri", "verdict", "footprint barris", "expected by chance"],
+        R.append(table(rows, ["event", "venue barri", "editions", "effect on the venue barri", "verdict", "test", "footprint barris", "expected by chance"],
                        ("editions", "effect on the venue barri", "footprint barris", "expected by chance")))
-        R.append('<p class="note">Effect = % more visitors per resident than on comparable days without the event, beyond the barris more than 5 km away, minus the placebo median.</p>')
+        R.append('<p class="note">Effect = % more visitors per resident than on comparable days without the event, beyond the barris more than 5 km away, minus the placebo median. '
+                 'Test: "every edition" = stands out separately in every edition (rules fixed before the run); "combined" = editions pooled with Fisher\'s method at a 10% false-discovery rate, city-wide events read on their own, added after the first run.</p>')
     else:
         R.append(missing("event footprints", "python run_events.py"))
     R.append("<h3>4.5 Do complaints follow the crowds?</h3>")
