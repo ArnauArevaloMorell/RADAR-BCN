@@ -21,7 +21,7 @@ Data in `data/telefonica/`: the tourism zip (`output_limite_legal_turismo_v2.zip
 ```
 git pull
 python run_all.py
-open outputs/real/dashboard/RADAR-BCN.html outputs/real/report/RADAR-BCN_report.html
+open outputs/real/dashboard/RADAR-BCN.html
 ```
 
 About ten minutes: v1, v2, v3, events, impact (if the IRIS table is there), dashboard and report. It never seals.

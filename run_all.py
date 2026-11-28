@@ -51,8 +51,8 @@ def main():
         if r.returncode != 0:
             sys.exit(f"Step {name} failed (exit {r.returncode}). Fix it and rerun with --only {name},...")
         print(f"   done in {time.time() - t1:.0f} s", flush=True)
-    print(f"\nAll done in {time.time() - t0:.0f} s. Open outputs/{args.mode}/dashboard/RADAR-BCN.html and "
-          f"outputs/{args.mode}/report/RADAR-BCN_report.html")
+    print(f"\nAll done in {time.time() - t0:.0f} s.\n  The dashboard (the product): open outputs/{args.mode}/dashboard/RADAR-BCN.html\n"
+          f"  Optional, a written report generated from the same results: outputs/{args.mode}/report/RADAR-BCN_report.html")
     if args.mode == "real":
         print("Derived from confidential Telefonica data: share only as agreed (risk R10).")
 
