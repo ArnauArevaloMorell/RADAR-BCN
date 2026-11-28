@@ -108,3 +108,15 @@ def test_airbnb_page_parser_finds_the_latest_barcelona_snapshot():
 def test_licence_classes():
     assert O.license_class("HUTB-001234") == "licence number" and O.license_class("") == "no licence number"
     assert O.license_class("Exempt") == "exempt"
+
+
+def test_iris_codes_are_read_as_codes_even_when_many_requests_have_no_location(tmp_path):
+    f = tmp_path / "2026_IRIS.csv"
+    n = 10
+    pd.DataFrame({"TIPUS": ["Incidència"] * n, "AREA": ["Neteja"] * n, "ANY_DATA_ALTA": ["2026"] * n,
+                  "MES_DATA_ALTA": ["1"] * n, "DIA_DATA_ALTA": ["5"] * n,
+                  "CODI_BARRI": ["1", "", "", "", "73", "", "", "", "", "31"],       # 60% without a location
+                  "BARRI": ["el Raval", "", "", "", "Vallbona", "", "", "", "", "la Vila de Gràcia"]}).to_csv(f, index=False)
+    t, rep = O.aggregate_iris([f], KEYS)
+    assert sorted(t["barri"]) == ["01", "31", "73"] and t["day"].unique().tolist() == ["2026-01-05"]
+    assert any("diagnostics" in r for r in rep)

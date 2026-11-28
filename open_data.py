@@ -37,7 +37,7 @@ OUT = ROOT / "data" / "public" / "open"
 CKAN = "https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id="
 AIRBNB_PAGE = "https://insideairbnb.com/get-the-data/"
 UA = {"User-Agent": "RADAR-BCN open-data fetcher (research)"}
-YEARS = (2023, 2024, 2025)
+YEARS = (2023, 2024, 2025, 2026)       # 2026: IRIS after the Telefonica data, to check the sealed forecasts
 DATASETS = {
     "iris": "iris",
     "hut": "habitatges-us-turistic",
@@ -177,7 +177,8 @@ def to_code(values: pd.Series, keys: dict) -> pd.Series:
     """Barri codes '01'..'73' from a code column (1-2 digits) or from names."""
     v = values.astype(str).str.strip()
     num = pd.to_numeric(v, errors="coerce")
-    if num.notna().mean() > 0.9:
+    filled = v.ne("") & v.str.lower().ne("nan")
+    if filled.any() and num[filled].notna().mean() > 0.9:          # a code column (empty cells = no location)
         return num.map(lambda x: f"{int(x):02d}" if pd.notna(x) and 1 <= x <= 73 else None)
     return v.map(lambda s: keys.get(C.name_key(s)))
 
@@ -210,6 +211,7 @@ def aggregate_iris(paths: list[Path], keys: dict, years=YEARS, chunksize: int = 
         use = [c for c in cols if c.strip().upper() in IRIS_COLS]
         rep.append(f"IRIS {Path(p).name}: encoding {enc}, separator '{sep}'; columns {cols}")
         n_rows, kept = 0, 0
+        diag = {"barri": 0, "date": 0, "year": 0, "sample": []}
         for df in pd.read_csv(p, sep=sep, encoding=enc, usecols=use, dtype=str, keep_default_na=False, chunksize=chunksize):
             n_rows += len(df)
             bc = _col(df, "CODI_BARRI", "BARRI_CODI", "CODI BARRI") or _col(df, "BARRI", "NOM_BARRI")
@@ -229,10 +231,18 @@ def aggregate_iris(paths: list[Path], keys: dict, years=YEARS, chunksize: int = 
                                 "type": df[tipus].str.strip() if tipus else "", "area": df[area].str.strip() if area else ""})
             ok = out["barri"].notna() & day.dt.year.isin(years)
             kept += int(ok.sum())
+            diag["barri"] += int(out["barri"].notna().sum())
+            diag["date"] += int(day.notna().sum())
+            diag["year"] += int(day.dt.year.isin(years).sum())
+            if not diag["sample"]:
+                diag["sample"] = df[bc].head(5).tolist()
             parts.append(out[ok].groupby(["day", "barri", "type", "area"]).size().rename("requests").reset_index())
         else:
             rep.append(f"  barri from '{bc}', type from '{tipus}', area from '{area}': {kept} of {n_rows} rows "
                        f"({kept / max(n_rows, 1):.1%}) matched a barri and one of the years {list(years)}")
+            rep.append(f"  diagnostics: barri code found {diag['barri'] / max(n_rows, 1):.1%}, valid date "
+                       f"{diag['date'] / max(n_rows, 1):.1%}, year in range {diag['year'] / max(n_rows, 1):.1%}; "
+                       f"first barri values {diag['sample']}")
     if not parts:
         return pd.DataFrame(columns=["day", "barri", "type", "area", "requests"]), rep
     t = pd.concat(parts).groupby(["day", "barri", "type", "area"])["requests"].sum().reset_index()
