@@ -65,6 +65,20 @@ About 2-4 minutes. Read `outputs/real/events_product/EVENTS_SHEET.md`: for each 
 beyond comparable days without it (placebo test), and which other barris does it fill in every edition. Rules in
 `event_config.json`, committed before this run: do not change them after reading the sheet.
 
+## 1d · Model v3: a weekly, probabilistic forecast (run once, report whatever it says)
+
+```
+git pull
+python run_forecast_v3.py
+python build_dashboard.py
+```
+
+About 2-3 minutes. Read `outputs/real/forecast_v3/V3_SHEET.md`. The verdict is tested on every ordinary week of
+2024-2025, which no model has been scored on before: (a) does v3 rank the barris better than last year's pattern,
+and (b) are its probabilities ("72% chance of +25% above its average day") better than seasonal climatology, with a
+calibration table. Rules in `forecast_v3_config.json`, committed before this run. Seal with
+`python run_forecast_v3.py --seal` once committed, then commit and push SEALED_FORECASTS.md.
+
 ## 2 · Seal the forecasts (once the dates are right)
 
 Telefónica holds data after August 2025, so they can score our forecasts on windows we have never seen. Sealing

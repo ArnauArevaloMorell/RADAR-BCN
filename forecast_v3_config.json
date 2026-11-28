@@ -1,0 +1,20 @@
+{
+  "_readme": "RADAR model v3: a weekly, probabilistic crowd forecast (run_forecast_v3.py, forecast_v3.py). Fixed on 28/11/2026 BEFORE any v3 result and before ANY weekly score of any model on real data existed. Known at this point: the 2024-2025 critical-window results of v1 and v2 (seen many times, so they are only a secondary check here). The primary test is on the ordinary weeks of 2024-2025, which no model has ever been scored on. One real run, reported whatever it says; changing a value afterwards is tuning and needs a Follow-up Register entry.",
+  "fixed_on": "2026-11-28",
+  "base_config": "forecast_v2_config.json",
+  "v3_changes": {
+    "1_neighbours": "ly_nb: the inverse-distance weighted mean of the last-year pattern (beyond the city, every past edition) of the barris whose centroid is within neighbour_km, the barri itself left out. A small barri's own last year is noisy; its neighbours' is not.",
+    "2_international_pattern": "ly_intl: the barri's own last-year pattern measured on international visitors only (the segment with the most repeatable calendar), next to the pattern of all no-regional visitors.",
+    "3_probabilities": "for every forecast, the chance that the barri ends at least hotspot_pct above its average day. From the same model's out-of-fold predictions on the training windows only (grouped by window, k folds): margin over the threshold divided by the barri's own error spread (shrunk to the city's with 20 pseudo-windows), then a logistic calibration per window kind (week, period, event) fitted on those out-of-fold rows. Only out-of-fold rows with at least one earlier edition are used (as every evaluated and sealed forecast has one); rows from the first data year, with no last year, have errors several times larger."
+  },
+  "neighbour_km": 2.0,
+  "oof_folds": 5,
+  "hotspot_pct": 25,
+  "eval_primary": "weeks",
+  "_eval_primary": "every Monday-Sunday week whose start is in 2024 or 2025 (data to 31 Aug 2025), rated barris, at the primary lead (14 days); also 7 and 28 days, reported.",
+  "success_rule_v3": "BOTH: (a) ranking: mean over the 2024-2025 weeks of the Spearman across rated barris, v3 minus B2 (own last year), 90% bootstrap interval over weeks above 0; (b) probabilities: Brier skill score of the hotspot probability against climatology (each barri's share of earlier weeks above the threshold, known at the cutoff), 90% bootstrap interval over weeks above 0. Reported, not part of the rule: v3 minus v2 on weeks; all models on the 26 critical windows (already seen); the calibration table.",
+  "climatology": "SEASONAL climatology, the standard weather reference: for barri j at cutoff c, (hotspot weeks + 1) / (weeks + 2) over its earlier weeks (ended before c) that start within 21 days of the same calendar date. The flat climatology (all earlier weeks) is reported too.",
+  "live_weeks": 16,
+  "_live": "the sealed v3 file forecasts every week starting in the 16 weeks after the data end, plus the sealed critical windows, with the hotspot probability. Separate file and seal; the v1 and v2 seals are untouched.",
+  "_amended": "28/11/2026, on SYNTHETIC data only, before any real run: (1) the first draft compared against flat climatology, which ignores the season and is trivially beaten (skill +0.77 on synthetic data); the reference is now seasonal climatology. (2) The first draft took probabilities straight from the pooled error sample and was badly calibrated on synthetic data (30-40% forecasts came true 2-5% of the time); probabilities are now calibrated on out-of-fold rows of the training data, per barri error spread. (3) Calibrating on every out-of-fold row mixed in the first data year (no last year, errors several times larger), so the spread was overestimated; calibration now uses only rows with at least one earlier edition."
+}
