@@ -2,6 +2,18 @@
   "_readme": "Sealed forecasts (run_forecast.py). The forecast settings themselves come from forecast_config.json; this file only says which future windows to forecast and which long leads to backtest for their expected accuracy (exploratory).",
   "horizon_end": "2026-08-31",
   "model": "RADAR",
-  "check_leads_days": [56, 112, 224],
-  "decimals": 2
+  "check_leads_days": [
+    56,
+    112,
+    224,
+    336
+  ],
+  "decimals": 2,
+  "quality_max_ratio": 2.0,
+  "_quality": "A barri whose level relative to the city doubles or halves between the same month of consecutive years is flagged as a data break: kept in the forecast file but left out of the rankings (forecast.quality_flags). Fixed on 28/11/2026 before any sealed window could be scored.",
+  "confidence": {
+    "high": 0.4,
+    "medium": 0.25
+  },
+  "_confidence": "label of each sealed window from the backtest Spearman at the nearest tested lead: high >= 0.4, medium >= 0.25, low otherwise"
 }

@@ -104,6 +104,8 @@ def build(mode: str) -> Path:
                "verdict": {"success": fj.get("success"), "radar": fj.get("radar_spearman"), "b2": fj.get("b2_spearman"),
                            "paired": fj.get("paired_vs_b2"), "lead": cfg["primary_lead_days"], "definition": cfg["visitors_primary"]},
                "seal": {"sha256": (fj.get("live") or {}).get("sha256"), "data_end": (fj.get("live") or {}).get("data_end")},
+               "quality": (fj.get("live") or {}).get("quality_flagged", []),
+               "confidence": (fj.get("live") or {}).get("confidence", {}),
                "topk": cfg["top_k"], "geo": simplified_geometry(ROOT / "data" / "public" / "barris.geojson")}
     out = ROOT / "outputs" / mode / "dashboard"
     out.mkdir(parents=True, exist_ok=True)
@@ -133,7 +135,7 @@ main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
 .card h2{font-size:15px;margin:0 0 4px}.card p.note{color:var(--ink2);margin:0 0 10px;font-size:13px}
 svg.map{width:100%;height:auto;display:block}svg.map path{stroke:var(--card);stroke-width:.6;cursor:pointer}
-svg.map path.host{stroke:var(--ink);stroke-width:1.6}svg.map path.sel{stroke:var(--accent);stroke-width:2.2}
+svg.map path.host{stroke:var(--ink);stroke-width:1.6}svg.map path.qf{stroke:var(--ink2);stroke-width:1.2;stroke-dasharray:3 2}svg.map path.sel{stroke:var(--accent);stroke-width:2.2}
 .legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);margin-top:8px;flex-wrap:wrap}
 .legend .bar{height:10px;width:180px;border-radius:3px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px}main>section{min-width:0}
@@ -164,7 +166,7 @@ th{color:var(--ink2);font-weight:600}td.num,th.num{text-align:right;font-variant
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent);
-const $=id=>document.getElementById(id), N=D.names, ELIG=new Set(D.eligible);
+const $=id=>document.getElementById(id), N=D.names, ELIG=new Set(D.eligible), QF=new Set(D.quality||[]);
 const fmt=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+v.toFixed(1)+'%';
 if(D.mode==='synthetic')$('badge').innerHTML='<span class="badge">SYNTHETIC DATA — not a finding</span>';
 // theme
@@ -195,24 +197,24 @@ function data(){const w=cur(),L=w.leads[$('lead').value||Object.keys(w.leads)[0]
 function color(v,m){if(v==null)return getComputedStyle(document.documentElement).getPropertyValue('--na');const t=Math.max(-1,Math.min(1,v/m));const up=getComputedStyle(document.documentElement).getPropertyValue('--up').trim(),dn=getComputedStyle(document.documentElement).getPropertyValue('--down').trim();
  return `color-mix(in srgb, ${t>=0?up:dn} ${Math.round(Math.abs(t)*100)}%, ${getComputedStyle(document.documentElement).getPropertyValue('--card').trim()})`}
 function draw(){const {w,L,val,mf,ma}=data();const vs=Object.entries(val).filter(([c,v])=>v!=null&&ELIG.has(c)).map(([c,v])=>Math.abs(v)).sort((a,b)=>a-b);const m=vs.length?Math.max(1,vs[Math.floor(vs.length*.95)]):1;
- Object.entries(paths).forEach(([c,p])=>{p.style.fill=ELIG.has(c)?color(val[c],m):getComputedStyle(document.documentElement).getPropertyValue('--na');p.classList.toggle('host',w.host.includes(c));p.classList.toggle('sel',c===SEL)});
+ Object.entries(paths).forEach(([c,p])=>{p.style.fill=ELIG.has(c)?color(val[c],m):getComputedStyle(document.documentElement).getPropertyValue('--na');p.classList.toggle('host',w.host.includes(c));p.classList.toggle('qf',QF.has(c));p.classList.toggle('sel',c===SEL)});
  const vt={forecast:'Forecast rise beyond the city',actual:'Actual rise beyond the city',error:'Forecast minus actual (beyond the city)'}[VIEW];
  $('maptitle').textContent=`${w.label} — ${vt}`;
- $('mapnote').textContent=(w.group==='sealed'?`Sealed forecast, ${Object.keys(w.leads)[0]} days ahead of the window. `:`Backtest: forecast ${$('lead').value} days ahead with data available then. `)+`City-wide shift: forecast ${fmt(mf)}`+(w.group==='backtest'?`, actual ${fmt(ma)}`:'')+`. Outlined: event venue barri. Grey: under 5,000 residents (not rated).`;
+ $('mapnote').textContent=(w.group==='sealed'?`Sealed forecast, ${Object.keys(w.leads)[0]} days ahead of the window. `:`Backtest: forecast ${$('lead').value} days ahead with data available then. `)+`City-wide shift: forecast ${fmt(mf)}`+(w.group==='backtest'?`, actual ${fmt(ma)}`:'')+`. Outlined: event venue barri. Grey: under 5,000 residents (not rated).`+(QF.size?` Dashed: data-quality warning (${QF.size}), left out of the ranking.`:'');
  $('legend').innerHTML=`<span>${VIEW==='error'?'forecast too low':'rises less'}</span><span class="bar" style="background:linear-gradient(90deg,var(--down),var(--card),var(--up))"></span><span>${VIEW==='error'?'forecast too high':'rises more'}</span><span>±${m.toFixed(0)} pp</span>`;
  kpis(w,L);topList(w,L,mf,ma)}
 function kpis(w,L){let h='';if(w.group==='backtest'&&L.score){const r=L.score.RADAR||{},b=L.score['B2 own last year']||{};
  h=`<div class="kpi"><b>${(r.spearman??0).toFixed(2)}</b><span>RADAR rank correlation</span></div><div class="kpi"><b>${(b.spearman??0).toFixed(2)}</b><span>last-year pattern alone</span></div><div class="kpi"><b>${r.topk==null?'–':Math.round(r.topk*D.topk)+'/'+D.topk}</b><span>top-${D.topk} risers caught (chance ≈ ${Math.round(D.topk*D.topk/D.eligible.length)})</span></div>`}
  else{const lead=+Object.keys(w.leads)[0];const ev=D.evidence.filter(e=>e.model==='RADAR');const near=ev.reduce((a,e)=>Math.abs(e.lead-lead)<Math.abs(a.lead-lead)?e:a,ev[0]||{lead:0,spearman:0});
- h=`<div class="kpi"><b>${lead}</b><span>days ahead (from ${D.seal.data_end})</span></div><div class="kpi"><b>${near?near.spearman.toFixed(2):'–'}</b><span>backtest correlation at ${near?near.lead:'–'} days</span></div><div class="kpi"><b>${w.model.split(' ')[0]}</b><span>model used</span></div>`}
+ h=`<div class="kpi"><b>${lead}</b><span>days ahead (from ${D.seal.data_end})</span></div><div class="kpi"><b>${near?near.spearman.toFixed(2):'–'}</b><span>backtest correlation at ${near?near.lead:'–'} days</span></div><div class="kpi"><b>${(D.confidence[w.target]||'–')}</b><span>confidence</span></div>`}
  $('kpis').innerHTML=h}
-function topList(w,L,mf,ma){const codes=Object.keys(L.forecast).filter(c=>ELIG.has(c));const tf=codes.sort((a,b)=>L.forecast[b]-L.forecast[a]).slice(0,D.topk);
+function topList(w,L,mf,ma){const codes=Object.keys(L.forecast).filter(c=>ELIG.has(c)&&!(w.group==='sealed'&&QF.has(c)));const tf=codes.sort((a,b)=>L.forecast[b]-L.forecast[a]).slice(0,D.topk);
  const act=L.actual||{};const truth=new Set(Object.keys(act).filter(c=>ELIG.has(c)&&act[c]!=null).sort((a,b)=>act[b]-act[a]).slice(0,D.topk));
  $('toptitle').textContent=`Top ${D.topk} forecast risers`;$('topnote').textContent=w.group==='backtest'?'✓ = really among the top risers in this window.':'Ranked by forecast rise over each barri’s own level in the last 4 weeks of data; vs city removes the city-wide shift.';
  const mx=Math.max(...tf.map(c=>Math.abs(L.forecast[c]-mf)),1);
  $('top').innerHTML=`<tr><th>#</th><th>Barri</th><th class="num">Forecast</th><th class="num">vs city</th>${w.group==='backtest'?'<th class="num">Actual</th><th></th>':''}</tr>`+tf.map((c,i)=>`<tr><td>${i+1}</td><td class="barcell"><i style="width:${Math.max(4,100*Math.max(0,L.forecast[c]-mf)/mx)}%"></i>${N[c]}${w.host.includes(c)?' ★':''}</td><td class="num">${fmt(L.forecast[c])}</td><td class="num">${(L.forecast[c]-mf>0?'+':'')+(L.forecast[c]-mf).toFixed(1)} pp</td>${w.group==='backtest'?`<td class="num">${fmt(act[c])}</td><td>${truth.has(c)?'<span class="ok">✓</span>':''}</td>`:''}</tr>`).join('')}
 function tip(e,c){const {w,L}=data();const t=$('tip');const f=L.forecast[c],a=(L.actual||{})[c],s=(L.seasonal||{})[c];
- t.innerHTML=`<b>${N[c]}</b>${ELIG.has(c)?'':' <span class="small">(not rated)</span>'}<br>Forecast ${fmt(f)}${s!=null?` · last-year pattern ${fmt(s)}`:''}${w.group==='backtest'?`<br>Actual ${fmt(a)}`:''}`;
+ t.innerHTML=`<b>${N[c]}</b>${ELIG.has(c)?'':' <span class="small">(not rated)</span>'}${QF.has(c)?'<br><span class="small">⚠ data-quality warning: its level vs the city doubles or halves between years (data break), left out of rankings</span>':''}<br>Forecast ${fmt(f)}${s!=null?` · last-year pattern ${fmt(s)}`:''}${w.group==='backtest'?`<br>Actual ${fmt(a)}`:''}`;
  t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=(e.clientY+14)+'px'}
 function profile(c){const lead=String(D.verdict.lead);const rows=[...D.windows].sort((x,y)=>(x.start||'').localeCompare(y.start||'')).map(w=>{const L=w.leads[lead]||w.leads[Object.keys(w.leads)[0]];return {w,f:L.forecast[c],a:(L.actual||{})[c]}}).filter(r=>r.f!=null);
  const mx=Math.max(...rows.map(r=>Math.max(Math.abs(r.f),Math.abs(r.a||0))),1),bw=Math.max(8,Math.floor(940/rows.length)),h=180,z=h/2;

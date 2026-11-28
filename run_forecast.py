@@ -140,10 +140,14 @@ def live_block(prim: dict, cal: pd.DataFrame, cfg: dict, names, out_dir: Path, a
     lf["eligible"] = lf["barri"].isin(elig)
     lf["forecast_pct"] = pct(lf["radar"]).round(lc["decimals"])
     lf["seasonal_naive_pct"] = pct(lf["b2"]).round(lc["decimals"])
-    lf["rank"] = lf[lf["eligible"]].groupby("target")["forecast_pct"].rank(ascending=False, method="first")
+    qf = F.quality_flags(p, lc["quality_max_ratio"])
+    qf.assign(name=qf["barri"].map(names)).round(1).to_csv(out_dir.parent / "tables" / "data_quality_flags.csv", index=False)
+    lf["quality_flag"] = lf["barri"].isin(set(qf["barri"]))
+    rated = lf["eligible"] & ~lf["quality_flag"]
+    lf["rank"] = lf[rated].groupby("target")["forecast_pct"].rank(ascending=False, method="first")
     lf = lf.sort_values(["start", "target", "barri"])
     cols = ["target", "key", "kind", "start", "end", "lead", "barri", "name", "eligible", "host", "has_last_year",
-            "model_used", "forecast_pct", "seasonal_naive_pct", "rank"]
+            "quality_flag", "model_used", "forecast_pct", "seasonal_naive_pct", "rank"]
     out_dir.mkdir(parents=True, exist_ok=True)
     f = out_dir / "live_forecasts.csv"
     lf[cols].to_csv(f, index=False, float_format=f"%.{lc['decimals']}f", lineterminator="\n", encoding="utf-8")
@@ -152,25 +156,36 @@ def live_block(prim: dict, cal: pd.DataFrame, cfg: dict, names, out_dir: Path, a
     rows = []
     for t, g in lf.groupby("target", sort=False):
         L = int(g["lead"].iloc[0]); n = near(L)
-        top = g[g["eligible"]].nsmallest(5, "rank")
+        top = g[g["rank"].notna()].nsmallest(5, "rank")
+        rho = float(acc.loc[n, "RADAR"])
+        conf = "high" if rho >= lc["confidence"]["high"] else "medium" if rho >= lc["confidence"]["medium"] else "low"
         rows.append({"window": t, "dates": f"{g['start'].iloc[0]} - {g['end'].iloc[0]}", "days ahead": L,
                      "model": g["model_used"].iloc[0].split(" ")[0],
-                     "expected Spearman": round(float(acc.loc[n, "RADAR"]), 2), "tested at (days)": int(n),
+                     "expected Spearman": round(rho, 2), "tested at (days)": int(n), "confidence": conf,
                      "top 5 forecast risers": "; ".join(f"{a} ({b:+.0f}%)" for a, b in zip(top["name"], top["forecast_pct"]))})
     sheet = ["## Sealed forecasts: every critical window from the data end to " + lc["horizon_end"], "",
-             f"Forecast from data up to {p.days[-1]:%d %b %Y} only. Each % is the barri's forecast uplift over its own level in "
-             "the last 4 weeks of data; the rank inside each window is what the backtest scores. File `live/live_forecasts.csv`, sha256 `{digest}`. "
+             f"Forecast from data up to {p.days[-1]:%d %b %Y} only. Each % is the barri's forecast uplift over its latest "
+             "ordinary level (its last 28 ordinary days, mostly June 2025); the rank inside each window is what the backtest "
+             f"scores. File `live/live_forecasts.csv`, sha256 `{digest}`. "
              "`python run_forecast.py --seal` records this fingerprint in SEALED_FORECASTS.md; anyone with the data can "
              "check out that commit, rerun and get the same fingerprint, then score the forecasts on the real windows.", "",
              X.md_table(pd.DataFrame(rows)), "",
              "Expected accuracy by lead, with the anchor rule of the sealed forecasts (mean Spearman over the 2024-2025 windows; "
              "exploratory, not the fixed backtest above):", "",
-             X.md_table(acc.round(3).reset_index()), ""]
+             X.md_table(acc.round(3).reset_index()), "",
+             f"**Data quality.** {len(qf)} barris change their level relative to the city by more than "
+             f"{lc['quality_max_ratio']:g}x between the same month of two years; such a jump is a break in the data, not "
+             "tourism. They stay in the file (`quality_flag`) but are left out of every ranking.", ""]
+    if len(qf):
+        sheet += [X.md_table(qf.assign(barri=qf["barri"].map(names)).round(0)), ""]
+    sheet += [
+    ]
     if unverified and not args.exclude_unverified:
         sheet += [f"Dates still to verify before sealing: {', '.join(unverified)} (calendar column `check`).", ""]
     return {"sheet": sheet, "n_windows": int(lf["target"].nunique()), "file": str(f), "sha256": digest,
             "windows": lf.drop_duplicates("target")[["target", "start", "end", "lead"]].astype(str).to_dict(orient="records"),
-            "unverified": unverified, "data_end": f"{p.days[-1]:%Y-%m-%d}"}
+            "unverified": unverified, "data_end": f"{p.days[-1]:%Y-%m-%d}", "quality_flagged": sorted(qf["barri"]),
+            "confidence": {r["window"]: r["confidence"] for r in rows}}
 
 
 def seal(live: dict, cfg_hash: str, args):

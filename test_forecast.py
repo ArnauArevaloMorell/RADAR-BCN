@@ -159,3 +159,15 @@ def test_seal_is_refused_for_synthetic_runs(tmp_path, monkeypatch):
     RF.seal({"sha256": "x", "unverified": [], "n_windows": 1, "windows": [], "data_end": "2025-08-31"}, "abc",
             types.SimpleNamespace(mode="synthetic", exclude_unverified=False))
     assert (ROOT / "SEALED_FORECASTS.md").read_text(encoding="utf-8") == before
+
+
+def test_a_data_break_is_flagged_and_seasonal_shapes_are_not():
+    p, _ = toy_panel()
+    assert F.quality_flags(p).empty                       # repeated summer/Easter shapes are not breaks
+    L2 = p.L.copy()
+    j = p.barris.index("05")
+    L2[p.days >= pd.Timestamp("2025-01-01"), j] += np.log(3.0)       # the barri's level triples overnight
+    p2 = F.Panel(p.days, p.barris, L2, p.Lc, p.intl, p.weekday, p.ordinary, p.pop)
+    q = F.quality_flags(p2)
+    assert q["barri"].tolist() == ["05"]
+    assert q.loc[0, "first_month"] == "2025-01" and q.loc[0, "largest_change_pct"] > 150

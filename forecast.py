@@ -348,3 +348,33 @@ def live_forecast(p: Panel, past: pd.DataFrame, future: pd.DataFrame, anchor_day
                                  "radar": preds["RADAR"], "b2": preds["B2 own last year"],
                                  "model_used": "RADAR" if n_rows >= 200 else "B2 (too little training at this lead)"}))
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+# =========================================================================== data quality
+def quality_flags(p: Panel, max_ratio: float = 2.0) -> pd.DataFrame:
+    """Barris whose level relative to the city changes by more than `max_ratio` (either way) between the same month
+    of consecutive years. Tourism shifts a barri's share of the city gradually; a doubling or halving in a month is
+    almost always a break in the data (antenna or assignment change), and it would dominate any forecast built on
+    last year's pattern. Returns one row per flagged barri: months flagged, the largest change and when.
+    Ratios only, no counts."""
+    rel = pd.DataFrame(p.L - p.Lc[:, None], index=p.days, columns=p.barris)
+    m = rel.groupby([rel.index.year, rel.index.month]).median()
+    m.index.names = ["year", "month"]
+    full = rel.groupby([rel.index.year, rel.index.month]).size()
+    m = m[full.reindex(m.index).to_numpy() >= 20]                       # months with at least 20 days of data
+    rows = []
+    for (y, mo) in m.index:
+        if (y - 1, mo) not in m.index:
+            continue
+        d = m.loc[(y, mo)] - m.loc[(y - 1, mo)]
+        for b, v in d[np.abs(d) > np.log(max_ratio)].items():
+            rows.append({"barri": b, "month": f"{y}-{mo:02d}", "change_vs_city_pct": (np.exp(v) - 1) * 100})
+    if not rows:
+        return pd.DataFrame(columns=["barri", "months_flagged", "first_month", "last_month", "largest_change_pct"])
+    r = pd.DataFrame(rows)
+    r["abs"] = r["change_vs_city_pct"].abs()
+    out = (r.sort_values("month").groupby("barri")
+             .agg(months_flagged=("month", "size"), first_month=("month", "first"), last_month=("month", "last"))
+             .join(r.loc[r.groupby("barri")["abs"].idxmax()].set_index("barri")["change_vs_city_pct"]
+                   .rename("largest_change_pct")))
+    return out.reset_index().sort_values("months_flagged", ascending=False).reset_index(drop=True)

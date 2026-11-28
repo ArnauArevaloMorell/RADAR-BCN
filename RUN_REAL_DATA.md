@@ -36,6 +36,8 @@ Telefónica holds data after August 2025, so they can score our forecasts on win
 records only the SHA-256 fingerprint of the forecast file, plus the code commit, in `SEALED_FORECASTS.md`; the
 numbers stay on your laptop. Anyone with the data can check out that commit, rerun and get the same fingerprint.
 
+0. Read the **Data quality** table in `FORECAST_SHEET.md`: barris whose level relative to the city doubles or halves
+   between years are flagged as data breaks and left out of the rankings. Tell the team which ones and when.
 1. Check the future windows in `data/public/calendar_bcn_2023_2025.csv` whose `check` is `verify` (today: Mercè
    2025, ISE 2026, Marató 2026). Correct the dates and set `check` to `ok`, commit; or leave them out with
    `--exclude-unverified`.
