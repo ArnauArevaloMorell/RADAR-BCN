@@ -1,0 +1,7 @@
+{
+  "_readme": "Sealed forecasts (run_forecast.py). The forecast settings themselves come from forecast_config.json; this file only says which future windows to forecast and which long leads to backtest for their expected accuracy (exploratory).",
+  "horizon_end": "2026-08-31",
+  "model": "RADAR",
+  "check_leads_days": [56, 112, 224],
+  "decimals": 2
+}

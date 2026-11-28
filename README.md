@@ -11,12 +11,14 @@ Which barris are becoming touristified before it shows in the usual numbers? Bui
 | Monthly index (pressure, growth, visitor mix, spillover; equal weights) vs baseline | Built, run on real data: **no better than chance** in the 2023–24 weight check and the 2025 validation. Half-year averages blur the signal |
 | New approach: critical periods on daily data (Christmas, Easter, summer, events) | Built and run once on real data. **Easter and summer came out below ordinary days**, which points at Regional visitors (mostly commuters) swamping the measure |
 | Which visitors count (`run_decision.py`, run on real data 28/11) | No definition chosen: the test compared peaks with June/September and March/May, which are high season too. It did confirm the commuter effect: in every holiday window the Regional share falls 4-6 points and the international share rises 5-8. **Year-on-year growth does not persist under any definition** (Spearman negative in 10 of 12 checks) |
-| **Core now: RADAR peak forecast** (`run_forecast.py`) | Forecast each barri's uplift in the next critical window 7-28 days ahead from this year's level and last year's shape for the same window; backtested on every 2024-2025 window against three baselines. Settings and success rule fixed in `forecast_config.json` before the real run. Step by step: [`RUN_REAL_DATA.md`](RUN_REAL_DATA.md) |
+| **Core: RADAR peak forecast** (`run_forecast.py`) | **Run on real data 28/11.** 14 days ahead, RADAR ranks which barris rise most in a critical window with Spearman 0.47 over 26 windows of 2024-2025 (0.63 for Easter, summer and Christmas); about half of its top-10 forecast risers are real top-10 risers (chance 15%). Same picture at 7 and 28 days and for every visitor definition. The pre-registered test (RADAR beats each barri's own last-year pattern with the 90% interval above 0) is **not met at 14 days** (+0.04, [-0.01, +0.09]); it is met at 7 days (+0.08, [+0.03, +0.13]), reported, not used to choose. Finding: **a barri's tourist calendar repeats; its growth does not** |
+| Sealed forecasts Sep 2025 - Aug 2026 | `run_forecast.py` forecasts every critical window after the data end; `--seal` records the SHA-256 of the forecast file in [`SEALED_FORECASTS.md`](SEALED_FORECASTS.md) so Telefónica can score them on data we have not seen |
+| Dashboard | `build_dashboard.py`: one offline HTML file with the map, forecast vs actual for every backtest window, the sealed forecasts and the evidence |
 | Event effects (host barri, reach by distance, placebo test) | Built and tested on synthetic data; venue rule in [`docs/EVENT_VENUES.md`](docs/EVENT_VENUES.md) |
 | Clusters, risk map, profile sheets, outlook | Built (`run_iteration3.py`, notebook 06), on the monthly index |
-| Recommended action levels, dashboard, final notebook, report | Not started: they depend on which approach survives the real data |
+| Recommended action levels, final notebook, report | Not started |
 
-Tests: `python -m pytest -q` (165 tests, ~2 min, synthetic data and fake files in the real layout).
+Tests: `python -m pytest -q` (168 tests, ~2.5 min, synthetic data and fake files in the real layout).
 
 ## Rules
 
@@ -38,7 +40,8 @@ python -m pytest -q
 
 | Command | What | Real-data inputs |
 |---|---|---|
-| `python run_forecast.py [--check]` | **RADAR peak forecast**: backtest on every 2024-2025 critical window, verdict against the fixed rule | tourism zip, code map |
+| `python run_forecast.py [--check] [--seal]` | **RADAR peak forecast**: backtest on every 2024-2025 critical window, verdict against the fixed rule, sealed forecasts to Aug 2026 | tourism zip, code map |
+| `python build_dashboard.py` | the dashboard (`outputs/real/dashboard/RADAR-BCN.html`, local only) | outputs of `run_forecast.py` |
 | `python run_decision.py [--check]` | which visitors count: critical periods under 4 definitions, decision sheet | tourism zip, code map |
 | `python run_periods.py [--visitors X]` | critical periods on daily data (one definition) | tourism zip, code map; daily mobility optional |
 | `python run_iteration3.py` | monthly index, weight check, 2025 validation, ranking, clusters, map, profile sheets | monthly mobility, tourism zip |
@@ -61,7 +64,7 @@ Add `--mode synthetic` to any runner to check it end to end on fake data. Real-d
 |---|---|
 | Reading the data | `telefonica_io.py` streaming reader · `codes.py` barri codes (8/9 digits, checked against names) · `tourism.py` T1/T2/T4/T5 loaders · `aggregate_mobility.py`, `aggregate_mobility_daily.py` · `profile_telefonica.py` |
 | Monthly index | `indicators.py` pressure, growth, mix · `spillover.py` · `eti.py` index, baseline, rankings · `validation.py` · `pipeline.py` · `clusters.py` · `riskmap.py` · `outlook.py` · `iteration3.py` + `run_iteration3.py` + `iteration3_config.json` |
-| Peak forecast | `forecast.py` + `run_forecast.py` + `forecast_config.json` |
+| Peak forecast | `forecast.py` + `run_forecast.py` + `forecast_config.json` (fixed before the real run) + `live_config.json` (sealed forecasts) · `build_dashboard.py` · `SEALED_FORECASTS.md` |
 | Daily approach | `periods.py` + `run_periods.py` + `periods_config.json` · `run_decision.py` + `decision_criteria.json` |
 | Events | `events.py` (venue → host barri, rings, placebo, decay, flows) · `build_notebook_07.py` |
 | Public data | `data/public/`: Padró 2023–2025, barri boundaries (CC BY 4.0), calendar of periods and events, venue register, sourced event list (`events_bcn_2023_2025.csv`) |

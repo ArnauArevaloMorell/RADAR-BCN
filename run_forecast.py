@@ -98,12 +98,115 @@ def fig_scatter(bt: pd.DataFrame, target: str, lead: int, eligible, names, path,
     fig.tight_layout(); fig.savefig(path, dpi=160, facecolor=X.SURFACE); plt.close(fig)
 
 
+# =========================================================================== live forecasts and seal
+def sha(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def git_head():
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True,
+                               text=True).stdout.strip() != ""
+        return head, dirty
+    except OSError:
+        return "", True
+
+
+def live_block(prim: dict, cal: pd.DataFrame, cfg: dict, names, out_dir: Path, args) -> dict:
+    lc = json.loads((ROOT / "live_config.json").read_text(encoding="utf-8"))
+    p = prim["panel"]
+    wins = PR.windows(cal)
+    future = F.live_targets(wins, p.days[-1], lc["horizon_end"])
+    unverified = future.loc[future.get("check", pd.Series("", index=future.index)) == "verify", "target"].tolist()
+    if args.exclude_unverified:
+        future = future[~future["target"].isin(unverified)]
+    if future.empty:
+        return {"sheet": [], "n_windows": 0}
+    log(f"    live forecasts for {len(future)} windows after {p.days[-1]:%Y-%m-%d}" +
+        (f" ({len(unverified)} with dates to verify: {', '.join(unverified)})" if unverified else ""))
+    past = F.targets(wins, p.days[0], p.days[-1])
+    # expected accuracy at long leads (exploratory: these leads were not part of the fixed backtest)
+    # same anchor rule as the live forecasts (latest ordinary days when the cutoff sits inside a period), every lead
+    leads = sorted(set(cfg["leads_days"]) | set(lc["check_leads_days"]))
+    exL = pd.concat([F.examples(p, past, L, cfg["anchor_days"], cfg["min_window_coverage"], fallback=True) for L in leads],
+                    ignore_index=True)
+    scL = F.score(F.backtest(exL, cfg["eval_years"], cfg["ridge_alpha"], tuple(cfg["eval_kinds"])), prim["eligible"], cfg["top_k"])
+    acc = F.summary(scL)
+    acc = acc[acc["model"].isin(["RADAR", "B2 own last year"])].pivot_table(index="lead", columns="model", values="spearman")
+    lf = F.live_forecast(p, past, future, cfg["anchor_days"], cfg["min_window_coverage"], cfg["ridge_alpha"])
+    elig = set(prim["eligible"])
+    lf["name"] = lf["barri"].map(names)
+    lf["eligible"] = lf["barri"].isin(elig)
+    lf["forecast_pct"] = pct(lf["radar"]).round(lc["decimals"])
+    lf["seasonal_naive_pct"] = pct(lf["b2"]).round(lc["decimals"])
+    lf["rank"] = lf[lf["eligible"]].groupby("target")["forecast_pct"].rank(ascending=False, method="first")
+    lf = lf.sort_values(["start", "target", "barri"])
+    cols = ["target", "key", "kind", "start", "end", "lead", "barri", "name", "eligible", "host", "has_last_year",
+            "model_used", "forecast_pct", "seasonal_naive_pct", "rank"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    f = out_dir / "live_forecasts.csv"
+    lf[cols].to_csv(f, index=False, float_format=f"%.{lc['decimals']}f", lineterminator="\n", encoding="utf-8")
+    digest = sha(f)
+    near = lambda L: acc.index[np.argmin(np.abs(acc.index.to_numpy() - L))]
+    rows = []
+    for t, g in lf.groupby("target", sort=False):
+        L = int(g["lead"].iloc[0]); n = near(L)
+        top = g[g["eligible"]].nsmallest(5, "rank")
+        rows.append({"window": t, "dates": f"{g['start'].iloc[0]} - {g['end'].iloc[0]}", "days ahead": L,
+                     "model": g["model_used"].iloc[0].split(" ")[0],
+                     "expected Spearman": round(float(acc.loc[n, "RADAR"]), 2), "tested at (days)": int(n),
+                     "top 5 forecast risers": "; ".join(f"{a} ({b:+.0f}%)" for a, b in zip(top["name"], top["forecast_pct"]))})
+    sheet = ["## Sealed forecasts: every critical window from the data end to " + lc["horizon_end"], "",
+             f"Forecast from data up to {p.days[-1]:%d %b %Y} only. Each % is the barri's forecast uplift over its own level in "
+             "the last 4 weeks of data; the rank inside each window is what the backtest scores. File `live/live_forecasts.csv`, sha256 `{digest}`. "
+             "`python run_forecast.py --seal` records this fingerprint in SEALED_FORECASTS.md; anyone with the data can "
+             "check out that commit, rerun and get the same fingerprint, then score the forecasts on the real windows.", "",
+             X.md_table(pd.DataFrame(rows)), "",
+             "Expected accuracy by lead, with the anchor rule of the sealed forecasts (mean Spearman over the 2024-2025 windows; "
+             "exploratory, not the fixed backtest above):", "",
+             X.md_table(acc.round(3).reset_index()), ""]
+    if unverified and not args.exclude_unverified:
+        sheet += [f"Dates still to verify before sealing: {', '.join(unverified)} (calendar column `check`).", ""]
+    return {"sheet": sheet, "n_windows": int(lf["target"].nunique()), "file": str(f), "sha256": digest,
+            "windows": lf.drop_duplicates("target")[["target", "start", "end", "lead"]].astype(str).to_dict(orient="records"),
+            "unverified": unverified, "data_end": f"{p.days[-1]:%Y-%m-%d}"}
+
+
+def seal(live: dict, cfg_hash: str, args):
+    if args.mode != "real":
+        log("Not sealed: only real-data forecasts are sealed."); return
+    if not live.get("sha256"):
+        log("Not sealed: no live forecasts."); return
+    if live["unverified"] and not args.exclude_unverified:
+        log("Not sealed: some windows still have dates to verify. Fix them in the calendar (check = ok) or rerun with "
+            "--exclude-unverified."); return
+    head, dirty = git_head()
+    if dirty or not head:
+        log("Not sealed: commit your changes first, so the seal points at the exact code that made the forecasts."); return
+    cal_sha = sha(ROOT / "data" / "public" / "calendar_bcn_2023_2025.csv")[:12]
+    stamp = pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M UTC")
+    block = [f"## Sealed {stamp}", "",
+             f"- sha256 of `outputs/real/forecast/live/live_forecasts.csv`: `{live['sha256']}`",
+             f"- code commit `{head}` · forecast_config sha256 `{cfg_hash[:12]}` · calendar sha256 `{cal_sha}` · data up to {live['data_end']}",
+             f"- {live['n_windows']} windows: " + ", ".join(f"{w['target']} ({w['start']} to {w['end']}, {w['lead']} days ahead)"
+                                                         for w in live["windows"]), ""]
+    path = ROOT / "SEALED_FORECASTS.md"
+    head_txt = path.read_text(encoding="utf-8") if path.exists() else ""
+    path.write_text(head_txt.rstrip("\n") + "\n\n" + "\n".join(block), encoding="utf-8")
+    log(f"Sealed. Fingerprint added to {path.name}: commit and push it (it holds no numbers, only the fingerprint).")
+
+
 # =========================================================================== main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=("real", "synthetic"), default="real")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--periods-config", default="periods_config.json")
+    ap.add_argument("--seal", action="store_true",
+                    help="record the fingerprint of the live forecasts in SEALED_FORECASTS.md (real mode, committed code)")
+    ap.add_argument("--exclude-unverified", action="store_true",
+                    help="leave out future windows whose dates are still marked verify in the calendar")
     args = ap.parse_args()
     t0 = time.time()
     raw = CONFIG.read_bytes()
@@ -168,6 +271,9 @@ def main():
     if show:
         fig_scatter(bt, show, lead, prim["eligible"], names, figd / f"forecast_vs_actual_{show}.png", syn)
 
+    # live (sealed) forecasts for the windows after the data end
+    live = live_block(prim, cal, cfg, names, out / "live", args)
+
     # sheet
     L = [f"# RADAR peak forecast · backtest ({args.mode} data)", ""]
     if syn:
@@ -219,13 +325,19 @@ def main():
               X.md_table(pd.DataFrame({"barri": top["barri"].map(names), "forecast %": pct(top["RADAR"]).round(1),
                                        "actual %": pct(top["y"]).round(1),
                                        "real top": ["✓" if x in top_true else "" for x in top["barri"]]})), ""]
+    L += live["sheet"]
     L += ["Percentages, correlations and ranks only; no visitor counts. Derived from confidential data: share only as "
           "agreed (risk R10).", ""]
     (out / "FORECAST_SHEET.md").write_text("\n".join(L), encoding="utf-8")
     (out / "forecast.json").write_text(json.dumps(X.to_jsonable({
         "mode": args.mode, "config_sha256": cfg_hash, "config_unchanged": clean, "success": success,
         "radar_spearman": radar_rho, "b2_spearman": b2_rho, "paired_vs_b2": pr, "coefficients": coefs.to_dict(),
+        "live": {k: v for k, v in live.items() if k != "sheet"},
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
+    if live.get("sha256"):
+        log(f"Live forecasts for {live['n_windows']} windows: {live['file']}\n    sha256 {live['sha256']}")
+    if args.seal:
+        seal(live, cfg_hash, args)
     log(f"\nDone in {time.time() - t0:.0f} s. Verdict: {'SUCCESS' if success else 'NOT MET'}. Read {out / 'FORECAST_SHEET.md'}")
     if not syn:
         log("Derived from confidential Telefonica data: share it only as agreed (risk R10).")

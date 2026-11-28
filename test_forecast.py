@@ -116,3 +116,46 @@ def test_runner_writes_the_sheet_and_no_counts(synthetic_run):
     for f in (synthetic_run / "tables").glob("*.csv"):
         cols = [c.lower() for c in pd.read_csv(f, nrows=1).columns]
         assert not any(k in c for c in cols for k in ("visitors", "trips", "count", "population", "level")), f.name
+
+
+def test_live_forecast_covers_future_windows_from_the_last_data_day_only():
+    p, wins = toy_panel()
+    fut = pd.DataFrame({"key": ["summer"], "kind": ["period"], "year": [2026], "start": [pd.Timestamp("2026-07-01")],
+                        "end": [pd.Timestamp("2026-08-31")], "scope": ["city"], "check": ["ok"]})
+    allw = pd.concat([wins.assign(check="ok"), fut], ignore_index=True)
+    future = F.live_targets(allw, p.days[-1], "2026-08-31")
+    assert future["target"].tolist() == ["summer_2026"]
+    assert future["a_start"].iloc[0] == pd.Timestamp("2025-07-01")
+    assert future["lead"].iloc[0] == (pd.Timestamp("2026-07-01") - pd.Timestamp("2025-09-01")).days
+    lf = F.live_forecast(p, F.targets(wins, p.days[0], p.days[-1]), future)
+    assert len(lf) == len(p.barris) and lf["radar"].notna().all()
+    # the barris with the biggest summer shape last year are forecast to rise most
+    from scipy.stats import spearmanr
+    ly = F.examples(p, F.targets(wins, p.days[0], p.days[-1], weeks=False), lead=14).query("target == 'summer_2025'")
+    assert spearmanr(lf.set_index("barri")["radar"].reindex(ly["barri"]), ly["y"])[0] > 0.8
+
+
+def test_dashboard_builds_from_the_synthetic_run_and_carries_no_counts(synthetic_run):
+    import build_dashboard as BD
+    f = BD.build("synthetic")
+    html = f.read_text(encoding="utf-8")
+    payload = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0].replace("<\\/", "</"))
+    assert payload["mode"] == "synthetic" and len(payload["geo"]["features"]) == 73
+    assert any(w["group"] == "sealed" for w in payload["windows"]) and any(w["group"] == "backtest" for w in payload["windows"])
+    keys = set()
+    def walk(x):
+        if isinstance(x, dict):
+            keys.update(x.keys()); [walk(v) for v in x.values()]
+        elif isinstance(x, list):
+            [walk(v) for v in x]
+    walk({k: v for k, v in payload.items() if k not in ("names", "geo")})
+    assert not any(k in str(c).lower() for c in keys for k in ("visitors", "trips", "count", "population"))
+
+
+def test_seal_is_refused_for_synthetic_runs(tmp_path, monkeypatch):
+    import run_forecast as RF
+    import types
+    before = (ROOT / "SEALED_FORECASTS.md").read_text(encoding="utf-8")
+    RF.seal({"sha256": "x", "unverified": [], "n_windows": 1, "windows": [], "data_end": "2025-08-31"}, "abc",
+            types.SimpleNamespace(mode="synthetic", exclude_unverified=False))
+    assert (ROOT / "SEALED_FORECASTS.md").read_text(encoding="utf-8") == before

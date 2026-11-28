@@ -16,20 +16,41 @@ python -m pip install pandas numpy scipy scikit-learn matplotlib geopandas shape
 Data in `data/telefonica/`: the tourism zip (`output_limite_legal_turismo_v2.zip`) and the code map
 (`mobility_monthly_od_codemap.csv`, made by `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv`).
 
-## 1 · RADAR peak forecast (current core)
+## 1 · RADAR peak forecast and dashboard (current core)
 
 ```
-python run_forecast.py --check
+git pull
 python run_forecast.py
-cat outputs/real/forecast/FORECAST_SHEET.md
+python build_dashboard.py
+open outputs/real/dashboard/RADAR-BCN.html
 ```
 
-Backtests the forecast on every 2024–2025 critical window (Easter, summer, Christmas, 15 recurring events) at 7, 14
-and 28 days ahead, for four visitor definitions, and gives a verdict against the rule fixed in
-`forecast_config.json` (RADAR must beat each barri's own last-year uplift, with a bootstrap interval above 0).
-Figures in `outputs/real/forecast/figures/`.
+`run_forecast.py` backtests the forecast on every 2024–2025 critical window at 7, 14 and 28 days ahead for four
+visitor definitions, gives the verdict against the rule fixed in `forecast_config.json`, and forecasts every
+critical window from September 2025 to August 2026 (`outputs/real/forecast/live/live_forecasts.csv`).
+Read `outputs/real/forecast/FORECAST_SHEET.md`.
 
-## 2 · Which visitors count (done 28/11)
+## 2 · Seal the forecasts (once the dates are right)
+
+Telefónica holds data after August 2025, so they can score our forecasts on windows we have never seen. Sealing
+records only the SHA-256 fingerprint of the forecast file, plus the code commit, in `SEALED_FORECASTS.md`; the
+numbers stay on your laptop. Anyone with the data can check out that commit, rerun and get the same fingerprint.
+
+1. Check the future windows in `data/public/calendar_bcn_2023_2025.csv` whose `check` is `verify` (today: Mercè
+   2025, ISE 2026, Marató 2026). Correct the dates and set `check` to `ok`, commit; or leave them out with
+   `--exclude-unverified`.
+2. Seal and publish the fingerprint:
+
+```
+python run_forecast.py --seal --exclude-unverified
+git add SEALED_FORECASTS.md
+git commit -m "Seal RADAR forecasts Sep 2025 - Aug 2026"
+git push
+```
+
+Keep `outputs/real/forecast/live/live_forecasts.csv` exactly as it is (it is what the fingerprint proves).
+
+## 3 · Which visitors count (done 28/11)
 
 ```
 python run_decision.py

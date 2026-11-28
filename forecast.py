@@ -36,6 +36,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 MODELS = ("B0 no change", "B1 city last year", "B2 own last year", "RADAR")
+FALLBACK_DAYS = 120         # sealed forecasts: how far back to look for the barri's latest ordinary days
 
 
 # =========================================================================== panels
@@ -92,14 +93,21 @@ def window_level(p: Panel, start, end, min_cov: float) -> tuple[np.ndarray, floa
     return lv, lc
 
 
-def anchor_level(p: Panel, cutoff, anchor_days: int, wcounts: np.ndarray) -> tuple[np.ndarray, float]:
-    """Weekday-matched mean over the ordinary days in [cutoff - anchor_days, cutoff - 1]: (barri, city)."""
+def anchor_level(p: Panel, cutoff, anchor_days: int, wcounts: np.ndarray, fallback: bool = False) -> tuple[np.ndarray, float]:
+    """Weekday-matched mean over the ordinary days in [cutoff - anchor_days, cutoff - 1]: (barri, city).
+    fallback=True: when fewer than 7 of those days are ordinary (the cutoff sits inside a period, e.g. at the end of
+    August), use the last `anchor_days` ordinary days within the FALLBACK_DAYS before the cutoff instead: the barri's
+    latest normal level. Used by the sealed forecasts and their accuracy check, never by the pre-registered backtest."""
     i1 = p.idx(cutoff) - 1
     i0 = i1 - anchor_days + 1
     if i0 < 0 or i1 >= len(p.days):
         return np.full(len(p.barris), np.nan), np.nan
     sel = np.arange(i0, i1 + 1)
-    sel = sel[p.ordinary[sel]]
+    if fallback and p.ordinary[sel].sum() < 7:
+        far = np.arange(max(0, i1 - FALLBACK_DAYS + 1), i1 + 1)
+        sel = far[p.ordinary[far]][-anchor_days:]
+    else:
+        sel = sel[p.ordinary[sel]]
     if len(sel) < 7:
         return np.full(len(p.barris), np.nan), np.nan
     wd = p.weekday[sel]
@@ -148,14 +156,15 @@ def targets(wins: pd.DataFrame, first_day, last_day, weeks: bool = True) -> pd.D
     return t.reset_index(drop=True)
 
 
-def examples(p: Panel, tg: pd.DataFrame, lead: int, anchor_days: int = 28, min_cov: float = 0.8) -> pd.DataFrame:
+def examples(p: Panel, tg: pd.DataFrame, lead: int, anchor_days: int = 28, min_cov: float = 0.8,
+             fallback: bool = False) -> pd.DataFrame:
     """One row per (target, barri) with the target y and the features known at cutoff = start - lead."""
     rows = []
     logpop = np.log(p.pop.to_numpy(float))
     for _, t in tg.iterrows():
         cutoff = t["start"] - pd.Timedelta(days=lead)
         wc = _weekday_counts(p, t["start"], t["end"])
-        anc, anc_c = anchor_level(p, cutoff, anchor_days, wc)
+        anc, anc_c = anchor_level(p, cutoff, anchor_days, wc, fallback)
         if np.all(np.isnan(anc)):
             continue
         lv, lc = window_level(p, t["start"], t["end"], min_cov)
@@ -164,7 +173,7 @@ def examples(p: Panel, tg: pd.DataFrame, lead: int, anchor_days: int = 28, min_c
         tr = np.full(len(p.barris), np.nan); tr_c = np.nan
         if pd.notna(t["a_start"]):
             a_cut = t["a_start"] - pd.Timedelta(days=lead)
-            a_anc, a_anc_c = anchor_level(p, a_cut, anchor_days, wc)
+            a_anc, a_anc_c = anchor_level(p, a_cut, anchor_days, wc, fallback)
             a_lv, a_lc = window_level(p, t["a_start"], t["a_end"], min_cov)
             ly, ly_c = a_lv - a_anc, a_lc - a_anc_c
             tr, tr_c = anc - a_anc, anc_c - a_anc_c
@@ -299,3 +308,43 @@ def paired(sc: pd.DataFrame, a: str, b: str, lead: int, n_boot: int = 4000, seed
     return {"n": int(len(d)), "mean_diff": float(d.mean()) if len(d) else np.nan,
             "ci90": [float(np.quantile(boot, 0.05)), float(np.quantile(boot, 0.95))],
             "wins": int((d > 0).sum()), "losses": int((d < 0).sum())}
+
+
+# =========================================================================== live (sealed) forecasts
+def live_targets(wins: pd.DataFrame, last_day, horizon_end) -> pd.DataFrame:
+    """Critical windows that start after the data end and finish by horizon_end, with their last-year analogue."""
+    w = wins[["key", "kind", "year", "start", "end", "scope"] + (["check"] if "check" in wins else [])].copy()
+    prev = w.set_index(["key", "year"])[["start", "end"]]
+    prev = prev[~prev.index.duplicated()]
+    f = w[(w["start"] > pd.Timestamp(last_day)) & (w["end"] <= pd.Timestamp(horizon_end))].copy()
+    f["target"] = f["key"] + "_" + f["year"].astype(str)
+    a = [prev.loc[(k, y - 1)] if (k, y - 1) in prev.index else None for k, y in zip(f["key"], f["year"])]
+    f["a_start"] = [x["start"] if x is not None else pd.NaT for x in a]
+    f["a_end"] = [x["end"] if x is not None else pd.NaT for x in a]
+    f["lead"] = (f["start"] - (pd.Timestamp(last_day) + pd.Timedelta(days=1))).dt.days
+    return f.drop_duplicates("target").sort_values("start").reset_index(drop=True)
+
+
+def live_forecast(p: Panel, past: pd.DataFrame, future: pd.DataFrame, anchor_days: int = 28, min_cov: float = 0.8,
+                  alpha: float = 3.0) -> pd.DataFrame:
+    """Forecast every future window at its own lead (cutoff = the day after the data end), with RADAR trained on
+    every past window at that same lead. `past` = targets() over the data range (critical windows and weeks)."""
+    out = []
+    for _, t in future.iterrows():
+        L = int(t["lead"])
+        te = examples(p, t.to_frame().T.astype({"start": "datetime64[ns]", "end": "datetime64[ns]",
+                                                  "a_start": "datetime64[ns]", "a_end": "datetime64[ns]"}),
+                      L, anchor_days, min_cov, fallback=True)
+        if te.empty:
+            continue
+        tr = examples(p, past, L, anchor_days, min_cov, fallback=True)
+        tr = tr[tr["end"] < te["cutoff"].iloc[0]] if len(tr) else tr
+        preds = predict_all(tr, te, alpha) if len(tr) else {"RADAR": te["ly"].fillna(te["ly_city"]).fillna(0.0).to_numpy(),
+                                                            "B2 own last year": te["ly"].fillna(te["ly_city"]).fillna(0.0).to_numpy()}
+        n_rows = int(tr.dropna(subset=["y"]).shape[0]) if len(tr) else 0
+        out.append(pd.DataFrame({"target": t["target"], "key": t["key"], "kind": t["kind"], "start": t["start"].date(),
+                                 "end": t["end"].date(), "lead": L, "barri": te["barri"].to_numpy(),
+                                 "host": te["host"].to_numpy(), "has_last_year": te["ly"].notna().to_numpy(),
+                                 "radar": preds["RADAR"], "b2": preds["B2 own last year"],
+                                 "model_used": "RADAR" if n_rows >= 200 else "B2 (too little training at this lead)"}))
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()

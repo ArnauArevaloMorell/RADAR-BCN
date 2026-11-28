@@ -19,3 +19,4 @@ outputs/synthetic/decision/
 .venv/
 venv/
 outputs/synthetic/forecast/
+outputs/synthetic/dashboard/
