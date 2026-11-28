@@ -1,6 +1,9 @@
 # Telefonica data and anything derived from it must never reach GitHub (confidentiality agreement, risk R10)
 data/telefonica/
 outputs/real/
+# Only outputs/synthetic/ may be committed: any other output folder (e.g. outputs/v8_integrated/) is treated as real
+outputs/*
+!outputs/synthetic/
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/

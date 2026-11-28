@@ -10,6 +10,13 @@ import periods as PR
 import spillover as sp
 import tourism as TM
 
+TEST_REGISTER = """key,venue,lat,lon,setting,attendance_per_day,source,check
+primavera,Parc del Forum,41.4100,2.2200,open-air festival site,,test fixture,ok
+festa_gracia,Placa de la Vila de Gracia,41.4036,2.1565,street festival,,test fixture,ok
+sonar,Fira Montjuic,41.3743,2.1500,trade-fair venue,,test fixture,ok
+mwc,Fira Gran Via (L'Hospitalet),41.3544,2.1280,trade-fair venue outside Barcelona,,test fixture,ok
+"""
+
 CFG = dict(ref_days=35, min_window_coverage=0.8, n_placebo=12, min_placebo=8, ring_edges_km=EV.RING_EDGES_KM)
 
 
@@ -19,7 +26,11 @@ def world(tmp_path_factory):
     pop = sp.load_population(pr["paths"]["population"])
     cal = PR.load_calendar(pr["calendar"])
     geo = EV.load_geometry("data/public/barris.geojson")
-    reg = EV.load_register("data/public/event_register.csv")
+    # A fixed register for the tests, so they check the code, not the venue data in
+    # data/public/event_register.csv (which the team edits; see test_register_venues_resolve).
+    reg_path = tmp_path_factory.mktemp("reg") / "event_register.csv"
+    reg_path.write_text(TEST_REGISTER, encoding="utf-8")
+    reg = EV.load_register(reg_path)
     p = ME.write_synthetic_events(tmp_path_factory.mktemp("ev"), pop, cal, geo, reg)
     cmap = C.load_codemap(p["codemap"])
     b, c = PR.daily_panel(TM.load_barrio_day(p["tourism_zip"], cmap), TM.load_city_day(p["tourism_zip"]), pop)
@@ -132,3 +143,18 @@ def test_recurring_event_pattern_is_repeatable_and_the_control_is_not(world):
     rp = EV.repeatability(R["units"], R["summary"]).set_index("key")["spearman_excess"]
     assert rp["primavera"].mean() > 0.4 if hasattr(rp["primavera"], "mean") else rp["primavera"] > 0.4
     assert abs(np.mean(rp["sonar"])) < 0.3
+
+
+@pytest.mark.xfail(strict=True, reason="data: the Primavera coordinate in event_register.csv is 8 m outside barri 70, "
+                   "so events.py sees no host. Fix the coordinate (Oscar), then remove this xfail.")
+def test_register_venues_resolve():
+    """Data check on the team's register: a venue marked ok must sit inside a barri or clearly outside the city
+    (> 100 m from every barri). A point a few metres outside a polygon is a coordinate slip, not an outside venue."""
+    geo = EV.load_geometry("data/public/barris.geojson")
+    reg = EV.load_register("data/public/event_register.csv")
+    slips = []
+    for _, r in reg[reg["check"] == "ok"].iterrows():
+        d = EV.venue_distances(geo, r["lat"], r["lon"])
+        if not d["host"].any() and d["dist_km"].min() < 0.1:
+            slips.append(f"{r['key']}: {d['dist_km'].min() * 1000:.0f} m from barri {d['dist_km'].idxmin()}")
+    assert not slips, "venues just outside a barri polygon: " + "; ".join(slips)

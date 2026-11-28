@@ -15,7 +15,8 @@ zips yet.** So every number in `outputs/synthetic/` is fake: it proves the code 
 
 ## Rules
 
-1. **Confidentiality (risk R10).** Never put the Telefónica zips, anything in `data/telefonica/` or `outputs/real/` on GitHub, chat or email. This pack contains none (checked); `.gitignore` excludes them.
+1. **Confidentiality (risk R10).** Never put the Telefónica zips, anything in `data/telefonica/` or `outputs/real/` on GitHub, chat or email. This pack contains none (checked); `.gitignore` excludes them, and only `outputs/synthetic/` may be committed.
+   **Clear a notebook's outputs before committing it** if it was ever run in real mode (`jupyter nbconvert --clear-output --inplace X.ipynb`): saved output carries results and local paths. `test_confidentiality.py` fails if a committed notebook still has them.
 2. **Do not quote synthetic numbers** in any report as findings. Quote only that the pipeline is built and tested.
 3. **Naming.** Use the Team101C.Name.vX.Y convention for anything you put in Drive (this file: `Team101C.RadarBcnCode.v0.5.zip`). Keep the version in the file name equal to the one inside the document.
 4. **Join on codes, never on names** (names differ between files, e.g. "el Poble-sec" vs "el Poble Sec").
@@ -24,7 +25,7 @@ zips yet.** So every number in `outputs/synthetic/` is fake: it proves the code 
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                                                                    # 122 tests, ~75 s
+python -m pytest -q                                                                    # 151 tests + 1 xfail, ~2 min
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb      # index, validation, clusters, map (synthetic)
 jupyter nbconvert --to notebook --execute --inplace 06_outlook_and_drivers.ipynb       # recalculation + outlook (synthetic)
 ```

@@ -7,7 +7,7 @@ This file is the technical reference. Everything below is built and tested on sy
 
 | | |
 |---|---|
-| Code runs end to end, 134/134 tests pass | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
+| Code runs end to end, 151 tests pass (+1 expected failure flagging a venue coordinate, see `test_events.py`) | **Yes**, on synthetic flows, on fake files in the *real* column layout, and on the real public population file |
 | Pipeline recovers a planted signal | **Yes**: 7 of 8 planted emerging areas land in the top 10; Spearman 0.53 vs later growth (7 of the top 10 match, ~1.8 expected by chance) |
 | Reads the real Telefónica files | **Yes** (Iteration 2 report): 32 of 32 months, 73 of 73 barris matched, loaders adapted to the monthly delivery |
 | The idea works on real data | **Unknown.** The synthetic generator plants the answer, so recovery shows the code is right, not that spillover predicts anything in Barcelona. That is what 1.4.7 will test |
@@ -113,7 +113,7 @@ An area is **eligible for ranking** if it is not in *S*, has ≥ 5,000 residents
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest nbformat nbconvert ipykernel
-python -m pytest -q                      # 134 tests, ~100 s
+python -m pytest -q                      # 151 tests + 1 xfail, ~2 min
 jupyter nbconvert --to notebook --execute --inplace 04_spillover_indicator.ipynb     # spillover, synthetic mode
 jupyter nbconvert --to notebook --execute --inplace 05_index_and_validation.ipynb    # index + 2025 validation, synthetic mode
 ```
