@@ -1,4 +1,7 @@
 """Tests for events.py (FAKE data only). Run: pytest -q test_events.py"""
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -9,6 +12,8 @@ import make_synthetic_events as ME
 import periods as PR
 import spillover as sp
 import tourism as TM
+
+ROOT = Path(__file__).resolve().parent
 
 TEST_REGISTER = """key,venue,lat,lon,setting,attendance_per_day,source,check
 primavera,Parc del Forum,41.4112,2.2254,open-air festival site (8 m outside barri 70: the city-edge case),,test fixture,ok
@@ -170,3 +175,37 @@ def test_every_register_venue_has_a_host_and_a_reason():
     gv = EV.venue_distances(geo, *reg.set_index("key").loc["mwc", ["lat", "lon"]])
     assert pv.index[pv["host"]][0] == "70" and pv.loc["70", "dist_km"] < EV.EDGE_TOLERANCE_KM
     assert gv.index[gv["host"]][0] == "13" and gv.loc["13", "dist_km"] > EV.EDGE_TOLERANCE_KM
+
+
+# ------------------------------------------------------------------ run_events.py (product footprints)
+def test_run_events_finds_the_planted_events_and_not_the_control():
+    import subprocess, sys
+    r = subprocess.run([sys.executable, "run_events.py", "--mode", "synthetic", "--no-sensitivity"], cwd=ROOT,
+                       capture_output=True, text=True, timeout=1200)
+    assert r.returncode == 0, r.stderr[-2000:]
+    j = json.loads((ROOT / "outputs" / "synthetic" / "events_product" / "events.json").read_text())
+    E = j["events"]
+    for k in ("primavera", "festa_gracia", "mwc"):           # planted in make_synthetic_events.PLANTS
+        assert E[k]["verdict"] == "caused", k
+    assert E["sonar"]["verdict"] != "caused"                 # negative control
+    assert E["sonar"]["footprint"] == {}
+    # primavera's footprint is near the venue: every footprint barri closer than 5 km
+    geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")
+    reg = EV.load_register(ROOT / "data" / "public" / "event_register.csv").set_index("key")
+    d = EV.venue_distances(geo, reg.loc["primavera", "lat"], reg.loc["primavera", "lon"])
+    assert len(E["primavera"]["footprint"]) >= 3
+    assert all(d.loc[b, "dist_km"] < 5 for b in E["primavera"]["footprint"])
+    for k, v in E.items():
+        for c in ("visitors", "count", "trips"):
+            assert c not in json.dumps(v)
+
+
+def test_holidays_are_trimmed_off_event_windows():
+    import run_events as RE
+    cal = PR.load_calendar(ROOT / "data" / "public" / "calendar_bcn_2023_2025.csv")
+    geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")
+    reg = EV.load_register(ROOT / "data" / "public" / "event_register.csv")
+    inst = RE.trim_holidays(EV.event_instances(cal, reg, geo), cal).set_index("window")
+    assert inst.loc["sant_joan_2024", "start"] == inst.loc["sant_joan_2024", "end"] == pd.Timestamp("2024-06-23")
+    assert inst.loc["festa_gracia_2024", "start"] == pd.Timestamp("2024-08-16")
+    assert inst.loc["primavera_2024", "trimmed"] == False

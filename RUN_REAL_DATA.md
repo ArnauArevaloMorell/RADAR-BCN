@@ -53,6 +53,18 @@ python run_forecast_v2.py --exclude-unverified --seal
 git add SEALED_FORECASTS.md && git commit -m "Seal model v2 forecasts" && git push
 ```
 
+## 1c · Event footprints caused by the event (run once, report whatever it says)
+
+```
+git pull
+python run_events.py
+python build_dashboard.py
+```
+
+About 2-4 minutes. Read `outputs/real/events_product/EVENTS_SHEET.md`: for each event, does it move its host barri
+beyond comparable days without it (placebo test), and which other barris does it fill in every edition. Rules in
+`event_config.json`, committed before this run: do not change them after reading the sheet.
+
 ## 2 · Seal the forecasts (once the dates are right)
 
 Telefónica holds data after August 2025, so they can score our forecasts on windows we have never seen. Sealing

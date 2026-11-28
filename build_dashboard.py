@@ -252,6 +252,14 @@ def build(mode: str, model: str = "auto") -> Path:
                       for k, v in (cv.get("compare") or {}).items() if v.get("n")},
               "curve": cv.get("curve"), "success": vj.get("success_v2"), "rho": vj.get("spearman"),
               "vs_b2": {"d": (vj.get("paired_v2_b2") or {}).get("mean_diff"), "ci": (vj.get("paired_v2_b2") or {}).get("ci90")}}
+    ev_path = ROOT / "outputs" / mode / "events_product" / "events.json"
+    causal = {}
+    if ev_path.exists():
+        ej = json.loads(ev_path.read_text(encoding="utf-8"))
+        causal = {k: {"v": e["verdict"], "h": e["host"], "hp": _r(e["host_effect_pct"], 0) if e["host_effect_pct"] is not None else None,
+                      "p": [round(x, 2) for x in e["host_p"]], "fp": e["footprint"], "tn": e["tentative"], "ef": e["effect"],
+                      "hit": e["hits"], "ed": e["editions"], "ch": e["chance_footprint"]} for k, e in ej["events"].items()}
+        causal = {"ev": causal, "hit_p": ej["hit_p"], "n_placebo": ej["n_placebo"]}
     imp_path = ROOT / "outputs" / mode / "impact" / "impact.json"
     impact = {}
     if imp_path.exists():
@@ -269,7 +277,7 @@ def build(mode: str, model: str = "auto") -> Path:
                    "caught": [{"t": r.target, "b": r.barri, "lv": LVL[r.level], "al": LVL[r.actual_level],
                                "rv": _r(r.rise_vs_city_pp), "ar": _r(r.actual_rise_vs_city_pp)} for r in caught.itertuples()],
                    "recurring": [{"b": b, "n": int(r.n), "k": int(r.k)} for b, r in obs.iterrows()]},
-        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2,
+        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2, "causal": causal,
         "measures": acfg["measures"], "geo": simplified_geometry(ROOT / "data" / "public" / "barris.geojson")}
     out = ROOT / "outputs" / mode / "dashboard"
     out.mkdir(parents=True, exist_ok=True)

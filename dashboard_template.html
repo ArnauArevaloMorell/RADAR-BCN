@@ -100,6 +100,7 @@ code{font-size:11px;word-break:break-all}footer{color:var(--ink3);font-size:12px
 
 <section class="tab" id="tab-ev"><h2 class="t">Event footprints</h2><p class="lead">Pick an event and see which barris it fills, and by how much: what the permits office, the organiser, TMB and street cleaning need to plan the next edition.</p>
  <div class="strip" id="ev-strip"></div>
+ <div class="tools" id="ev-tools"><span class="seg" id="ev-mode"><button data-v="cause">Caused by the event</button><button data-v="busy">Busy vs average day</button></span><span class="small" id="ev-mode-note"></span></div>
  <div class="grid2"><div class="card"><svg class="map" id="map-ev" role="img" aria-label="Event footprint map"></svg><div class="legend" id="ev-legend"></div></div><div class="card" id="ev-side"></div></div></section>
 
 <section class="tab" id="tab-my"><h2 class="t">My barri</h2><p class="lead">Every barri has its own tourism calendar. Pick one to see when it peaks, how strongly, and what to do next time.</p>
@@ -215,10 +216,15 @@ document.querySelectorAll('#fc-col button').forEach(b=>b.onclick=()=>{S.col=b.da
 function exportCSV(w,lead){const d=ld(w,lead),rows=[['barri_code','barri','forecast','level','vs_average_day_pct','context','measures']].concat(Object.keys(N).sort().map(c=>{const l=lvl(w,c,'f',lead),cx=d.ctx?.[c]||'';return [c,N[c],l>=0&&l!=null?WXN[l]:'not rated',LVN[l]??'',d.ov?.[c]??'',cx,(l>0?measures(l,cx):[]).join(' | ')]}));
  const q=v=>`"${String(v).replace(/"/g,'""')}"`,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download=`RADAR-BCN_${w.target}.csv`;a.click()}
 // ------------------------------------------------------------ 2. events
-function evList(){const keys=new Set(Object.keys(D.events||{}));sealedWins().filter(w=>w.kind==='event').forEach(w=>keys.add(w.key));return [...keys].sort((a,b)=>kname(a).localeCompare(kname(b)))}
-function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.includes('primavera')?'primavera':ks[0];const k=S.ev,E=(D.events||{})[k],next=sealedWins().find(w=>w.key===k);
- $('ev-strip').innerHTML=ks.map(x=>`<button class="chip ${x===k?'on':''}" data-k="${x}"><span class="a">${esc(kname(x))}</span><span class="b">${(D.events||{})[x]?`${D.events[x].editions.length} past edition${D.events[x].editions.length>1?'s':''}`:'forecast only'}</span></button>`).join('');
- $('ev-strip').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.ev=b.dataset.k;render()});const on=$('ev-strip').querySelector('.chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+const CZ=(D.causal||{}).ev||{};
+const VERD={caused:['Proven','ok'],tentative:['Tentative (one edition)','md'],'not shown':['Not shown','lo'],'no venue':['City-wide, no single venue','lo']};
+function evList(){const keys=new Set(Object.keys(D.events||{}).concat(Object.keys(CZ)));sealedWins().filter(w=>w.kind==='event').forEach(w=>keys.add(w.key));return [...keys].sort((a,b)=>kname(a).localeCompare(kname(b)))}
+function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.includes('primavera')?'primavera':ks[0];const k=S.ev,E=(D.events||{})[k],next=sealedWins().find(w=>w.key===k),Z=CZ[k];
+ const mode=Z&&S.evm!=='busy'?'cause':'busy';$('ev-tools').style.display=Z?'':'none';
+ $('ev-mode').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===mode);b.onclick=()=>{S.evm=b.dataset.v;render()}});
+ if(mode==='cause'){renderEVcause(k,Z,E,next,ks);return}
+ $('ev-mode-note').textContent='Everything that happened in those days, event or not.';
+ evStrip(ks,k);
  const m=makeMap('map-ev',c=>{const w=E?byT(E.editions[E.editions.length-1]):next;if(w)openB(c,w.id)},c=>`<b>${esc(N[c])}</b><br>${E?`${own(E.oa[c])} vs its average day (average of past editions)`:`forecast ${own(ld(next).ov?.[c])}`}`);
  const host=E?E.host:(next?next.host:[]);
  if(E)paintOwn(m,c=>E.oa[c],host);else if(next)paintOwn(m,c=>ld(next).ov?.[c],host);legendOwn($('ev-legend'));
@@ -232,6 +238,30 @@ function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.inclu
  if(next){const dn=ld(next);h+=`<div class="banner" style="background:var(--accent2);border-color:var(--line)"><b>Next edition:</b> ${esc(short(next))}, ${dl(next.start)}${next.end!==next.start?'–'+dl(next.end):''} · sealed forecast <span class="pill ${next.conf}">${next.conf}</span><br>${host.length?`${esc(N[host[0]])}: ${own(dn.ov?.[host[0]])} vs its average day.`:''} <a href="#" id="ev-plan">Open in the forecast →</a></div>`}
  h+=`<h4 style="margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">Plan for the venue barri</h4><ul style="margin:0;padding-left:18px">${measures(3,'event_host').map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  $('ev-side').innerHTML=h;$('ev-side').querySelectorAll('.item').forEach(e=>e.onclick=()=>{const w=E?byT(E.editions[E.editions.length-1]):next;if(w)openB(e.dataset.b,w.id)});
+ if($('ev-plan'))$('ev-plan').onclick=e=>{e.preventDefault();go('fc',{fw:next.id})}}
+function evStrip(ks,k){$('ev-strip').innerHTML=ks.map(x=>{const z=CZ[x],e=(D.events||{})[x];const sub=z?(VERD[z.v]||[z.v])[0]+(z.hp!=null&&z.v!=='no venue'?` · ${own(z.hp)}`:''):e?`${e.editions.length} past edition${e.editions.length>1?'s':''}`:'forecast only';
+  return `<button class="chip ${x===k?'on':''}" data-k="${x}"><span class="a">${z&&z.v==='caused'?'<span class="wxi l0" style="width:1em;height:1em"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></span>':''}${esc(kname(x))}</span><span class="b">${sub}</span></button>`}).join('');
+ $('ev-strip').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.ev=b.dataset.k;render()});const on=$('ev-strip').querySelector('.chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
+function renderEVcause(k,Z,E,next,ks){evStrip(ks,k);
+ const fp=Object.keys(Z.fp||{}).length?Z.fp:(Z.tn||{}),inFp=c=>fp[c]!=null||c===Z.h,last=(Z.ed||[]).slice(-1)[0];
+ $('ev-mode-note').textContent=`Each edition compared with ${(D.causal||{}).n_placebo||30} comparable days without the event: only what the event itself adds.`;
+ const m=makeMap('map-ev',c=>{const w=last?byT(last):next;if(w)openB(c,w.id)},c=>{const h=(Z.hit||{})[c];return `<b>${esc(N[c])}</b><br>${Z.ef[c]!=null?`${own(Z.ef[c])} vs comparable days without the event`:'no data'}${h?`<br>stands out in ${h[0]} of ${h[1]} edition${h[1]>1?'s':''}`:''}${inFp(c)?'':'<br><span class="small">not in the footprint</span>'}`});
+ paintOwn(m,c=>inFp(c)?Z.ef[c]:0,Z.h?[Z.h]:[]);
+ $('ev-legend').innerHTML=`<span class="small">coloured: barris the event provably fills</span><span style="display:inline-block;width:150px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--mid),var(--up))"></span><span class="small">+60% or more · grey: no effect beyond comparable days · outlined: venue barri</span>`;
+ const vd=VERD[Z.v]||[Z.v,'lo'],hn=Z.h?esc(N[Z.h]||Z.h):'',fk=Object.keys(fp).filter(c=>c!==Z.h).sort((a,b)=>fp[b]-fp[a]);
+ const pills=Z.p.length?Z.p.map((p,i)=>`<span class="pill ${p<=((D.causal||{}).hit_p||.1)?'high':'low'}" title="placebo p = ${p}">${esc(Z.ed[i].split('_').pop())}</span>`).join(' '):'';
+ let h=`<div class="small">What the event itself adds · ${Z.ed.length} edition${Z.ed.length>1?'s':''} tested against comparable days without it</div><h3 style="margin:4px 0 8px;font-size:24px">${esc(kname(k))}</h3>
+ <div style="margin-bottom:10px"><span class="pill ${vd[1]==='ok'?'high':vd[1]==='md'?'medium':'low'}">${vd[0]}</span></div>`;
+ if(Z.v!=='no venue'&&Z.hp!=null)h+=`<div class="big">${own(Z.hp)}</div><div style="margin-top:4px;color:var(--ink2)">visitors in the venue barri, <b>${hn}</b>, vs comparable days without the event</div>
+  <p class="small" style="margin:8px 0 0">${Z.v==='caused'?'Stands out from the comparable days in':'Stood out in'} ${Z.p.filter(p=>p<=((D.causal||{}).hit_p||.1)).length} of ${Z.p.length} editions: ${pills}</p>`;
+ else h+=`<p style="margin:0 0 6px">City-wide event with no single venue: we test every barri against comparable days without it.</p>`;
+ h+=`<h4 style="margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">${Z.v==='no venue'?'Barris it fills':Object.keys(Z.fp||{}).length?'Footprint beyond the venue':Object.keys(Z.tn||{}).length?'Possible footprint (one edition only)':'Footprint beyond the venue'}</h4>`;
+ h+=fk.length?`<div>${fk.slice(0,8).map(c=>`<div class="item" data-b="${c}"><span>${esc(N[c])}</span><span class="own-up">${own(fp[c])}</span></div>`).join('')}</div>${fk.length>8?`<p class="small">and ${fk.length-8} more on the map.</p>`:''}`
+   :`<p class="small" style="margin:0">No other barri rises beyond comparable days in every edition.</p>`;
+ if(Z.ch!=null)h+=`<p class="small">A barri must stand out in every edition and by at least +10%. By chance alone we would expect ${Z.ch<0.1?'less than 0.1':Z.ch.toFixed(1)} barris to pass.</p>`;
+ if(next){const dn=ld(next);h+=`<div class="banner" style="background:var(--accent2);border-color:var(--line)"><b>Next edition:</b> ${esc(short(next))}, ${dl(next.start)}${next.end!==next.start?'–'+dl(next.end):''} · sealed forecast <span class="pill ${next.conf}">${next.conf}</span>. <a href="#" id="ev-plan">Open in the forecast →</a></div>`}
+ if(Z.v==='caused'||fk.length)h+=`<h4 style="margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">Plan for the next edition</h4><ul style="margin:0;padding-left:18px">${measures(3,'event_host').map(x=>`<li>${esc(x)}</li>`).join('')}${fk.length?`<li>Extend cleaning and transport reinforcement to ${fk.slice(0,3).map(c=>esc(N[c])).join(', ')}${fk.length>3?' and the rest of the footprint':''}.</li>`:''}</ul>`;
+ $('ev-side').innerHTML=h;$('ev-side').querySelectorAll('.item').forEach(e=>e.onclick=()=>{const w=last?byT(last):next;if(w)openB(e.dataset.b,w.id)});
  if($('ev-plan'))$('ev-plan').onclick=e=>{e.preventDefault();go('fc',{fw:next.id})}}
 // ------------------------------------------------------------ 3. my barri
 const sel=$('my-sel');Object.entries(N).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([c,n])=>{const o=document.createElement('option');o.value=c;o.textContent=n;sel.appendChild(o)});
