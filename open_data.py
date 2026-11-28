@@ -31,7 +31,8 @@ import pandas as pd
 import codes as C
 
 ROOT = Path(__file__).resolve().parent
-RAW = ROOT / "data" / "open_raw"
+RAW = ROOT / "data" / "open_raw"                       # large downloads (IRIS, Airbnb): gitignored
+RAW_SMALL = ROOT / "data" / "public" / "open" / "raw"   # small public files committed to the repo (GPKG layers, HUT register)
 OUT = ROOT / "data" / "public" / "open"
 CKAN = "https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id="
 AIRBNB_PAGE = "https://insideairbnb.com/get-the-data/"
@@ -182,33 +183,59 @@ def to_code(values: pd.Series, keys: dict) -> pd.Series:
 
 
 # =========================================================================== aggregations
-def aggregate_iris(paths: list[Path], keys: dict, years=YEARS) -> tuple[pd.DataFrame, list[str]]:
-    """Requests per barri, day, type and area. Returns (table, report lines)."""
+IRIS_COLS = {"CODI_BARRI", "BARRI_CODI", "CODI BARRI", "BARRI", "NOM_BARRI", "DATA_ALTA", "DATA ALTA", "ANY_DATA_ALTA",
+             "MES_DATA_ALTA", "DIA_DATA_ALTA", "TIPUS", "TIPUS_PETICIO", "AREA", "AMBIT", "TEMA"}
+
+
+def _sniff(path: Path) -> tuple[str, str]:
+    head = Path(path).open("rb").read(1 << 20)
+    if head.startswith((b"\xff\xfe", b"\xfe\xff")):
+        enc = "utf-16"
+    else:
+        try:
+            head.decode("utf-8")
+            enc = "utf-8-sig"
+        except UnicodeDecodeError:
+            enc = "latin-1"
+    txt = head.decode(enc if enc != "utf-8-sig" else "utf-8", "ignore")[:5000]
+    return enc, max([",", ";", "\t", "|"], key=txt.count)
+
+
+def aggregate_iris(paths: list[Path], keys: dict, years=YEARS, chunksize: int = 400_000) -> tuple[pd.DataFrame, list[str]]:
+    """Requests per barri, day, type and area, reading each yearly file in chunks and only the needed columns."""
     rep, parts = [], []
     for p in paths:
-        df = read_any(p)
-        rep.append(f"IRIS {p.name}: {len(df)} rows; columns {list(df.columns)}")
-        bc = _col(df, "CODI_BARRI", "BARRI_CODI", "CODI BARRI") or _col(df, "BARRI", "NOM_BARRI")
-        if _col(df, "DATA_ALTA", "DATA ALTA"):
-            day = pd.to_datetime(df[_col(df, "DATA_ALTA", "DATA ALTA")], errors="coerce", dayfirst=True)
-        elif _col(df, "ANY_DATA_ALTA") and _col(df, "MES_DATA_ALTA") and _col(df, "DIA_DATA_ALTA"):
-            day = pd.to_datetime(dict(year=pd.to_numeric(df[_col(df, "ANY_DATA_ALTA")], errors="coerce"),
-                                      month=pd.to_numeric(df[_col(df, "MES_DATA_ALTA")], errors="coerce"),
-                                      day=pd.to_numeric(df[_col(df, "DIA_DATA_ALTA")], errors="coerce")), errors="coerce")
+        enc, sep = _sniff(p)
+        cols = list(pd.read_csv(p, sep=sep, encoding=enc, nrows=0).columns)
+        use = [c for c in cols if c.strip().upper() in IRIS_COLS]
+        rep.append(f"IRIS {Path(p).name}: encoding {enc}, separator '{sep}'; columns {cols}")
+        n_rows, kept = 0, 0
+        for df in pd.read_csv(p, sep=sep, encoding=enc, usecols=use, dtype=str, keep_default_na=False, chunksize=chunksize):
+            n_rows += len(df)
+            bc = _col(df, "CODI_BARRI", "BARRI_CODI", "CODI BARRI") or _col(df, "BARRI", "NOM_BARRI")
+            if _col(df, "DATA_ALTA", "DATA ALTA"):
+                day = pd.to_datetime(df[_col(df, "DATA_ALTA", "DATA ALTA")], errors="coerce", dayfirst=True)
+            elif _col(df, "ANY_DATA_ALTA") and _col(df, "MES_DATA_ALTA") and _col(df, "DIA_DATA_ALTA"):
+                day = pd.to_datetime(dict(year=pd.to_numeric(df[_col(df, "ANY_DATA_ALTA")], errors="coerce"),
+                                          month=pd.to_numeric(df[_col(df, "MES_DATA_ALTA")], errors="coerce"),
+                                          day=pd.to_numeric(df[_col(df, "DIA_DATA_ALTA")], errors="coerce")), errors="coerce")
+            else:
+                day = None
+            if bc is None or day is None:
+                rep.append(f"  NOT USED: no barri column ({bc}) or no registration date found")
+                break
+            tipus, area = _col(df, "TIPUS", "TIPUS_PETICIO"), _col(df, "AREA", "AMBIT", "TEMA")
+            out = pd.DataFrame({"day": day.dt.strftime("%Y-%m-%d"), "barri": to_code(df[bc], keys),
+                                "type": df[tipus].str.strip() if tipus else "", "area": df[area].str.strip() if area else ""})
+            ok = out["barri"].notna() & day.dt.year.isin(years)
+            kept += int(ok.sum())
+            parts.append(out[ok].groupby(["day", "barri", "type", "area"]).size().rename("requests").reset_index())
         else:
-            day = None
-        tipus, area = _col(df, "TIPUS", "TIPUS_PETICIO"), _col(df, "AREA", "AMBIT", "TEMA")
-        if bc is None or day is None:
-            rep.append(f"  NOT USED: no barri column ({bc}) or no registration date found")
-            continue
-        out = pd.DataFrame({"day": day.dt.strftime("%Y-%m-%d"), "barri": to_code(df[bc], keys),
-                            "type": df[tipus].str.strip() if tipus else "", "area": df[area].str.strip() if area else ""})
-        ok = out["barri"].notna() & day.dt.year.isin(years)
-        rep.append(f"  barri from '{bc}', type from '{tipus}', area from '{area}': {ok.mean():.1%} of rows matched a barri and a year")
-        parts.append(out[ok])
+            rep.append(f"  barri from '{bc}', type from '{tipus}', area from '{area}': {kept} of {n_rows} rows "
+                       f"({kept / max(n_rows, 1):.1%}) matched a barri and one of the years {list(years)}")
     if not parts:
         return pd.DataFrame(columns=["day", "barri", "type", "area", "requests"]), rep
-    t = pd.concat(parts).groupby(["day", "barri", "type", "area"]).size().rename("requests").reset_index()
+    t = pd.concat(parts).groupby(["day", "barri", "type", "area"])["requests"].sum().reset_index()
     return t.sort_values(["day", "barri"]), rep
 
 
@@ -227,6 +254,17 @@ def aggregate_hut(path: Path, keys: dict) -> tuple[pd.DataFrame, list[str]]:
 
 
 SKIP_FIELDS = {"fid", "objectid", "id", "shape_area", "shape_length", "shape_leng", "area", "perimeter", "perimetre"}
+
+
+def raw_files(key: str, patterns=("*",)) -> list[Path]:
+    """Files for a source from data/open_raw/<key>/ and data/public/open/raw/<key>/."""
+    out = []
+    for base in (RAW, RAW_SMALL):
+        d = base / key
+        if d.exists():
+            for pat in patterns:
+                out += [f for f in d.glob(pat) if f.is_file()]
+    return sorted(set(out))
 
 
 def aggregate_zones(path: Path, barris_geo: Path, key: str) -> tuple[pd.DataFrame, list[str]]:
@@ -254,8 +292,10 @@ def aggregate_zones(path: Path, barris_geo: Path, key: str) -> tuple[pd.DataFram
             z = z.set_crs(25831)
         z = z.to_crs(25831)
         fields = [c for c in z.columns if c != "geometry" and c.lower() not in SKIP_FIELDS]
-        cats = [c for c in fields if (pd.api.types.is_string_dtype(z[c]) or z[c].dtype == object) and 1 < z[c].nunique() <= 12]
-        nums = [c for c in fields if pd.api.types.is_numeric_dtype(z[c]) and z[c].nunique() > 1]
+        # categorical: text with 2-12 values, or integer codes with 2-12 values (e.g. gridcode = intensity class)
+        cats = [c for c in fields if 1 < z[c].nunique() <= 12 and (pd.api.types.is_string_dtype(z[c]) or z[c].dtype == object
+                                                                      or pd.api.types.is_integer_dtype(z[c]))]
+        nums = [c for c in fields if c not in cats and pd.api.types.is_numeric_dtype(z[c]) and z[c].nunique() > 1]
         gtype = str(z.geom_type.mode().iat[0]) if len(z) else ""
         rep.append(f"{key} {path.name} layer {layer}: {len(z)} {gtype} features; fields {fields}; categorical {cats}; numeric {nums}")
         lname = layer or ""
@@ -360,14 +400,14 @@ def step_aggregate(years=YEARS):
     keys = name_codes(pop)
     OUT.mkdir(parents=True, exist_ok=True)
     report = []
-    iris = sorted((RAW / "iris").glob("*.csv")) if (RAW / "iris").exists() else []
+    iris = raw_files("iris", ("*.csv", "*.CSV"))
     if iris:
         t, rep = aggregate_iris(iris, keys, years)
         report += rep
         t.to_csv(OUT / "iris_barri_day.csv.gz", index=False, compression="gzip")
         report.append(f"-> iris_barri_day.csv.gz: {len(t)} rows, {t['requests'].sum() if len(t) else 0} requests, "
                       f"{t['barri'].nunique() if len(t) else 0} barris, days {t['day'].min() if len(t) else '-'} to {t['day'].max() if len(t) else '-'}")
-    hut = sorted((RAW / "hut").glob("*.csv")) if (RAW / "hut").exists() else []
+    hut = raw_files("hut", ("*.csv",))
     if hut:
         t, rep = aggregate_hut(hut[-1], keys)
         report += rep
@@ -375,7 +415,7 @@ def step_aggregate(years=YEARS):
         report.append(f"-> hut_barri.csv: {len(t)} barris, {int(t['hut_licences'].sum()) if len(t) else 0} licences")
     zones = []
     for key in ("intensity", "effects", "hut_density", "peuat", "green"):
-        for f in sorted((RAW / key).glob("*")) if (RAW / key).exists() else []:
+        for f in raw_files(key):
             if f.suffix.lower() in (".gpkg", ".zip"):
                 try:
                     t, rep = aggregate_zones(f, ROOT / "data" / "public" / "barris.geojson", key)
@@ -387,7 +427,7 @@ def step_aggregate(years=YEARS):
         z = pd.concat(zones)
         z.to_csv(OUT / "tourism_zones_barri.csv", index=False)
         report.append(f"-> tourism_zones_barri.csv: {len(z)} rows ({', '.join(sorted(z['source'].unique()))})")
-    poi = sorted((RAW / "poi").glob("*.csv")) if (RAW / "poi").exists() else []
+    poi = raw_files("poi", ("*.csv",))
     if poi:
         t, rep = aggregate_poi(poi[-1], keys)
         report += rep

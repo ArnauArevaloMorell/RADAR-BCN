@@ -1,0 +1,8 @@
+HUT hut_comunicacio_opendata.csv: 10706 rows; columns ['N_EXPEDIENT', 'CODI_DISTRICTE', 'NOM_DISTRICTE', 'CODI_BARRI', 'NOM_BARRI', 'TIPUS_CARRER', 'CARRER', 'TIPUS_NUM', 'NUM1', 'LLETRA1', 'NUM2', 'LLETRA2', 'BLOC', 'PORTAL', 'ESCALA', 'PIS', 'PORTA', 'NUMERO_REGISTRE_GENERALITAT', 'NUMERO_PLACES', 'LONGITUD_X', 'LATITUD_Y']
+  barri from 'CODI_BARRI', places from 'NUMERO_PLACES': 99.9% matched
+-> hut_barri.csv: 65 barris, 10699 licences
+intensity 2019_turisme_allotjament.gpkg layer 2019_turisme_allotjament: 19892 Polygon features; fields ['DN']; categorical []; numeric ['DN']
+effects 2019_turisme_huts.gpkg layer 2019_turisme_huts: 1 MultiPolygon features; fields ['gridcode']; categorical []; numeric []
+effects 2019_turisme_intensitat.gpkg layer 2019_turisme_intensitat: 121 MultiPolygon features; fields ['gridcode']; categorical ['gridcode']; numeric []
+peuat basepeuat.gpkg layer BasePEUAT_: 12 MultiPolygon features; fields ['ZE']; categorical ['ZE']; numeric []
+-> tourism_zones_barri.csv: 437 rows (effects, intensity, peuat)
