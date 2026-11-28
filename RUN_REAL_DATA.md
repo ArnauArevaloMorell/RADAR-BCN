@@ -16,6 +16,22 @@ python -m pip install pandas numpy scipy scikit-learn matplotlib geopandas shape
 Data in `data/telefonica/`: the tourism zip (`output_limite_legal_turismo_v2.zip`) and the code map
 (`mobility_monthly_od_codemap.csv`, made by `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv`).
 
+## 0 · Everything in one command
+
+```
+git pull
+python run_all.py
+open outputs/real/dashboard/RADAR-BCN.html outputs/real/report/RADAR-BCN_report.html
+```
+
+About ten minutes: v1, v2, v3, events, impact (if the IRIS table is there), dashboard and report. It never seals.
+The v1 and v2 runs must print the sealed fingerprints again (`2a0ace75…` and `554f6b7a…`): if one differs, stop
+and find out why before going on. Then read the sheets below for each step. `python run_all.py --only v3,report`
+reruns some steps only.
+
+To print the report: open it in Chrome or Safari, Print, A4, "Background graphics" on, save as PDF.
+`python build_report.py --team "Name, Name"` puts the team on the cover.
+
 ## 1 · RADAR peak forecast and dashboard (current core)
 
 ```

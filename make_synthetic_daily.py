@@ -115,10 +115,10 @@ def make_daily(pop: pd.DataFrame, cal: pd.DataFrame, seed: int = 5, start="2023-
     return {"T5": t5, "T2": t2, "od": od, "codemap": codemap}
 
 
-def write_synthetic_daily(dirpath, pop: pd.DataFrame, cal: pd.DataFrame) -> dict:
+def write_synthetic_daily(dirpath, pop: pd.DataFrame, cal: pd.DataFrame, end: str = "2025-08-31") -> dict:
     d = Path(dirpath)
     d.mkdir(parents=True, exist_ok=True)
-    s = make_daily(pop, cal)
+    s = make_daily(pop, cal, end=end)
     zp = d / "turismo_daily.zip"
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, df in (("visitantes_unicos_barrio_date_dt.csv", s["T5"]), ("visitantes_unicos_municipio_date_dt.csv", s["T2"])):
