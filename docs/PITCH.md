@@ -4,7 +4,7 @@
 Primavera Sound, MWC…) it says which barris will be busier than their average day, by how much, and what to do.
 It is built on Telefónica Smart Steps data.
 
-The dashboard *is* the pitch. Open `outputs/real/dashboard/RADAR-BCN.html` (offline, one file) and present from it.
+The dashboard *is* the pitch. Press **Present ▶** (top right): it walks through the story below in 8 steps, jumping to the right tab and view, with captions built from the real numbers. Use ← → or space; Esc to leave. Open `outputs/real/dashboard/RADAR-BCN.html` (offline, one file) and present from it.
 All the figures below are ratios and ranks from the real run on 28/11/2026. Rerun the pipeline and check them
 before presenting.
 

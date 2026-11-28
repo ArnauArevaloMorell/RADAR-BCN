@@ -83,13 +83,19 @@ table.hm thead th{position:sticky;top:0;background:var(--card);z-index:2;height:
 table.hm thead th div{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding:6px 0;color:var(--ink2);font-weight:500}
 table.hm th.bn{position:sticky;left:0;background:var(--card);z-index:1;padding:0 10px 0 8px;white-space:nowrap;font-weight:500;text-align:left;max-width:200px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 table.hm thead th.bn{z-index:3}table.hm td i{display:block;width:15px;height:15px;margin:1px;border-radius:3px;cursor:pointer}
-code{font-size:11px;word-break:break-all}footer{color:var(--ink3);font-size:12px;padding:30px 0 40px}
-@media print{body{background:#fff}header .hbtn,nav,.strip,.tools,#fc-side-list,.legend,footer,.drawer,#fc-mapcard .small{display:none!important}
+code{font-size:11px;word-break:break-all}
+.present{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(920px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:16px 18px 14px;z-index:40;box-shadow:0 18px 50px rgba(0,0,0,.35);display:none}
+.present.on{display:block}.present .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.65}.present h3{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
+.present p{margin:0;font-size:16px;line-height:1.45;opacity:.92}.present .nav{display:flex;gap:8px;align-items:center;margin-top:12px}.present .nav span{flex:1;font-size:12px;opacity:.6}
+.present button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}.present button.nx{background:var(--bg);color:var(--ink);font-weight:700}
+.present .bar{height:3px;border-radius:2px;background:color-mix(in srgb,var(--bg) 20%,transparent);margin-bottom:10px;overflow:hidden}.present .bar i{display:block;height:100%;background:var(--bg)}
+body.presenting{padding-bottom:190px}footer{color:var(--ink3);font-size:12px;padding:30px 0 40px}
+@media print{body{background:#fff}.present,header .hbtn,nav,.strip,.tools,#fc-side-list,.legend,footer,.drawer,#fc-mapcard .small{display:none!important}
  .tab{display:none!important}#tab-fc{display:block!important}#tab-fc .lead{display:none}.grid2{grid-template-columns:1fr 1fr}.card{box-shadow:none;break-inside:avoid}.brief .btns{display:none}}
 </style></head><body>
 <div class="wrap">
 <header><div class="brand">RADAR<b>·</b>BCN</div><div class="tag">Crowd forecast for Barcelona's 73 barris, from Telefónica mobile data.</div>
-<span id="badge"></span><div class="hbtn"><button id="share">Copy link</button><button id="theme" aria-label="Light or dark theme">◐</button></div></header>
+<span id="badge"></span><div class="hbtn"><button id="present" class="btn">Present ▶</button><button id="share">Copy link</button><button id="theme" aria-label="Light or dark theme">◐</button></div></header>
 <nav role="tablist"><button data-tab="fc" class="on">Forecast</button><button data-tab="ev">Events</button><button data-tab="my">My barri</button><button data-tab="why">Why RADAR</button><button data-tab="proof">Proof</button></nav>
 
 <section class="tab on" id="tab-fc"><h2 class="t">Crowd forecast</h2><p class="lead">Like a weather forecast, for crowds: before every peak, each barri gets a forecast of how much <b>busier than its average day</b> it will be, and what to do about it.</p>
@@ -126,6 +132,8 @@ code{font-size:11px;word-break:break-all}footer{color:var(--ink3);font-size:12px
 <footer id="foot"></footer></div>
 <aside class="drawer" id="drawer" aria-label="Barri details"><button class="x" id="dx" aria-label="Close">✕</button><div id="dbody"></div></aside>
 <div class="tip" id="tip"></div>
+<div class="present" id="pres" role="dialog" aria-label="Presentation"><div class="bar"><i id="pres-bar"></i></div><div class="k" id="pres-k"></div><h3 id="pres-t"></h3><p id="pres-x"></p>
+ <div class="nav"><span>← → or space to move · Esc to leave</span><button id="pres-prev">‹ Back</button><button class="nx" id="pres-next">Next ›</button><button id="pres-x2" aria-label="End presentation">✕</button></div></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 "use strict";
@@ -294,31 +302,33 @@ function renderWHY(){const a=I.acc||{},nw=I.new||{},x=I.xmas||{},F=I.footprints|
  const g=o=>esc(JSON.stringify(o)),f1=F[0],x1=(x.top||[])[0];
  const h4m=hr[112]??hr['112'];
  $('tab-why').innerHTML=`
- <section><div class="kick">The problem</div><h2>Tourist pressure moves. City plans don't.</h2><p class="l">Barcelona plans tourism resources by habit and by static maps: more cleaning, police and transport in the centre, every peak. But every peak lands somewhere different.</p>
+ <section id="why-problem"><div class="kick">The problem</div><h2>Tourist pressure moves. City plans don't.</h2><p class="l">Barcelona plans tourism resources by habit and by static maps: more cleaning, police and transport in the centre, every peak. But every peak lands somewhere different.</p>
   <div class="grid3">${nw.per_window!=null?`<div class="stat"><b>~${nw.per_window}</b><span>barris per peak need extra resources outside the usual busiest quarter of the city. A static map never flags them.</span></div>`:''}
-  ${f1?`<div class="stat"><b>${own(f1.own)}</b><span>${esc(N[f1.b])} during ${esc(tname(f1.t))}, vs its average day. Events reshape the map for days.</span></div>`:''}
+  ${(()=>{const cz=Object.entries(CZ).filter(([k,z])=>z.v==='caused'&&z.hp!=null).sort((a,b)=>b[1].hp-a[1].hp)[0];
+    if(cz){const [k,z]=cz,nf=Object.keys(z.fp||{}).filter(c=>c!==z.h).length;return `<div class="stat"><b>${own(z.hp)}</b><span>visitors in ${esc(N[z.h])} during ${esc(kname(k))}, beyond comparable days without it: proven in ${z.p.filter(p=>p<=((D.causal||{}).hit_p||.1)).length} of ${z.p.length} editions${nf?`, and it fills ${nf} more barri${nf>1?'s':''} around it`:''}.</span></div>`}
+    return f1?`<div class="stat"><b>${own(f1.own)}</b><span>${esc(N[f1.b])} during ${esc(tname(f1.t))}, vs its average day. Events reshape the map for days.</span></div>`:''})()}
   ${x1?`<div class="stat"><b>${own(x1.own)}</b><span>${esc(N[x1.b])} at ${esc(tname(x.t))}: Christmas peaks land in residential barris, not in the tourist centre.</span></div>`:''}</div></section>
- <section><div class="kick">The insight</div><h2>Barcelona's tourist calendar repeats, barri by barri.</h2><p class="l">Growth from one year to the next does not repeat. But <b>where and when the peaks land</b> does. That makes them forecastable weeks to months ahead from Telefónica's mobile data.</p>
+ <section id="why-insight"><div class="kick">The insight</div><h2>Barcelona's tourist calendar repeats, barri by barri.</h2><p class="l">Growth from one year to the next does not repeat. But <b>where and when the peaks land</b> does. That makes them forecastable weeks to months ahead from Telefónica's mobile data.</p>
   <div class="grid3"><div class="stat"><b>${Math.round((a.topk||0)*10)} in 10</b><span>of the barris we flag as top risers, ${a.lead} days ahead, really are. By chance: ${Math.round((a.chance||0)*10)} in 10.</span></div>
   <div class="stat"><b>${h4m!=null?(+h4m).toFixed(2):'–'}</b><span>rank correlation four months ahead: Christmas can be planned in September.</span></div>
   <div class="stat"><b>${a.windows||'–'}</b><span>peaks of 2024–25 tested, each forecast with only the data available at the time.</span></div></div></section>
- <section><div class="kick">The product</div><h2>RADAR-BCN: a crowd forecast for every barri.</h2><p class="l">Four tools, one question each.</p>
+ <section id="why-product"><div class="kick">The product</div><h2>RADAR-BCN: a crowd forecast for every barri.</h2><p class="l">Four tools, one question each.</p>
   <div class="grid2b"><div class="tile" data-go="${g({tab:'fc'})}"><div class="ic">${ICO('map')}</div><b>Forecast</b><span class="small">Which barris will be busier than usual at the next peak, with a crowd-weather map and a printable Monday briefing.</span></div>
   <div class="tile" data-go="${g({tab:'ev'})}"><div class="ic">${ICO('ticket')}</div><b>Event footprints</b><span class="small">Which barris an event fills, and by how much: permits, mobility plans, cleaning on the access routes.</span></div>
   <div class="tile" data-go="${g({tab:'my'})}"><div class="ic">${ICO('pin')}</div><b>My barri</b><span class="small">Each barri's tourism calendar and what to do at its next peak: for districts, traders and residents.</span></div>
   <div class="tile" data-go="${g({tab:'proof'})}"><div class="ic">${ICO('check')}</div><b>Proof</b><span class="small">Forecast vs what happened for every past peak, and sealed forecasts anyone can check.</span></div></div></section>
- <section><div class="kick">Who uses it, and why it pays</div><h2>One forecast, three customers.</h2>
+ <section id="why-who"><div class="kick">Who uses it, and why it pays</div><h2>One forecast, three customers.</h2>
   <div class="grid3"><div class="who"><h3>Ajuntament de Barcelona</h3><ul><li>Send cleaning, Guàrdia Urbana and transport where the peak will land, two weeks to four months ahead.</li><li>Ask big events for mobility plans based on their measured footprint.</li><li>Share neighbourhood funds by measured visitor pressure per resident.</li><li>Warn residents before it happens.</li></ul></div>
   <div class="who"><h3>Telefónica</h3><ul><li>A ready-made product on top of Smart Steps, for every city it covers: Barcelona is the proven case.</li><li>Plan its own network capacity where crowds will be.</li><li>Only aggregated ratios leave the platform: privacy by design.</li></ul></div>
   <div class="who"><h3>Neighbourhoods and business</h3><ul><li>Traders, hotels and markets plan staff and opening hours.</li><li>Event organisers anticipate where their visitors spill over.</li><li>Residents see when their barri will be busy, and why.</li></ul></div></div></section>
- <section><div class="kick">Proof you can check</div><h2>Tested on the past. Sealed for the future.</h2><p class="l">Every 2024–25 peak was forecast as if we were there, with no look-ahead. And forecasts for September 2025 – August 2026 were sealed with a public fingerprint before they happened, so Telefónica can score them on data we have never seen.</p>
+ <section id="why-proof"><div class="kick">Proof you can check</div><h2>Tested on the past. Sealed for the future.</h2><p class="l">Every 2024–25 peak was forecast as if we were there, with no look-ahead. And forecasts for September 2025 – August 2026 were sealed with a public fingerprint before they happened, so Telefónica can score them on data we have never seen.</p>
   ${covWhy()}
   ${D.seal.sha256?`<div class="stat"><span>Sealed forecasts fingerprint (sha256)</span><code style="display:block;margin-top:6px;font-size:13px">${D.seal.sha256}</code></div>`:''}</section>
- <section><div class="kick">Roadmap</div><h2>From a forecast to a service.</h2><div class="grid3">
+ <section id="why-road"><div class="kick">Roadmap</div><h2>From a forecast to a service.</h2><div class="grid3">
   <div class="stat"><b>Weekly</b><span>refresh with the latest Smart Steps data, and a briefing in every district's inbox.</span></div>
   <div class="stat"><b>Further ahead</b><span>cruise calendars and weather to stretch reliable forecasts beyond four months.</span></div>
   <div class="stat"><b>More cities</b><span>the same pipeline, the same 73-barri logic, wherever Telefónica has data.</span></div></div></section>
- <section><div class="kick">What else we tested</div><h2>Honest about the limits.</h2><ul style="font-size:16px;color:var(--ink2);max-width:860px;padding-left:20px">
+ <section id="why-limits"><div class="kick">What else we tested</div><h2>Honest about the limits.</h2><ul style="font-size:16px;color:var(--ink2);max-width:860px;padding-left:20px">
   <li><b>Growth does not repeat.</b> A barri's growth one year told nothing about the next (2023–25), so we forecast peaks, not trends.</li>
   <li><b>Accuracy fades with distance:</b> reliable up to about four months; further ahead the forecast is labelled provisional.</li>
   ${imp.windows?(imp.q1?`<li><b>Complaints follow the peaks.</b> In ${imp.windows} peaks of 2024–25, barris that got busier than usual filed more cleaning, noise and civic complaints (IRIS, correlation ${(+imp.rho).toFixed(2)}${imp.plus10!=null?`; +10% visitors, ${(+imp.plus10).toFixed(1)}% complaints`:''}). The forecast tells the city where they will come from.</li>`
@@ -359,6 +369,28 @@ function renderEvidence(){const v=D.verdict,p=v.paired||{},av=(D.alerts||{}).val
  $('seal').innerHTML=D.seal.sha256?`Sealed forecasts fingerprint (sha256): <code>${D.seal.sha256}</code>`:''}
 // ------------------------------------------------------------ drawer
 function openB(c,wid){S.b=c;S.bw=wid;$('drawer').classList.add('open');renderDrawer();if(S.tab==='fc')render()}
+// ------------------------------------------------------------ present mode: the pitch, inside the product
+function presSteps(){const a=I.acc||{},v=D.v2||{},m=v.mean,h=v.hot||{},st=[];
+ const cz=Object.entries(CZ).filter(([k,z])=>z.v==='caused'&&z.hp!=null).sort((x,y)=>y[1].hp-x[1].hp);
+ st.push({tab:'why',el:'#why-problem',k:'The problem',t:'Tourist pressure moves. City plans don\'t.',x:'Barcelona reinforces cleaning, police and transport in the same central barris at every peak. But every peak lands somewhere different.'});
+ if(cz.length){const [k,z]=cz[0],nf=Object.keys(z.fp||{}).filter(c=>c!==z.h).length;st.push({tab:'ev',o:{ev:k,evm:'cause'},k:'Events reshape the map',t:`${kname(k)}: ${own(z.hp)} in ${N[z.h]}`,x:`Measured against comparable days without the event, in ${z.p.length} editions. It also fills ${nf} other barri${nf===1?'':'s'} around the venue: that is where the cleaning crews and extra buses need to go.`})}
+ else st.push({tab:'ev',o:{},k:'Events reshape the map',t:'Every event fills its own barris',x:'Pick an event and see which barris it fills, and by how much.'});
+ st.push({tab:'why',el:'#why-insight',k:'The insight',t:'The calendar repeats, barri by barri',x:`Growth does not repeat from one year to the next, but where and when the peaks land does. ${a.topk!=null?`${Math.round(a.topk*10)} in 10 of the barris we flag as top risers, ${a.lead} days ahead, really are (by chance: ${Math.round((a.chance||0)*10)} in 10).`:''}`});
+ st.push({tab:'fc',o:{},k:'The product',t:'A crowd forecast for every barri',x:'Before every peak, each barri gets its crowd weather: calm, watch, prepare or act. It says how much busier than its average day the barri will be and what to do, and every district gets the briefing on Monday.'});
+ const myb=(CZ.festa_gracia&&CZ.festa_gracia.h)||(N['31']?'31':Object.keys(N)[0]);
+ st.push({tab:'my',o:{my:myb},k:'For every neighbourhood',t:`${N[myb]}: its own tourism calendar`,x:'Districts, traders and residents see when their barri peaks, how strongly, and what to do at the next peak.'});
+ if(m)st.push({tab:'proof',el:'#cov',k:'Does it work?',t:`${pc(m['RADAR v2'])} of the extra visitors, picking ${v.k} barris`,x:`If the city reinforces ${v.k} barris ${v.lead} days before each peak, RADAR's pick covers ${pc(m['RADAR v2'])} of the extra visitors. The usual busiest barris cover ${pc(m['Static map'])}. RADAR finds ${pc(h['RADAR v2'])} of the hotspots, against ${pc(h['Static map'])} for the usual map. That covers ${v.windows} peaks of 2024–25.`});
+ st.push({tab:'why',el:'#why-proof',k:'Proof you can check',t:'Rules fixed first. Forecasts sealed.',x:'Every test had its rules committed before it ran. The forecasts for September 2025 – August 2026 are sealed with a public fingerprint, so Telefónica can score them on data we have never seen.'});
+ st.push({tab:'why',el:'#why-who',k:'Why it pays',t:'One forecast, three customers',x:'The Ajuntament sends resources where the peak will land. Telefónica sells a finished product on top of Smart Steps, in every city it covers. Neighbourhoods and businesses plan ahead.'});
+ return st}
+let PI=-1,PST=[];
+function presShow(i){PST=PST.length?PST:presSteps();if(i<0)i=0;if(i>=PST.length){presEnd();return}PI=i;const s=PST[i];
+ document.body.classList.add('presenting');$('pres').classList.add('on');$('pres-k').textContent=`${i+1} / ${PST.length} · ${s.k}`;$('pres-t').textContent=s.t;$('pres-x').textContent=s.x;
+ $('pres-bar').style.width=`${(i+1)/PST.length*100}%`;$('pres-next').textContent=i===PST.length-1?'Finish ✓':'Next ›';$('pres-prev').disabled=i===0;
+ go(s.tab,Object.assign({keep:!!s.el},s.o||{}));if(s.el)setTimeout(()=>{const e=document.querySelector(s.el);if(e)window.scrollTo({top:e.getBoundingClientRect().top+scrollY-20,behavior:'smooth'})},80)}
+function presEnd(){PI=-1;PST=[];$('pres').classList.remove('on');document.body.classList.remove('presenting')}
+$('present').onclick=()=>presShow(0);$('pres-next').onclick=()=>presShow(PI+1);$('pres-prev').onclick=()=>presShow(PI-1);$('pres-x2').onclick=presEnd;
+document.addEventListener('keydown',e=>{if(PI<0)return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();presShow(PI+1)}else if(e.key==='ArrowLeft'){presShow(PI-1)}else if(e.key==='Escape')presEnd()});
 $('dx').onclick=()=>{$('drawer').classList.remove('open');S.b=null;render()};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dx').click()});
 $('q').addEventListener('change',e=>{const c=Object.keys(N).find(k=>N[k].toLowerCase()===e.target.value.trim().toLowerCase());if(c){openB(c,S.fw);e.target.value=''}});
 const dlst=$('barris');Object.values(N).sort().forEach(n=>{const o=document.createElement('option');o.value=n;dlst.appendChild(o)});
