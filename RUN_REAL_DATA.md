@@ -68,6 +68,16 @@ and the latest Inside Airbnb Barcelona listings and reviews. If the Inside Airbn
 `python open_data.py --step aggregate`. Read `data/public/open/open_data_report.txt`: any source marked NOT USED
 needs a column fix.
 
+## Impact on residents (IRIS)
+
+```
+python run_forecast.py --exclude-unverified      # if not run since the last git pull
+python run_impact.py
+cat outputs/real/impact/IMPACT_SHEET.md
+```
+
+Needs `data/public/open/iris_barri_day.csv.gz` (from `open_data.py`). Rules in `impact_config.json`, fixed before any result.
+
 ## 3 · Which visitors count (done 28/11)
 
 ```

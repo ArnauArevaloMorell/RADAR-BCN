@@ -1,0 +1,21 @@
+{
+  "_readme": "Impact of visitor pressure on residents, measured with IRIS citizen requests (run_impact.py). Fixed on 28/11/2026 BEFORE looking at the IRIS data or any result. Change only with a Follow-up Register entry.",
+  "fixed_on": "2026-11-28",
+  "iris_file": "data/public/open/iris_barri_day.csv.gz",
+  "categories": {
+    "cleaning": ["netej", "residu", "brut", "escombr", "contenidor", "recollida", "limpi", "basura"],
+    "noise": ["soroll", "acust", "sorollos", "ruido"],
+    "civic": ["civisme", "incivi", "convivenc", "espai public", "via public", "ocupacio", "terrass", "botell", "orins", "urin"]
+  },
+  "_categories": "keywords matched (accent- and case-insensitive) against the IRIS AREA (and TYPE) text. 'tourism_sensitive' = cleaning + noise + civic; 'all' = every located request. The report lists which AREA values fell in each category.",
+  "primary_category": "tourism_sensitive",
+  "baseline_days": 365,
+  "pseudocount_per_day": 1.0,
+  "min_baseline_per_day": 0.5,
+  "_rates": "complaint uplift of a barri in a window = log((requests per day in the window + k) / (requests per day over the baseline_days before the window, excluding it + k)), k = pseudocount_per_day. Barris below min_baseline_per_day in the baseline are not used.",
+  "lead": 14,
+  "q1_success": "Question 1 (do visitors drive complaints): mean over the 2024-2025 backtest windows of the Spearman correlation, across rated barris, between the ACTUAL visitor rise vs the barri's average day and the complaint uplift (primary category); success if the 90% bootstrap interval over windows is above 0.",
+  "q2_elasticity": "Question 2 (how much): pooled least squares of the complaint uplift on log(1 + visitor rise vs average day), with one intercept per window (removes city-wide seasonality); slope with a bootstrap interval over windows. Reported as '+10% visitors -> +X% complaints'.",
+  "q3_sealed": "Question 3 (early check of the sealed forecasts): for every sealed window that ends before the last IRIS day, Spearman across rated barris between the SEALED forecast vs average day and the complaint uplift; reported separately for high/medium and low confidence. Interpreted only if question 1 succeeds; the backtest Spearman of question 1 is the reference level.",
+  "rated": "barris with >= 5,000 residents and no data-quality flag (as in the forecast)"
+}
