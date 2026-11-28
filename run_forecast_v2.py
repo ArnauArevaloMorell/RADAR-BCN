@@ -78,9 +78,64 @@ def live_v2(p, wins, cfg, v2, dist, rated, eligible, names, qf, out: Path, args)
     # extra columns for the dashboard (not part of the sealed file)
     lf.assign(vs_average_pct=((np.exp(lf["anchor_log"] + lf["radar"] - lf["year_log"]) - 1) * 100).round(1))[
         ["target", "barri", "vs_average_pct"]].to_csv(out / "live" / "live_v2_vs_average.csv", index=False)
-    return {"file": str(f), "sha256": sha(f), "n_windows": int(lf["target"].nunique()), "unverified": unverified,
+    return {"_lf": lf, "file": str(f), "sha256": sha(f), "n_windows": int(lf["target"].nunique()), "unverified": unverified,
             "data_end": f"{p.days[-1]:%Y-%m-%d}", "quality_flagged": sorted(qf["barri"]),
             "windows": lf.drop_duplicates("target")[["target", "start", "end", "lead"]].astype(str).to_dict(orient="records")}
+
+
+def accuracy_by_lead(p, wins, cfg, v2, dist, eligible) -> pd.DataFrame:
+    """Expected accuracy of the sealed v2 forecasts at long leads: same anchor rule as the sealed forecasts
+    (latest ordinary days), every 2024-2025 window (exploratory, as in v1)."""
+    lc = json.loads((ROOT / "live_config.json").read_text(encoding="utf-8"))
+    past = F2.targets_v2(wins, p.days[0], p.days[-1])
+    leads = sorted(set(cfg["leads_days"]) | set(lc["check_leads_days"]))
+    exL = pd.concat([F2.examples_v2(p, past, L, cfg["anchor_days"], cfg["min_window_coverage"], True, dist, v2["near_event_km"])
+                     for L in leads], ignore_index=True)
+    scL = F.score(F2.backtest_v2(exL, cfg["eval_years"], cfg["ridge_alpha"], tuple(cfg["eval_kinds"])), eligible, cfg["top_k"],
+                  (F2.V2, "B2 own last year"))
+    return F.summary(scL).pivot_table(index="lead", columns="model", values="spearman")
+
+
+def product_outputs(p, bt, sc, summ, live, qf, acc, eligible, names, cfg, out: Path, syn: bool) -> dict:
+    """The dashboard runs on the better model: the same files as run_forecast.py writes, with RADAR = model v2,
+    in forecast_v2/product/ (alert levels by actions.py, unchanged rules). The v1 outputs are not touched."""
+    import run_forecast as RF
+    prod = out / "product"
+    (prod / "tables").mkdir(parents=True, exist_ok=True)
+    (prod / "live").mkdir(parents=True, exist_ok=True)
+    as_v1 = lambda d: d.drop(columns=[F2.V1]).rename(columns={F2.V2: F2.V1}) if F2.V1 in d else d.rename(columns={F2.V2: F2.V1})
+    btp = as_v1(bt)
+    scp = sc[sc["model"] != F2.V1].replace({"model": {F2.V2: F2.V1}})
+    smp = summ[summ["model"] != F2.V1].replace({"model": {F2.V2: F2.V1}})
+    scp.round(4).to_csv(prod / "tables" / "scores_by_window.csv", index=False)
+    smp.round(4).to_csv(prod / "tables" / "summary_by_lead.csv", index=False)
+    pt = btp.assign(name=btp["barri"].map(names), actual_pct=pct(btp["y"]), **{f"{m}_pct": pct(btp[m]) for m in F.MODELS})
+    pt[["target", "kind", "year", "lead", "barri", "name", "host", "actual_pct"] + [f"{m}_pct" for m in F.MODELS]] \
+        .round(2).to_csv(prod / "tables" / "predictions_uplift_pct.csv", index=False)
+    lc = json.loads((ROOT / "live_config.json").read_text(encoding="utf-8"))
+    near = lambda L: acc.index[np.argmin(np.abs(acc.index.to_numpy() - L))]
+    conf = {}
+    lf = live.get("_lf")
+    if lf is not None and len(lf):
+        for t, g in lf.groupby("target", sort=False):
+            r = float(acc.loc[near(int(g["lead"].iloc[0])), F2.V2])
+            conf[t] = "high" if r >= lc["confidence"]["high"] else "medium" if r >= lc["confidence"]["medium"] else "low"
+        (prod / "live" / "live_forecasts.csv").write_bytes(Path(live["file"]).read_bytes())
+    lv = {"_lf": lf, "_qf": qf, "confidence": conf}
+    alerts = RF.alerts_block({"panel": p, "backtest": btp, "eligible": eligible}, lv, names, prod, cfg)
+    lead = cfg["primary_lead_days"]
+    pr = F.paired(scp, F2.V1, "B2 own last year", lead)
+    s_l = smp[smp["lead"] == lead].set_index("model")
+    rr, rb = float(s_l.loc[F2.V1, "spearman"]), float(s_l.loc["B2 own last year", "spearman"])
+    fj = {"mode": "synthetic" if syn else "real", "model": "RADAR v2", "success": bool(pr.get("n") and rr > 0 and rr > rb and pr["ci90"][0] > 0),
+          "radar_spearman": rr, "b2_spearman": rb, "paired_vs_b2": pr,
+          "live": {"sha256": live.get("sha256"), "data_end": live.get("data_end"), "confidence": conf,
+                   "quality_flagged": live.get("quality_flagged", sorted(qf["barri"])),
+                   "accuracy_by_lead": {int(k): round(float(v), 3) for k, v in acc[F2.V2].items()},
+                   "accuracy_by_lead_last_year": {int(k): round(float(v), 3) for k, v in acc["B2 own last year"].items()}},
+          "alerts": {k: v for k, v in alerts.items() if k != "sheet"}}
+    (prod / "forecast.json").write_text(json.dumps(X.to_jsonable(fj), indent=2), encoding="utf-8")
+    return {"sheet": alerts["sheet"], "confidence": conf}
 
 
 def seal_v2(live: dict, cfg_hash: str, args):
@@ -176,12 +231,15 @@ def main():
     curve = pd.DataFrame(curve)
     cmp = {f"RADAR v2 - {b}": F2.paired_cols(cov, "RADAR v2", b) for b in ("Static map", "Last year", "RADAR v1")}
     cmp["RADAR v1 - Static map"] = F2.paired_cols(cov, "RADAR v1", "Static map")
+    cmp_hot = {f"RADAR v2 - {b}": F2.paired_cols(cov, "RADAR v2 · hotspots", f"{b} · hotspots") for b in ("Static map", "Last year", "RADAR v1")}
     mean_cov = {s: float(cov[s].mean()) for s in strategies} if len(cov) else {}
     mean_hot = {s: float(cov[f"{s} · hotspots"].mean()) for s in strategies} if len(cov) else {}
     primary_ok = bool(cmp["RADAR v2 - Static map"].get("n") and cmp["RADAR v2 - Static map"]["ci90"][0] > 0)
 
-    # live v2
+    # live v2, and the product files the dashboard reads (RADAR = v2)
     live = live_v2(p, wins, cfg, v2, dist, set(rated), eligible, names, qf, out, args)
+    acc = accuracy_by_lead(p, wins, cfg, v2, dist, eligible)
+    prod = product_outputs(p, bt, sc, summ, live, qf, acc, eligible, names, cfg, out, syn)
 
     # tables
     sc.round(4).to_csv(tab / "scores_by_window_v2.csv", index=False)
@@ -215,6 +273,10 @@ def main():
               X.md_table(pd.DataFrame([{"comparison": a, "windows": q["n"], "mean diff (points)": round(q["mean_diff"] * 100, 1),
                                         "90% interval": f"[{q['ci90'][0] * 100:+.1f}, {q['ci90'][1] * 100:+.1f}]",
                                         "wins": q["wins"], "losses": q["losses"]} for a, q in cmp.items() if q.get("n")])), "",
+              "Hotspots found, RADAR v2 minus each strategy (points, 90% interval over windows; reported, not the primary):", "",
+              X.md_table(pd.DataFrame([{"comparison": a, "windows": q["n"], "mean diff (points)": round(q["mean_diff"] * 100, 1),
+                                        "90% interval": f"[{q['ci90'][0] * 100:+.1f}, {q['ci90'][1] * 100:+.1f}]",
+                                        "wins": q["wins"], "losses": q["losses"]} for a, q in cmp_hot.items() if q.get("n")])), "",
               "Coverage by budget (mean over windows):", "",
               X.md_table(curve[["k"] + strategies].assign(**{s: curve[s].map(P) for s in strategies})), ""]
     L += [f"## 2 · Model v2 vs last year ({lead} days ahead): **{'SUCCESS' if success else 'NOT MET'}**", "",
@@ -229,6 +291,7 @@ def main():
                      .reset_index()[["kind", "target", "B2 own last year", F2.V1, F2.V2]]), "",
           "## What drives a peak in v2 (standardised coefficients, all finished windows)", "",
           X.md_table(coefs.round(3).rename("coefficient").rename_axis("feature").reset_index()), ""]
+    L += ["## Alert levels with model v2 (the dashboard runs on these)", ""] + prod["sheet"][2:]
     if live:
         L += ["## Sealed forecasts with v2", "",
               f"`live/live_forecasts_v2.csv`, sha256 `{live['sha256']}`, {live['n_windows']} windows from data up to {live['data_end']}. "
@@ -240,10 +303,11 @@ def main():
         "mode": args.mode, "config_sha256": cfg_hash, "config_unchanged": clean, "lead": lead,
         "spearman": rho, "success_v2": success, "paired_v2_b2": pr_b2, "paired_v2_v1": pr_v1, "paired_v1_b2": pr_v1b2,
         "coverage": {"k": k0, "lead": cv["lead"], "windows": int(len(cov)), "rated": len(rated), "mean": mean_cov,
-                     "hotspots": mean_hot, "compare": cmp, "primary_better": primary_ok,
+                     "hotspots": mean_hot, "compare": cmp, "compare_hotspots": cmp_hot, "primary_better": primary_ok,
                      "curve": curve.to_dict(orient="records"),
                      "by_window": cov[["target", "kind", "year"] + strategies].round(4).to_dict(orient="records") if len(cov) else []},
-        "live": live, "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
+        "live": {k: v for k, v in live.items() if not k.startswith("_")}, "confidence": prod["confidence"],
+        "accuracy_by_lead": {int(k): round(float(v), 3) for k, v in acc[F2.V2].items()}, "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     log(f"Coverage at {k0} barris: RADAR v2 {P(mean_cov.get('RADAR v2', np.nan))} · static map {P(mean_cov.get('Static map', np.nan))} "
         f"· last year {P(mean_cov.get('Last year', np.nan))} · best possible {P(mean_cov.get('Best possible', np.nan))}" if mean_cov else "No coverage windows.")
     log(f"Model v2 vs last year at {lead} days: {'SUCCESS' if success else 'NOT MET'} "

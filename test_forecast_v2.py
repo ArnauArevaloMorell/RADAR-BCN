@@ -125,3 +125,13 @@ def test_runner_v2_synthetic_writes_shares_only_and_leaves_v1_seal_alone(tmp_pat
         assert set(lf["target"]) == set(v1["target"])
     for col in ("visitors", "count", "trips"):
         assert not any(col in c for c in lf.columns)
+    # the dashboard's product files run on v2 and carry the same sealed file
+    prod = out / "product"
+    assert (prod / "live" / "live_forecasts.csv").read_bytes() == (out / "live" / "live_forecasts_v2.csv").read_bytes()
+    pj = json.loads((prod / "forecast.json").read_text())
+    assert pj["model"] == "RADAR v2" and pj["live"]["sha256"] == j["live"]["sha256"]
+    alb = pd.read_csv(prod / "tables" / "alerts_backtest.csv")
+    assert {"level", "actual_level", "vs_average_pct"} <= set(alb.columns)
+    import build_dashboard as BD
+    html = BD.build("synthetic").read_text(encoding="utf-8")
+    assert '"model":"v2"' in html

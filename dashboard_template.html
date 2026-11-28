@@ -346,6 +346,6 @@ function renderDrawer(){if(!S.b||!$('drawer').classList.contains('open'))return;
  <button class="btn ghost" style="margin-top:14px" id="d-my">This barri's calendar →</button>`;$('d-my').onclick=()=>{$('drawer').classList.remove('open');go('my',{my:c})}}
 // ------------------------------------------------------------ render
 function render(){({fc:renderFC,ev:renderEV,my:renderMY,why:renderWHY,proof:()=>{renderPR();renderCov();renderEvidence()}})[S.tab]();renderDrawer();toHash()}
-$('foot').innerHTML=`RADAR-BCN · Telefónica Smart Steps mobile data (2023-01-01 to ${D.seal.data_end||'–'}), Padró and barri boundaries from Open Data BCN. Ratios, percentiles and ranks only: no visitor counts.`;
+$('foot').innerHTML=`RADAR-BCN · Telefónica Smart Steps mobile data (2023-01-01 to ${D.seal.data_end||'–'}), Padró and barri boundaries from Open Data BCN. Forecast model ${D.model==='v2'?'v2':'v1'}. Ratios, percentiles and ranks only: no visitor counts.`;
 fromHash();go(S.tab,{keep:true});
 </script></body></html>

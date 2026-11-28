@@ -164,8 +164,11 @@ def fingerprints(alb: pd.DataFrame, L0: int) -> dict:
     return out
 
 
-def build(mode: str) -> Path:
-    base = ROOT / "outputs" / mode / "forecast"
+def build(mode: str, model: str = "auto") -> Path:
+    """model: 'v2' = run_forecast_v2.py product files (forecast_v2/product), 'v1' = run_forecast.py, 'auto' = v2 if present."""
+    v2_base = ROOT / "outputs" / mode / "forecast_v2" / "product"
+    use_v2 = model == "v2" or (model == "auto" and (v2_base / "forecast.json").exists())
+    base = v2_base if use_v2 else ROOT / "outputs" / mode / "forecast"
     tab, live_dir = base / "tables", base / "live"
     files = {k: tab / f"{k}.csv" for k in ("predictions_uplift_pct", "scores_by_window", "summary_by_lead", "alerts_backtest")}
     _need(list(files.values()) + [base / "forecast.json"], mode)
@@ -257,7 +260,7 @@ def build(mode: str) -> Path:
         impact = {"q1": ij.get("q1_success"), "rho": r.get("mean_spearman"), "ci": r.get("ci90"), "windows": r.get("windows"),
                   "plus10": (r.get("elasticity") or {}).get("plus10_pct")}
     payload = {
-        "ins": ins, "mode": mode, "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
+        "ins": ins, "mode": mode, "model": "v2" if use_v2 else "v1", "names": names, "eligible": eligible, "quality": quality, "topk": cfg["top_k"], "windows": windows,
         "evidence": evidence, "vlead": L0,
         "verdict": {"success": fj.get("success"), "radar": fj.get("radar_spearman"), "b2": fj.get("b2_spearman"),
                     "paired": fj.get("paired_vs_b2"), "lead": cfg["primary_lead_days"], "definition": cfg["visitors_primary"]},
@@ -280,7 +283,10 @@ def build(mode: str) -> Path:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=("real", "synthetic"), default="real")
-    f = build(ap.parse_args().mode)
+    ap.add_argument("--model", choices=("auto", "v1", "v2"), default="auto",
+                    help="auto: model v2 when run_forecast_v2.py has run, else v1")
+    a = ap.parse_args()
+    f = build(a.mode, a.model)
     print(f"Dashboard: {f}  (open it in a browser)")
 
 
