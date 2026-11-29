@@ -1,0 +1,8 @@
+{
+  "name": "Zurich Marató Barcelona",
+  "approximate": true,
+  "source": "Approximate course through its known landmarks (start and finish at Plaça d'Espanya; Sants, Camp Nou, Diagonal, Passeig de Gràcia, Sagrada Família, Glòries, the Fòrum, Poblenou, Arc de Triomf, Ciutat Vella, Paral·lel). The exact course changes every year: put the official GPX file at data/public/routes/marathon.gpx and it replaces this line.",
+  "points": [[2.1490, 41.3751], [2.1380, 41.3760], [2.1228, 41.3809], [2.1270, 41.3880], [2.1430, 41.3926], [2.1590, 41.3958],
+             [2.1744, 41.4036], [2.1870, 41.4035], [2.2080, 41.4085], [2.2210, 41.4110], [2.2050, 41.4010], [2.1970, 41.3905],
+             [2.1806, 41.3911], [2.1775, 41.3850], [2.1745, 41.3755], [2.1630, 41.3740], [2.1490, 41.3751]]
+}

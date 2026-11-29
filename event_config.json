@@ -55,6 +55,24 @@
     "_strong": "a barri at +10% or more (or -10% or less) is 'strong'; smaller ones are shown as 'smaller but real'",
     "verdict_rule": "an event is proven if its venue barri fills (combined p <= host_alpha), or, for city-wide events, if at least one barri fills",
     "keep_own_holiday": false,
-    "_holidays": "public holidays at either end of an event are cut off, including the event's own: Sant Joan is read on 23 June, the night of the revetlla (a working day, so commuters are around as on the comparison days); the 24th is a holiday on which commuters stay home, which would read as the whole city emptying. La Merce is read on the days before 24 September."
+    "_holidays": "public holidays at either end of an event are cut off, including the event's own: Sant Joan is read on 23 June, the night of the revetlla (a working day, so commuters are around as on the comparison days); the 24th is a holiday on which commuters stay home, which would read as the whole city emptying. La Merce is read on the days before 24 September.",
+    "focus": {
+      "sant_joan": {
+        "label": "the beach barris",
+        "barris": [
+          "03",
+          "67",
+          "68",
+          "69"
+        ],
+        "why": "the revetlla is celebrated on the beaches: Sant Sebastià and Barceloneta (03), Nova Icària and Bogatell (67, 68), Mar Bella and Llevant (68, 69)"
+      },
+      "marathon": {
+        "label": "the barris along the route",
+        "route": "marathon",
+        "why": "the race and its spectators are on the course (data/public/routes/marathon.json, approximate unless the official GPX is added)"
+      }
+    },
+    "_focus": "For city-wide events, the area where the event happens is named in advance, like a venue: it is tested on its own (Benjamini-Hochberg over its few barris only), instead of searching all 62 barris, which needs p of about 0.003. Added after the first local run, from domain knowledge, not from the results of any barri."
   }
 }

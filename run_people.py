@@ -138,7 +138,8 @@ def main():
         "displacement": dp.round(1).to_dict(orient="records"),
         "busy": {k: {g: {b: round(float(pct(v)), 0) for b, v in gg.groupby("barri")["uplift"].mean().items() if v == v}
                      for g, gg in kk.groupby("group")} for k, kk in U[U["barri"].isin(set(rated))].groupby("key")},
-        "events": {grp: {k: {"verdict": e["verdict"], "host_effect_pct": e["host_effect_pct"], "fills": e["fills"], "empties": e["empties"]}
+        "events": {grp: {k: {"verdict": e["verdict"], "host_effect_pct": e["host_effect_pct"], "fills": e["fills"], "empties": e["empties"],
+                             "effect": e.get("effect", {}), "focus": e.get("focus", []), "focus_label": e.get("focus_label", "")}
                          for k, e in v.items()} for grp, v in ev.items()},
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     if co.get("n"):

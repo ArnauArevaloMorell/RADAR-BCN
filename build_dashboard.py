@@ -287,18 +287,29 @@ def build(mode: str, model: str = "auto") -> Path:
                       "s2": {"v": e["second"]["verdict"], "hp": _r(e["second"]["host_effect_pct"], 0) if e["second"]["host_effect_pct"] is not None else None,
                              "fp": e["second"]["footprint"], "ef": e["second"]["effect"]} if e.get("second") else None,
                       "lc": {"v": e["local"]["verdict"], "hp": _r(e["local"]["host_effect_pct"], 0) if e["local"]["host_effect_pct"] is not None else None,
-                             "fi": e["local"]["fills"], "em": e["local"]["empties"]} if e.get("local") else None}
+                             "fi": e["local"]["fills"], "em": e["local"]["empties"], "ef": e["local"].get("effect", {}),
+                             "fo": e["local"].get("focus", []), "fl": e["local"].get("focus_label", "")} if e.get("local") else None}
                   for k, e in ej["events"].items()}
         causal = {"ev": causal, "hit_p": ej["hit_p"], "n_placebo": ej["n_placebo"]}
     pj = load_json(ROOT / "outputs" / mode / "people" / "people.json") or {}
     people = {"ev": {g: {k: {"v": e["verdict"], "hp": _r(e["host_effect_pct"], 0) if e["host_effect_pct"] is not None else None,
-                             "fp": e.get("fills", e.get("footprint", {})), "em": e.get("empties", {})} for k, e in v.items()}
+                             "fp": e.get("fills", e.get("footprint", {})), "em": e.get("empties", {}), "ef": e.get("effect", {}),
+                             "fo": e.get("focus", []), "fl": e.get("focus_label", "")} for k, e in v.items()}
                      for g, v in (pj.get("events") or {}).items()},
               "trends": {b: {("outside" if g == "visitors" else g): v for g, v in r.items()} for b, r in (pj.get("trends") or {}).items()},
               "disp": [{"barri": r["barri"], "t": r["tourists_pct"], "r": r["residents_pct"]} for r in pj.get("displacement") or []],
               "co": {k: v for k, v in (pj.get("crowding_out") or {}).items() if k != "per_window"},
               "drivers": {k: {("outside" if g == "visitors" else g): v for g, v in r.items()} for k, r in (pj.get("drivers") or {}).items()},
               "busy": {k: {("outside" if g == "visitors" else g): v for g, v in r.items()} for k, r in (pj.get("busy") or {}).items()}} if pj else {}
+    routes = {}
+    for f in sorted((ROOT / "data" / "public" / "routes").glob("*.json")):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        gpx = f.with_suffix(".gpx")
+        if gpx.exists():                                   # an official track replaces the approximate line
+            pts = re.findall(r'<trkpt[^>]*lat="([-0-9.]+)"[^>]*lon="([-0-9.]+)"', gpx.read_text(encoding="utf-8", errors="ignore"))
+            if pts:
+                r = dict(r, approximate=False, source=f"Official track ({gpx.name})", points=[[float(lo), float(la)] for la, lo in pts[::5]])
+        routes[f.stem] = {"pts": [[round(x, 5), round(y, 5)] for x, y in r["points"]], "approx": bool(r.get("approximate")), "src": r.get("source", "")}
     imp_path = ROOT / "outputs" / mode / "impact" / "impact.json"
     impact = {}
     if imp_path.exists():
@@ -316,7 +327,7 @@ def build(mode: str, model: str = "auto") -> Path:
                    "caught": [{"t": r.target, "b": r.barri, "lv": LVL[r.level], "al": LVL[r.actual_level],
                                "rv": _r(r.rise_vs_city_pp), "ar": _r(r.actual_rise_vs_city_pp)} for r in caught.itertuples()],
                    "recurring": [{"b": b, "n": int(r.n), "k": int(r.k)} for b, r in obs.iterrows()]},
-        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2, "causal": causal, "people": people,
+        "events": event_footprints(alb, L0), "finger": fingerprints(alb, L0), "impact": impact, "v2": v2, "causal": causal, "people": people, "routes": routes,
         "measures": acfg["measures"], "geo": simplified_geometry(ROOT / "data" / "public" / "barris.geojson")}
     out = ROOT / "outputs" / mode / "dashboard"
     out.mkdir(parents=True, exist_ok=True)

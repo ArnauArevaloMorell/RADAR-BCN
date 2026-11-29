@@ -39,6 +39,7 @@ svg.map path.off{opacity:.22}svg.map path.hov{stroke:var(--ink);stroke-width:2.2
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .legend button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;font-size:12.5px;border-radius:999px}.legend button.offb{opacity:.4;text-decoration:line-through}
 .legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.tipk{display:block;margin-top:3px;font-weight:650}.tipk.w{color:var(--l3)}.tipk.s{color:var(--up)}.tipk.e{color:var(--down)}.tipk.n{color:var(--ink3);font-weight:500}
 .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:650;border:1px solid var(--line)}.pill.high{color:var(--hi);border-color:var(--hi)}.pill.medium{color:var(--md);border-color:var(--md)}.pill.low{color:var(--lo)}
 .lvl{display:inline-flex;align-items:center;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.04em;border-radius:5px;padding:2px 8px;color:#111;line-height:1.4}
 .lvl.l3{background:var(--l3);color:var(--g3)}.lvl.l2{background:var(--l2);color:var(--g2)}.lvl.l1{background:var(--l1);color:var(--g1)}.lvl.l0{background:var(--l0);color:var(--g0)}.lvl.lx{background:var(--na);color:var(--ink2)}
@@ -179,6 +180,9 @@ function makeMap(id,onclick,ontip){if(MAPS[id])return MAPS[id];const svg=$(id);s
  const ps={};Object.entries(DP).forEach(([c,d])=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.dataset.c=c;svg.appendChild(p);ps[c]=p;
   p.addEventListener('click',()=>onclick(c));p.addEventListener('mousemove',e=>tip(e,ontip(c)));p.addEventListener('mouseenter',()=>hov(c,true));p.addEventListener('mouseleave',()=>{hov(c,false);$('tip').style.display='none'})});
  return MAPS[id]={svg,ps,hatch:`url(#h-${id})`}}
+function drawRoute(m,key){let g=m.svg.querySelector('g.route');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','route');m.svg.appendChild(g)}
+ const r=(D.routes||{})[key];if(!r){g.innerHTML='';return null}
+ g.innerHTML=`<path d="M${r.pts.map(P).join('L')}" style="fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;${r.approx?'stroke-dasharray:6 4;':''}pointer-events:none;opacity:.85"/>`;return r}
 function hov(c,on){Object.values(MAPS).forEach(m=>m.ps[c]&&m.ps[c].classList.toggle('hov',on));document.querySelectorAll(`.item[data-b="${c}"]`).forEach(e=>e.classList.toggle('sel',on))}
 function ownFill(v){if(v==null||isNaN(v))return css('--na');const t=v>=0?Math.min(1,v/60):Math.max(-1,v/30);return `color-mix(in srgb, ${t>=0?css('--up'):css('--down')} ${Math.round(Math.abs(t)*100)}%, ${css('--mid')})`}
 function paintLevels(m,fn,host,filter){Object.entries(m.ps).forEach(([c,p])=>{const l=fn(c);p.style.fill=l===-1?m.hatch:l==null?css('--na'):css('--l'+Math.max(0,l));
@@ -239,7 +243,7 @@ function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.inclu
  $('ev-mode-note').textContent=(grp==='tourists'?'Overnight tourists':grp==='residents'?'Barcelona residents coming from other barris (mobility data)':grp==='everyone'?'Everyone coming from other barris (mobility data)':'Visitors from outside Barcelona')+': everything that happened in those days, event or not'+(GB?', vs ordinary days around them.':'.');
  evStrip(ks,k);
  const m=makeMap('map-ev',c=>{const w=E?byT(E.editions[E.editions.length-1]):next;if(w)openB(c,w.id)},c=>`<b>${esc(N[c])}</b><br>${E?`${own(E.oa[c])} ${GB?'vs ordinary days around it':'vs its average day'} (average of past editions)`:`forecast ${own(ld(next).ov?.[c])}`}`);
- const host=E?E.host:(next?next.host:[]);
+ const host=E?E.host:(next?next.host:[]);drawRoute(m,k);
  if(E)paintOwn(m,c=>E.oa[c],host);else if(next)paintOwn(m,c=>ld(next).ov?.[c],host);legendOwn($('ev-legend'));
  const src=E?E.oa:(next?ld(next).ov:{}),top=Object.keys(src).filter(RATED).filter(c=>src[c]!=null).sort((a,b)=>src[b]-src[a]);
  const hostTxt=host.length?host.map(c=>`<b>${esc(N[c])}</b> ${own(src[c])}`).join(', '):'outside the city (no Barcelona venue barri)';
@@ -261,27 +265,37 @@ function renderEVcause(k,Z00,E,next,ks){evStrip(ks,k);
  const LC=Z00.lc,G=grp!=='visitors'?(PEV[grp]||{})[k]:null;
  const anyProven=Z00.v==='caused'||(Z00.s2&&Z00.s2.v==='supported')||(LC&&LC.v==='proven');
  // what we show: the local test (short weekday-matched reference, both directions) when it exists, else the first test
- const R=grp!=='visitors'?{proven:!!G&&G.v==='proven',hp:G?G.hp:null,fi:G?G.fp||{}:{},em:G?G.em||{}:{}}
-   :LC?{proven:anyProven,hp:LC.hp??Z00.hp,fi:LC.fi||{},em:LC.em||{}}
-   :{proven:anyProven,hp:Z00.hp,fi:Z00.fp||{},em:{}};
+ const R=grp!=='visitors'?{proven:!!G&&G.v==='proven',hp:G?G.hp:null,fi:G?G.fp||{}:{},em:G?G.em||{}:{},ef:G?G.ef||{}:{}}
+   :LC?{proven:anyProven,hp:LC.hp??Z00.hp,fi:LC.fi||{},em:LC.em||{},ef:LC.ef||{}}
+   :{proven:anyProven,hp:Z00.hp,fi:Z00.fp||{},em:{},ef:Z00.ef||{}};
+ const FO=Z00.h?[]:((grp!=='visitors'?(G||{}).fo:(LC||{}).fo)||[]),FL=(grp!=='visitors'?(G||{}).fl:(LC||{}).fl)||'the event area',VEN=Z00.h?[Z00.h]:FO;
+ const linked=!VEN.length||R.proven;     // a venue (or named area) that did not rise: the other changes are probably not this event
  const fi=R.fi,em=R.em,hn=Z00.h?esc(N[Z00.h]||Z00.h):'',last=(Z00.ed||[]).slice(-1)[0],strong=10;
- const val=c=>fi[c]!=null?fi[c]:em[c]!=null?em[c]:(c===Z00.h&&R.hp!=null&&R.proven?R.hp:0);
+ const val=c=>fi[c]!=null?fi[c]:em[c]!=null?em[c]:(c===Z00.h&&R.hp!=null&&R.proven?R.hp:FO.includes(c)&&R.proven?(R.ef[c]??0):0);
  $('ev-mode-note').textContent=(grp==='tourists'?'Overnight tourists':grp==='residents'?'Barcelona residents coming from other barris (mobility data)':grp==='everyone'?'Everyone coming from other barris, residents and visitors (mobility data)':'Visitors from outside Barcelona')+': each edition compared with the same weekdays in the 2 weeks before and after it, and with 60 comparable periods without the event.';
- const m=makeMap('map-ev',c=>{const w=last?byT(last):next;if(w)openB(c,w.id)},c=>{const v=val(c);return `<b>${esc(N[c])}</b><br>${fi[c]!=null?`fills: ${own(v)}`:em[c]!=null?`empties: ${own(v)}`:c===Z00.h&&R.hp!=null?`venue: ${own(R.hp)}`:'no change beyond comparable days'}`});
- paintOwn(m,val,Z00.h?[Z00.h]:[]);
- $('ev-legend').innerHTML=`<span class="small">empties</span><span style="display:inline-block;width:180px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--down),var(--mid) 33%,var(--up))"></span><span class="small">fills · grey: no change beyond comparable days · outlined: venue barri</span>`;
+ const status=c=>{if(!RATED(c))return '<span class="tipk n">not rated</span>';const v=R.ef[c];
+  if(c===Z00.h)return R.proven?`<span class="tipk w">Venue: proven rise, plan for it</span>`:'<span class="tipk n">Venue: no rise beyond normal variation</span>';
+  if(FO.includes(c)&&fi[c]==null)return `<span class="tipk n">Part of ${esc(FL)}: no rise beyond normal variation here</span>`;
+  if(fi[c]!=null)return !linked?'<span class="tipk n">Busier, but not linked to the event (its venue did not rise)</span>':fi[c]>=strong?'<span class="tipk w">⚠ Worth planning for: clearly busier because of the event</span>':'<span class="tipk s">Busier because of the event, but small</span>';
+  if(em[c]!=null)return linked?'<span class="tipk e">Emptier than usual during the event</span>':'<span class="tipk n">Emptier, but not linked to the event</span>';
+  return v==null?'<span class="tipk n">no data</span>':'<span class="tipk n">Within normal variation: not linked to the event</span>'};
+ const m=makeMap('map-ev',c=>{const w=last?byT(last):next;if(w)openB(c,w.id)},c=>{const v=c===Z00.h&&R.hp!=null?R.hp:R.ef[c];return `<b>${esc(N[c])}</b><br>${v!=null?`${own(v)} vs the same weekdays just before and after`:''}${status(c)}`});
+ paintOwn(m,c=>linked?val(c):0,VEN);const rt=drawRoute(m,k);
+ $('ev-legend').innerHTML=`${rt?`<span class="small"><b>${rt.approx?'- - -':'——'}</b> route${rt.approx?' (approximate)':''} ·</span>`:''}<span class="small">empties</span><span style="display:inline-block;width:180px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--down),var(--mid) 33%,var(--up))"></span><span class="small">fills · grey: no change beyond comparable days · outlined: venue barri</span>`;
  const fk=Object.keys(fi).filter(c=>c!==Z00.h).sort((a,b)=>fi[b]-fi[a]),ek=Object.keys(em).sort((a,b)=>em[a]-em[b]);
  const row=(c,v)=>`<div class="item" data-b="${c}"><span>${esc(N[c])}${Math.abs(v)<strong?' <span class="small">smaller</span>':''}</span><span class="${v>=0?'own-up':'own-dn'}">${own(v)}</span></div>`;
  let h=`<div class="small">What the event itself adds · ${(Z00.ed||[]).length} edition${(Z00.ed||[]).length===1?'':'s'}</div><h3 style="margin:4px 0 8px;font-size:24px">${esc(kname(k))}</h3>
  <div style="margin-bottom:10px">${R.proven?'<span class="pill high">Proven</span>':'<span class="pill low">Not shown</span>'}</div>`;
  if(Z00.h&&R.hp!=null)h+=`<div class="big">${own(R.hp)}</div><div style="margin-top:4px;color:var(--ink2)">in the venue barri, <b>${hn}</b>, vs the same weekdays just before and after</div>`;
+ else if(FO.length&&R.hp!=null)h+=`<div class="big">${own(R.hp)}</div><div style="margin-top:4px;color:var(--ink2)">in ${esc(FL)} (${FO.map(c=>esc(N[c])).join(', ')}), vs the same weekdays just before and after</div>`;
  else if(!Z00.h)h+=`<p style="margin:0 0 6px">City-wide event with no single venue: every barri is tested on its own.</p>`;
- h+=`<h4 style="margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">${Z00.h?'Barris it fills beyond the venue':'Barris it fills'}</h4>`+
+ if(!linked&&(fk.length||ek.length))h+=`<div class="banner">The venue barri did not rise beyond its normal variation, so the changes below are <b>probably not this event</b>: other events, visitors staying in hotels across the city, or chance (up to 1 in 5 of them). They are shown for transparency, not for planning.</div>`;
+ h+=`<h4 style="margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">${!linked?'Other rises those days (not linked to the event)':Z00.h?'Barris it fills beyond the venue':'Barris it fills'}</h4>`+
   (fk.length?fk.slice(0,8).map(c=>row(c,fi[c])).join('')+(fk.length>8?`<p class="small">and ${fk.length-8} more on the map.</p>`:''):'<p class="small" style="margin:0">None beyond comparable days.</p>');
- if(ek.length)h+=`<h4 style="margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">Barris it empties</h4>`+ek.slice(0,6).map(c=>row(c,em[c])).join('')+(ek.length>6?`<p class="small">and ${ek.length-6} more on the map.</p>`:'');
- h+=`<p class="small">Proven = the venue barri (or, for city-wide events, at least one barri) rises beyond the same weekdays in the 2 weeks before and after, more than in comparable periods without the event; editions combined. A barri is listed at a 20% false-discovery rate, so at most about 1 in 5 of them may be chance; "smaller" = under ±${strong}%. Public holidays at the edges are left out, so Sant Joan is read on the 23rd, the night of the revetlla. These rules were set after the first two, stricter tests.</p>`;
+ if(ek.length)h+=`<h4 style="margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">${linked?'Barris it empties':'Other drops those days (not linked to the event)'}</h4>`+ek.slice(0,6).map(c=>row(c,em[c])).join('')+(ek.length>6?`<p class="small">and ${ek.length-6} more on the map.</p>`:'');
+ h+=`<p class="small">Proven = the venue barri (for a city-wide event, the area where it happens, named in advance, such as the beaches for Sant Joan or the route for the Marathon) rises beyond the same weekdays in the 2 weeks before and after, more than in comparable periods without the event; editions combined. A barri is listed at a 20% false-discovery rate, so at most about 1 in 5 of them may be chance; "smaller" = under ±${strong}%. Public holidays at the edges are left out, so Sant Joan is read on the 23rd, the night of the revetlla. These rules were set after the first two, stricter tests.</p>`;
  if(next)h+=`<div class="banner" style="background:var(--accent2);border-color:var(--line)"><b>Next edition:</b> ${esc(short(next))}, ${dl(next.start)}${next.end!==next.start?'–'+dl(next.end):''} · sealed forecast <span class="pill ${next.conf}">${next.conf}</span>. <a href="#" id="ev-plan">Open in the forecast →</a></div>`;
- if(R.proven||fk.length){const big=fk.filter(c=>fi[c]>=strong);h+=`<h4 style="margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">Plan for the next edition</h4><ul style="margin:0;padding-left:18px">${measures(3,'event_host').map(x=>`<li>${esc(x)}</li>`).join('')}${big.length?`<li>Extend cleaning and transport reinforcement to ${big.slice(0,3).map(c=>esc(N[c])).join(', ')}${big.length>3?' and the rest of the footprint':''}.</li>`:''}${ek.length?`<li>Expect fewer people than usual in ${ek.slice(0,3).map(c=>esc(N[c])).join(', ')}: a window for works or deliveries there.</li>`:''}</ul>`}
+ if(R.proven){const big=fk.filter(c=>fi[c]>=strong);h+=`<h4 style="margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">Plan for the next edition</h4><ul style="margin:0;padding-left:18px">${measures(3,'event_host').map(x=>`<li>${esc(x)}</li>`).join('')}${big.length?`<li>Extend cleaning and transport reinforcement to ${big.slice(0,3).map(c=>esc(N[c])).join(', ')}${big.length>3?' and the rest of the footprint':''}.</li>`:''}${ek.length?`<li>Expect fewer people than usual in ${ek.slice(0,3).map(c=>esc(N[c])).join(', ')}: a window for works or deliveries there.</li>`:''}</ul>`}
  $('ev-side').innerHTML=h;$('ev-side').querySelectorAll('.item').forEach(e=>e.onclick=()=>{const w=last?byT(last):next;if(w)openB(e.dataset.b,w.id)});
  if($('ev-plan'))$('ev-plan').onclick=e=>{e.preventDefault();go('fc',{fw:next.id})}}
 // ------------------------------------------------------------ 3. my barri

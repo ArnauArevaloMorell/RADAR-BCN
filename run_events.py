@@ -116,6 +116,9 @@ def second_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> d
     return out
 
 
+FOCUS: dict = {}
+
+
 def _bh(p: pd.Series, q: float) -> set:
     """Benjamini-Hochberg: the barris whose p passes at false-discovery rate q."""
     p = p.dropna().sort_values()
@@ -124,6 +127,31 @@ def _bh(p: pd.Series, q: float) -> set:
         return set()
     ok = p.to_numpy() <= q * np.arange(1, m + 1) / m
     return set(p.index[: int(np.flatnonzero(ok).max()) + 1]) if ok.any() else set()
+
+
+def resolve_focus(cfg: dict) -> dict:
+    """Focus areas of city-wide events (event_config.json, local_test.focus): {key: (label, [barris])}. A route is
+    turned into the barris its line crosses."""
+    out = {}
+    for key, f in (cfg.get("local_test", {}).get("focus") or {}).items():
+        barris = list(f.get("barris") or [])
+        if f.get("route"):
+            r = json.loads((ROOT / "data" / "public" / "routes" / f"{f['route']}.json").read_text(encoding="utf-8"))
+            pts = r["points"]
+            gpx = ROOT / "data" / "public" / "routes" / f"{f['route']}.gpx"
+            if gpx.exists():
+                import re as _re
+                g = _re.findall(r'<trkpt[^>]*lat="([-0-9.]+)"[^>]*lon="([-0-9.]+)"', gpx.read_text(encoding="utf-8", errors="ignore"))
+                pts = [[float(lo), float(la)] for la, lo in g] or pts
+            from shapely.geometry import LineString, shape
+            line = LineString(pts)
+            gj = json.loads((ROOT / "data" / "public" / "barris.geojson").read_text(encoding="utf-8"))
+            for ft in gj["features"]:
+                code = str(ft["properties"].get("BARRI", ft["properties"].get("CODI_UA", ""))).zfill(2)
+                if shape(ft["geometry"]).intersects(line):
+                    barris.append(code)
+        out[key] = (f.get("label", "the event area"), sorted(set(barris)))
+    return out
 
 
 def local_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> dict:
@@ -142,18 +170,26 @@ def local_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> di
         per["p_up"] = chi2.sf(-2 * per["lu"], 2 * per["k"])
         per["p_down"] = chi2.sf(-2 * per["ld"], 2 * per["k"])
         host = str(meta.loc[key, "host"]) if key in meta.index and pd.notna(meta.loc[key, "host"]) else ""
-        cand = per[per.index.isin(rated) & (per.index != host)]
-        up = _bh(cand["p_up"], lt["fdr_q"]) & set(cand.index[cand["excess"] > 0])
+        flabel, focus = FOCUS.get(key, ("", []))
+        focus = [b for b in focus if b in per.index and b in rated] if not host else []
+        fper = per.loc[focus]
+        fup = (_bh(fper["p_up"], lt["fdr_q"]) & set(fper.index[fper["excess"] > 0])) if focus else set()
+        cand = per[per.index.isin(rated) & (per.index != host) & ~per.index.isin(focus)]
+        up = _bh(cand["p_up"], lt["fdr_q"]) & set(cand.index[cand["excess"] > 0]) | fup
         down = _bh(cand["p_down"], lt["fdr_q"]) & set(cand.index[cand["excess"] < 0])
         fills = per.loc[sorted(up)].sort_values("excess", ascending=False)
         empties = per.loc[sorted(down)].sort_values("excess")
         if host and host in per.index:
             hp, heff = float(per.loc[host, "p_up"]), float(pct(per.loc[host, "excess"]))
             verdict = "proven" if hp <= lt["host_alpha"] and per.loc[host, "excess"] > 0 else "not shown"
+        elif focus:                                      # a named area (the beaches, the route) acts as the venue
+            hp, heff = None, float(pct(fper["excess"].mean()))
+            verdict = "proven" if fup else "not shown"
         else:
             hp, heff = None, None
             verdict = "proven" if len(fills) else "not shown"
         out[key] = {"verdict": verdict, "host_p": hp, "host_effect_pct": heff, "editions": sorted(g["window"].unique()),
+                    "focus": focus, "focus_label": flabel,
                     "fills": {b: round(float(pct(r.excess)), 0) for b, r in fills.iterrows()},
                     "empties": {b: round(float(pct(r.excess)), 0) for b, r in empties.iterrows()},
                     "effect": {b: round(float(pct(r.excess)), 0) for b, r in per.iterrows() if np.isfinite(r.excess)}}
@@ -162,6 +198,8 @@ def local_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> di
 
 def run_local(tb_all, tc_all, pop, cal, reg, geo, eligible, base, rated, cfg, vis_panels=None) -> dict:
     """The local test on the event visitors (or on given panels: {name: (b, c)})."""
+    global FOCUS
+    FOCUS = resolve_focus(cfg)
     lt = cfg["local_test"]
     inst = trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=lt.get("keep_own_holiday", False))
     cfgl = dict(cfg, ref_days=lt["ref_days"], n_placebo=lt["placebos"])
