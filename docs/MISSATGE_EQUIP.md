@@ -21,4 +21,4 @@ Ei equip! Resum ràpid de com ha quedat RADAR·BCN (ja està tot a GitHub, branc
 
 **Confidencial:** les dades de Telefónica no surten mai de l'ordinador. A GitHub i al dashboard només hi ha percentatges i rànquings.
 
-Per obrir-lo: `python run_all.py` i després obrir `outputs/real/dashboard/RADAR-BCN.html`.
+Per obrir-lo: `python -m pipeline` i després obrir `outputs/real/dashboard/RADAR-BCN.html`.

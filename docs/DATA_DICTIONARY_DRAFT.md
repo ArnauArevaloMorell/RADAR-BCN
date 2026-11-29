@@ -10,10 +10,10 @@ Period of all tables: January 2023 – August 2025 (32 months).
 | Rule | Consequence for the project | Enforced in |
 |---|---|---|
 | Trips ≠ visitors: mobility counts trips (one person, many trips); tourism counts unique people | Never mix the two in one ratio without saying so | `spillover.py` (trips), `indicators.py` (visitors) |
-| Unique visitors are not additive: days do not add up to a month, barris do not add up to the municipality | City total comes from T1, never from summing barris; pressure is averaged over months, not summed | `tourism.py`, `indicators.py` |
-| `origen` is a visitor **segment** (Internacional, Nacional, Regional, Residente), not where the trip starts | Visitor mix and the visitor/resident split use it | `telefonica_io.py` |
-| Turista = lives outside the province **and** stayed at least one night; Excursionista = all other visitors; Regional visitors are always Excursionistas | Tourists exist only among Internacional and Nacional, so a barri-month has at most 5 segments (not 6); tourist share is taken over all visitors | `tourism.py` (`EXPECTED_SEGMENTS = 5`) |
-| Privacy threshold 15: trips < 15 appear as 0; tourism segments < 15 people appear as NA | 0 in mobility means "under 15", not "none"; NA in tourism is never turned into 0 or imputed | `telefonica_io.py`, `tourism.py` |
+| Unique visitors are not additive: days do not add up to a month, barris do not add up to the municipality | City total comes from T1, never from summing barris; pressure is averaged over months, not summed | `shared/tourism.py`, `indicators.py` |
+| `origen` is a visitor **segment** (Internacional, Nacional, Regional, Residente), not where the trip starts | Visitor mix and the visitor/resident split use it | `shared/telefonica_io.py` |
+| Turista = lives outside the province **and** stayed at least one night; Excursionista = all other visitors; Regional visitors are always Excursionistas | Tourists exist only among Internacional and Nacional, so a barri-month has at most 5 segments (not 6); tourist share is taken over all visitors | `shared/tourism.py` (`EXPECTED_SEGMENTS = 5`) |
+| Privacy threshold 15: trips < 15 appear as 0; tourism segments < 15 people appear as NA | 0 in mobility means "under 15", not "none"; NA in tourism is never turned into 0 or imputed | `shared/telefonica_io.py`, `shared/tourism.py` |
 | Not included: trips within the same barri or municipality; overnight stays below municipality level | No within-barri flows; overnight data (T3) is not used | – |
 
 ## 2. Mobility tables (daily, origin → destination, by visitor segment)
@@ -60,8 +60,8 @@ NA in `visitantes` = a segment under 15 people (suppressed, not zero). Variables
 | # | Decision | Reason | Code |
 |---|---|---|---|
 | 1 | Barrio codes are normalised to 9 digits (`80190101` → `080190101`) | The files mix 8 and 9 digits (risk R3) | `codes.normalise_code` |
-| 2 | The 4 digits after `08019` are undocumented. Two readings fit the PDF examples (district + sequence in district; district + official barri number). The code tests both against the barri **names** in M1 and picks the one that reproduces them; it stops if neither does or fewer than 95% of the 73 barris are covered | Wrong mapping would silently mix barris | `codes.build_code_map`, `aggregate_mobility.py` |
-| 3 | A raw code whose names point to different official barris is not name-mapped and is reported | Avoid a wrong match | `codes.py` |
+| 2 | The 4 digits after `08019` are undocumented. Two readings fit the PDF examples (district + sequence in district; district + official barri number). The code tests both against the barri **names** in M1 and picks the one that reproduces them; it stops if neither does or fewer than 95% of the 73 barris are covered | Wrong mapping would silently mix barris | `codes.build_code_map`, `data_prep/aggregate_mobility.py` |
+| 3 | A raw code whose names point to different official barris is not name-mapped and is reported | Avoid a wrong match | `shared/codes.py` |
 | 4 | Tourism T4 has codes but no names; it reuses the code map built from M1 | Only way to join without names | `tourism.load_barrio_month` |
 | 5 | Daily mobility is aggregated to month × segment × origin × destination; the year is taken from `day` | `month` has no year | `telefonica_io.aggregate_mobility` |
 | 6 | Mobility counts Internacional + Nacional + Regional by default; `Residente` only for a sensitivity run | The indicator is about visitors | `telefonica_io.SEGMENTS_VISITOR` |

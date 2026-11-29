@@ -8,6 +8,11 @@ To check a seal: check out the code commit it names, put the same Telefónica fi
 `python run_forecast.py`, and compare the sha256 it prints with the one below. To score the forecasts, compare each
 barri's `forecast_pct` with its actual uplift in the window, computed the same way (`forecast.py`).
 
+The blocks below name the files as they were at the commit each one cites. Since tag v2.0 the code lives in folders:
+`run_forecast.py` is `python -m forecast.run_v1`, `run_forecast_v2.py` is `python -m forecast.run_v2`, `run_forecast_v3.py` is
+`python -m forecast.run_v3`, `score_sealed.py` is `python -m forecast.score_sealed`, `forecast.py` is `forecast/v1.py`, and the
+rules files are in `config/`. Contents and results are unchanged.
+
 ## Sealed 2026-11-28 15:56 UTC
 
 - sha256 of `outputs/real/forecast/live/live_forecasts.csv`: `30dc334c6cae71417b7c2e502c8ea9e6915635cf89a9146b91f75a737e944cda`

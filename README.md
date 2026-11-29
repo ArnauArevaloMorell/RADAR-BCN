@@ -22,19 +22,19 @@ what to do, from two weeks to four months ahead.
 | Residents and tourists | Where tourists rise at a peak, residents rise too: correlation across barris +0.46 [+0.42, +0.50] over the 2024–25 peaks (residents from the daily mobility data) |
 | Do complaints follow the crowds? | No: IRIS cleaning, noise and civic requests do not track the peaks (+0.02, [−0.03, +0.07]) |
 
-Every forecast test had its rules committed **before** its single real run ([`*_config.json`](forecast_v2_config.json)); event tests added after the first run are labelled as such;
+Every forecast test had its rules committed **before** its single real run ([`config/*_config.json`](config/forecast_v2_config.json)); event tests added after the first run are labelled as such;
 forecasts for September 2025 – August 2026 are **sealed** with public fingerprints in
 [`SEALED_FORECASTS.md`](SEALED_FORECASTS.md), so Telefónica can score them on data we have never seen
-(`python score_sealed.py`). The full story of how we got here, including what did not work, is in
+(`python -m forecast.score_sealed`). The full story of how we got here, including what did not work, is in
 [`docs/PROJECT_LOG.md`](docs/PROJECT_LOG.md); the pitch in [`docs/PITCH.md`](docs/PITCH.md).
 
 ## Run it
 
 ```
 pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest
-python run_all.py --mode synthetic      # fake data, everything end to end (no Telefónica data needed)
-python run_all.py                       # real data in data/telefonica/ (local only), about ten minutes
-python -m pytest -q                     # the test suite, on synthetic data and fake files in the real layout
+python -m pipeline --mode synthetic   # fake data, everything end to end (no Telefónica data needed)
+python -m pipeline                    # real data in data/telefonica/ (local only), about ten minutes
+python -m pytest -q                   # the test suite, on synthetic data and fake files in the real layout
 ```
 
 Outputs: `outputs/<mode>/dashboard/RADAR-BCN.html` (the product, one offline file, with a **Present** mode for the
@@ -45,8 +45,8 @@ pitch) and `outputs/<mode>/report/RADAR-BCN_report.html` (the written report, pr
 
 1. **Confidentiality (risk R10).** The Telefónica data and anything derived from it never go to GitHub, chat or email.
    They live in `data/telefonica/` and `outputs/real/`, which git ignores; only synthetic outputs may be committed
-   (`test_confidentiality.py` checks it). Everything shared is a ratio, percentage, probability or rank.
-2. **Fix the rule before reading the result.** Every test has its rules in a `*_config.json` committed before its single
+   (`tests/test_confidentiality.py` checks it). Everything shared is a ratio, percentage, probability or rank.
+2. **Fix the rule before reading the result.** Every test has its rules in a `config/*_config.json` committed before its single
    real run; each sheet flags a config that changed since.
 3. **Join on codes, never on names** (names differ between files, e.g. "el Poble-sec" vs "el Poble Sec").
 4. **Synthetic results prove the code, not Barcelona.** The generators plant the answer.
@@ -57,42 +57,64 @@ Add `--mode synthetic` to any runner to check it end to end on fake data.
 
 | Command | What |
 |---|---|
-| `python run_all.py [--only v1,v2,...]` | everything below, in order, then the dashboard and the report |
-| `python run_forecast.py [--seal]` | peak forecast v1: backtest of every 2024–2025 peak, alerts, sealed forecasts (seals 1–2) |
-| `python run_forecast_v2.py [--seal]` | model v2 + coverage of the extra visitors (seal v2) |
-| `python run_forecast_v3.py [--seal]` | model v3: weekly forecasts with calibrated chances; drives the dashboard if it beats v2 |
-| `python run_events.py` | what each event really adds: placebo test (first test) and the declared second test |
-| `python run_people.py` | who makes the crowd: residents, visitors from outside, overnight tourists (needs daily mobility) |
-| `python run_impact.py` | do IRIS complaints follow the crowds? |
-| `python build_dashboard.py` | the product: `outputs/<mode>/dashboard/RADAR-BCN.html` (one offline file, Present mode) |
-| `python build_report.py` | optional written report generated from the same results |
-| `python explain_event.py --event sant_joan` | one event broken down: which visitor groups (international, national, regional, overnight) rise or fall in which barris, and on which days |
-| `python score_sealed.py` | scores the sealed forecasts on Smart Steps data after August 2025 (for Telefónica) |
-| `python open_data.py` | downloads IRIS from Open Data BCN and writes `data/public/open/iris_barri_day.csv.gz` |
+| `python -m pipeline [--only v1,v2,...]` | everything below, in order, then the dashboard and the report |
+| `python -m forecast.run_v1 [--seal]` | peak forecast v1: backtest of every 2024–2025 peak, alerts, sealed forecasts (seals 1–2) |
+| `python -m forecast.run_v2 [--seal]` | model v2 + coverage of the extra visitors (seal v2) |
+| `python -m forecast.run_v3 [--seal]` | model v3: weekly forecasts with calibrated chances; drives the dashboard if it beats v2 |
+| `python -m events.run` | what each event really adds: the placebo tests (first, second and local; the dashboard shows the local one) |
+| `python -m people.run` | who makes the crowd: residents, visitors from outside, overnight tourists (needs daily mobility) |
+| `python -m impact.run` | do IRIS complaints follow the crowds? |
+| `python -m dashboard.build` | the product: `outputs/<mode>/dashboard/RADAR-BCN.html` (one offline file, Present mode) |
+| `python -m dashboard.report` | optional written report generated from the same results |
+| `python -m events.explain --event sant_joan` | one event broken down: which visitor groups (international, national, regional, overnight) rise or fall in which barris, and on which days |
+| `python -m forecast.score_sealed` | scores the sealed forecasts on Smart Steps data after August 2025 (for Telefónica) |
+| `python -m data_prep.open_data` | downloads IRIS from Open Data BCN and writes `data/public/open/iris_barri_day.csv.gz` |
 
 Real-data inputs in `data/telefonica/`, made once:
 
 | File | Made by |
 |---|---|
 | `output_limite_legal_turismo_v2.zip` | the tourism delivery, copied as is |
-| `mobility_monthly_od_codemap.csv` (and the monthly aggregate) | `python aggregate_mobility.py PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv` |
-| `mobility_daily_od.csv.gz` (residents) | `python aggregate_mobility_daily.py PATH_TO_MOBILITY --out data/telefonica/mobility_daily_od.csv.gz` |
+| `mobility_monthly_od_codemap.csv` (and the monthly aggregate) | `python -m data_prep.aggregate_mobility PATH_TO_MOBILITY --out data/telefonica/mobility_monthly_od.csv` |
+| `mobility_daily_od.csv.gz` (residents) | `python -m data_prep.aggregate_mobility_daily PATH_TO_MOBILITY --out data/telefonica/mobility_daily_od.csv.gz` |
 
-## Code map
+## Code architecture
 
-| Layer | Files |
-|---|---|
-| Reading the data | `telefonica_io.py` streaming reader · `codes.py` barri codes · `tourism.py` tourism tables · `aggregate_mobility.py`, `aggregate_mobility_daily.py` · `barris.py` (register, codes, minimum size) |
-| Days, peaks and panels | `periods.py` + `periods_config.json` (calendar, day types, daily panels, window statistics) |
-| Forecast models | `forecast.py` + `run_forecast.py` + `forecast_config.json` + `live_config.json` (v1) · `forecast_v2.py` + `run_forecast_v2.py` + `forecast_v2_config.json` · `forecast_v3.py` + `run_forecast_v3.py` + `forecast_v3_config.json` · `SEALED_FORECASTS.md` · `score_sealed.py` |
-| Alerts and measures | `actions.py` + `action_config.json` |
-| Events | `events.py` (venue → host barri, placebo test) + `run_events.py` + `event_config.json` · `explain_event.py` · venue rule in `docs/EVENT_VENUES.md` |
-| Who makes the crowd | `people.py` + `run_people.py` + `people_config.json` |
-| Complaints (IRIS) | `open_data.py` · `impact.py` + `run_impact.py` + `impact_config.json` |
-| Product | `build_dashboard.py` + `dashboard_template.html` · `build_report.py` · `run_all.py` · `common.py` (shared helpers) |
-| Public data | `data/public/`: Padró 2023–2025, barri boundaries (CC BY 4.0), calendar of periods and events, venue register, sourced event list, IRIS per barri and day |
-| Fake data for tests | `make_synthetic_daily.py`, `make_synthetic_events.py`, `fixture.py` (fake files in the real layout) |
-| Docs | `docs/PITCH.md` (3-minute script) · `docs/PROJECT_LOG.md` (how we got here) · `docs/DATA_DICTIONARY_DRAFT.md` · `docs/EVENT_VENUES.md` · `RUN_REAL_DATA.md` |
+One folder per question, each with the same shape: `model.py` (the method, pure functions) and `run.py` (reads the
+data, applies the rules in `config/`, writes `outputs/<mode>/...`). Every runner is started from the repository root
+with `python -m <folder>.<file>`.
+
+```
+RADAR-BCN/
+├── pipeline/        python -m pipeline: runs every step below in order
+├── shared/          used by everyone: barri codes and population, calendar and daily panels, Telefónica readers, tables
+├── forecast/        WHERE will the crowd be?   v1.py → v2.py → v3.py (models), run_v1/2/3.py, actions.py (alert levels),
+│                    score_sealed.py (scores the sealed forecasts on new data)
+├── events/          WHAT does each event add?  model.py (venue → host barri, placebo test), run.py, explain.py
+├── people/          WHO makes the crowd?       residents, visitors from outside, overnight tourists
+├── impact/          Do complaints (IRIS) follow the crowds?
+├── dashboard/       the product: build.py fills template.html with the results; report.py writes the report
+├── config/          the rules of every test, committed before its real run (one JSON per step)
+├── data_prep/       one-off: aggregate the Telefónica mobility files, download IRIS
+├── synthetic/       fake data in the real layout with planted effects (--mode synthetic and the tests)
+├── tests/           python -m pytest
+├── data/public/     public inputs (Padró, barri boundaries, calendar, venues, IRIS, marathon route)
+├── data/telefonica/ confidential inputs, never committed
+├── outputs/         results per mode, never committed
+├── docs/            pitch, project log, data dictionary, venue rule, how to run on the real data
+└── SEALED_FORECASTS.md   public fingerprints of the sealed forecasts
+```
+
+How the data flows:
+
+```
+data/telefonica + data/public ─▶ shared (daily panel: visitors per resident, per barri and day)
+        ├─▶ forecast ─▶ outputs/<mode>/forecast*/   (rankings, chances, alert levels, coverage, seals)
+        ├─▶ events   ─▶ outputs/<mode>/events_product/
+        ├─▶ people   ─▶ outputs/<mode>/people/
+        └─▶ impact   ─▶ outputs/<mode>/impact/
+                                   └─▶ dashboard ─▶ outputs/<mode>/dashboard/RADAR-BCN.html
+```
 
 ## Known limits
 
