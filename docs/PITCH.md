@@ -47,8 +47,10 @@ before presenting.
 - **"What about residents?"** Telefónica's mobility data shows them too: at a peak, residents rise in the same barris as
   tourists (correlation +0.46 across barris), so the peaks are shared and the plan must serve both. Complaints (IRIS) do
   not track the peaks, so waiting for complaints means reacting late.
-- **"Why isn't Sant Joan proven?"** The Revetlla is mostly residents on a night that spans two days; our daily data,
-  even with residents' trips, does not show it beyond comparable days. We say so rather than lower the bar.
+- **"Sant Joan?"** Proven for overnight tourists on the beaches (la Barceloneta, el Poblenou, la Vila Olímpica), read
+  on 23 June, the night of the revetlla. Residents' trips fall across the rest of the city that night (a long weekend,
+  and a party that runs past midnight, which daily data splits over two days), so we show who fills the beach, not a
+  bigger number than the data supports.
 - **"Data problems?"** Eight barris on the northern edge have breaks in the mobile data. They are flagged and left
   out instead of producing false alarms.
 

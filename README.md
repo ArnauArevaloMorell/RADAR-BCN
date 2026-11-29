@@ -18,11 +18,11 @@ what to do, from two weeks to four months ahead.
 | And on hotspots (+25% above their average day)? | **RADAR 77% of the best possible** · the usual busiest barris 27% · random 17% (raw: 72% and 25% of all hotspots; best possible 93%) |
 | Does it rank who rises most better than each barri's own last year? | **Yes (model v2)**: rank correlation 0.50 vs 0.43, +0.07 [+0.01, +0.14], rule fixed before the run |
 | Can a model v3 (weekly, with probabilities) do better? | **Yes, v3 now drives the dashboard.** On 81 weeks never used to choose a model it beats last year's pattern (+0.045, [+0.003, +0.087]) and its chances beat seasonal climatology (Brier skill +0.37, [+0.29, +0.45]); on the 26 peaks it ranks as well as v2 (0.51) |
-| What do events really add? | **9 events proven** against comparable days without them. Effect on the venue barri: MWC +145% (la Marina de Port), Primavera Sound +139% (el Besòs), Festa de Gràcia +75%, ISE +65%, Godó +24%, Festa de Sants +12%; plus the Marathon, Sant Jordi and Smart City Expo. The last three pass the combined test (editions pooled), added after the first run |
+| What do events really add? | **12 events proven** against comparable days without them (placebo windows): MWC +145% on la Marina de Port, Primavera Sound +139% on el Besòs, Festa de Gràcia +75%, ISE +65%, Godó +24%, Festa de Sants +12%, plus Cruïlla, Sónar, the Marathon, Sant Jordi and Smart City Expo. Sant Joan is proven for overnight tourists on the beaches (la Barceloneta, el Poblenou, la Vila Olímpica), read on 23 June, the night of the revetlla. The first test was pre-registered; the second and the local test (±14 days, both directions, the one the dashboard shows) were added after the first real run and are labelled as such |
 | Residents and tourists | Where tourists rise at a peak, residents rise too: correlation across barris +0.46 [+0.42, +0.50] over the 2024–25 peaks (residents from the daily mobility data) |
 | Do complaints follow the crowds? | No: IRIS cleaning, noise and civic requests do not track the peaks (+0.02, [−0.03, +0.07]) |
 
-Every test had its rules committed **before** its single real run ([`*_config.json`](forecast_v2_config.json));
+Every forecast test had its rules committed **before** its single real run ([`*_config.json`](forecast_v2_config.json)); event tests added after the first run are labelled as such;
 forecasts for September 2025 – August 2026 are **sealed** with public fingerprints in
 [`SEALED_FORECASTS.md`](SEALED_FORECASTS.md), so Telefónica can score them on data we have never seen
 (`python score_sealed.py`). The full story of how we got here, including what did not work, is in
