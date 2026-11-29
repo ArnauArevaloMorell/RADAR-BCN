@@ -85,7 +85,7 @@ def main():
     dp = PE.displacement(T)
     log(f"    peaks, crowding-out and trends in {time.time() - t0:.0f} s")
 
-    # events, read on residents and on everyone (the local test of event_config.json: +-5 days, both directions)
+    # events, read on residents and on everyone (the local test of event_config.json, both directions)
     geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")
     reg = EV.load_register(ROOT / "data" / "public" / "event_register.csv")
     ev = RE.run_local(None, None, pop, cal, reg, geo, eligible, base, set(rated), ecfg,
@@ -116,7 +116,7 @@ def main():
         top = tp.reindex(tp.get("tourists", pd.Series(dtype=float)).sort_values(ascending=False).index).head(12)
         L += [X.md_table(top.assign(barri=top.index.map(lambda b: names.get(b, b))).reset_index(drop=True)
                          .assign(**{g: top[g].map(P).to_numpy() for g in PE.GROUPS if g in top})[["barri"] + [g for g in PE.GROUPS if g in top]]), ""]
-    L += ["## Events, read on residents and on everyone (local test: +-5 days, both directions)", ""]
+    L += ["## Events, read on residents and on everyone (local test of event_config.json, both directions)", ""]
     rows = []
     for k in sorted(set().union(*[set(v) for v in ev.values()]) if ev else []):
         r = {"event": k}

@@ -275,7 +275,7 @@ def build(mode: str, team: str) -> Path:
         R.append(table(rows, ["event", "venue barri", "editions", "effect on the venue barri", "verdict", "fills", "empties"],
                        ("editions", "effect on the venue barri", "fills", "empties")))
         R.append('<p class="note">Effect = % more visitors per resident than on comparable days without the event, beyond the barris more than 5 km away, minus the placebo median. '
-                 'Proven = the venue barri (or, for a city-wide event, at least one barri) rises beyond ordinary days in the 5 days before and after, more than in 60 comparable periods without the event, editions combined; fills / empties = barris listed at a 20% false-discovery rate in each direction. These rules were set after two stricter tests, kept in the event sheet.</p>')
+                 'Proven = the venue barri (or, for a city-wide event, at least one barri) rises beyond the same weekdays in the 2 weeks before and after, more than in 60 comparable periods without the event, editions combined; fills / empties = barris listed at a 20% false-discovery rate in each direction. These rules were set after two stricter tests, kept in the event sheet.</p>')
     else:
         R.append(missing("event footprints", "python run_events.py"))
     R.append("<h3>4.5 Do complaints follow the crowds?</h3>")

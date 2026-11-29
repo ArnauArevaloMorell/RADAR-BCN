@@ -127,7 +127,7 @@ def _bh(p: pd.Series, q: float) -> set:
 
 
 def local_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> dict:
-    """Local design (event_config.json, local_test): +-5-day reference, both directions, editions combined with
+    """Local design (event_config.json, local_test): short weekday-matched reference, both directions, editions combined with
     Fisher's method, Benjamini-Hochberg at q per direction, no minimum size; strong = |effect| >= strong_pct."""
     from scipy.stats import chi2
     lt = cfg["local_test"]

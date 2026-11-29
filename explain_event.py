@@ -2,7 +2,7 @@
 
     python explain_event.py --event sant_joan
     python explain_event.py --event sant_joan --barris "la Barceloneta" Sarrià
-    python explain_event.py --event primavera --ref-days 35
+    python explain_event.py --event primavera --ref-days 35     # compare with the old window
     python explain_event.py --event sant_joan --mode synthetic
 
 For every edition: the event days (and whether they are holidays or weekends), then, per barri and per visitor
@@ -42,7 +42,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--event", required=True, help="event key, e.g. sant_joan, primavera, mwc")
     ap.add_argument("--barris", nargs="*", default=None, help="barri names or codes (default: the 4 that rise most and the 4 that fall most)")
-    ap.add_argument("--ref-days", type=int, default=5)
+    ap.add_argument("--ref-days", type=int, default=14)
     ap.add_argument("--keep-holiday", action="store_true",
                     help="keep the event's own public holiday in the window (default: cut it off, e.g. Sant Joan = 23 June only)")
     ap.add_argument("--mode", choices=("real", "synthetic"), default="real")
@@ -90,7 +90,7 @@ def main():
     for _, ev in inst.iterrows():
         days = pd.date_range(ev["start"], ev["end"])
         hol = set(cal.loc[cal["kind"] == "holiday"].apply(lambda r: tuple(pd.date_range(r["start"], r["end"])), axis=1).explode())
-        lab = ", ".join(f"{d:%a %d %b}" + (" (holiday)" if d in hol else " (weekend)" if d.dayofweek >= 5 else "") for d in days)
+        lab = ", ".join(f"{d:%a %d %b}" + (" (holiday)" if d in hol else " (weekend)" if d.day_of_week >= 5 else "") for d in days)
         print(f"== {ev['window']}: {lab}")
         if ev["window"] not in R.index.get_level_values(0):
             print("   outside the data range\n")
