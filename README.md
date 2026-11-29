@@ -31,10 +31,10 @@ forecasts for September 2025 – August 2026 are **sealed** with public fingerpr
 ## Run it
 
 ```
-pip install pandas numpy scipy scikit-learn matplotlib geopandas shapely pyogrio pytest
-python -m pipeline --mode synthetic   # fake data, everything end to end (no Telefónica data needed)
+pip install -r requirements.txt
+python -m pipeline --mode synthetic   # fake data, everything end to end (no Telefónica data needed), about ten minutes
 python -m pipeline                    # real data in data/telefonica/ (local only), about ten minutes
-python -m pytest -q                   # the test suite, on synthetic data and fake files in the real layout
+python -m pytest -q                   # the test suite (107 tests, about eleven minutes), on synthetic data and fake files in the real layout
 ```
 
 Outputs: `outputs/<mode>/dashboard/RADAR-BCN.html` (the product, one offline file, with a **Present** mode for the
