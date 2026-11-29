@@ -53,7 +53,7 @@ def pick_members(members, wanted):
         if T.classify(sn).startswith("M1/M3"):
             cands.append((m, sn))
     if not cands:
-        raise SystemExit("no file with barrio_origen / barrio_destino / viajes columns; run profile_telefonica.py")
+        raise SystemExit("no file with barrio_origen / barrio_destino / viajes columns: is this the mobility delivery?")
     if len(cands) == 1:
         return [cands[0][0]]
     # M1 and M3 share a header; M1 is (almost) all barrio->barrio, M3 almost none

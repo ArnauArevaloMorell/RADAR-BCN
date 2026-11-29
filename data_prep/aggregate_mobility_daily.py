@@ -71,13 +71,6 @@ def daily_from_member(member, codemap: C.CodeMap, chunksize: int = 2_000_000, lo
     return wide[["day", "origin", "dest", *SEGMENTS]]
 
 
-def load_daily_od(path, segments=("Internacional", "Nacional", "Regional")) -> pd.DataFrame:
-    """Daily OD file -> [day, origin, dest, trips] summing the chosen segments."""
-    df = pd.read_csv(path, dtype={"origin": str, "dest": str}, parse_dates=["day"])
-    df["trips"] = df[list(segments)].sum(axis=1)
-    return df.loc[df["trips"] > 0, ["day", "origin", "dest", "trips"]].reset_index(drop=True)
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source")

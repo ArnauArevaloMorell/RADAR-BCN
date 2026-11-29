@@ -256,7 +256,9 @@ function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.inclu
  h+=`<h4 style="margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">Plan for the venue barri</h4><ul style="margin:0;padding-left:18px">${measures(3,'event_host').map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
  $('ev-side').innerHTML=h;$('ev-side').querySelectorAll('.item').forEach(e=>e.onclick=()=>{const w=E?byT(E.editions[E.editions.length-1]):next;if(w)openB(e.dataset.b,w.id)});
  if($('ev-plan'))$('ev-plan').onclick=e=>{e.preventDefault();go('fc',{fw:next.id})}}
-function evStrip(ks,k){$('ev-strip').innerHTML=ks.map(x=>{const z=CZ[x],e=(D.events||{})[x];const pz=z&&(z.v==='caused'||(z.s2&&z.s2.v==='supported')||(z.lc&&z.lc.v==='proven')),hz=z?(z.lc&&z.lc.hp!=null?z.lc.hp:z.hp):null;const sub=z?(pz?'Proven'+(hz!=null?` · ${own(hz)}`:''):(VERD[z.v]||[z.v])[0]+(z.hp!=null&&z.v!=='no venue'?` · ${own(z.hp)}`:'')):e?`${e.editions.length} past edition${e.editions.length>1?'s':''}`:'forecast only';
+const GNAME={tourists:'overnight tourists',residents:'residents',everyone:'everyone'};
+const otherProven=k=>['tourists'].filter(g=>((PEV[g]||{})[k]||{}).v==='proven');   // an event also counts as proven when overnight tourists prove it (Sant Joan)
+function evStrip(ks,k){$('ev-strip').innerHTML=ks.map(x=>{const z=CZ[x],e=(D.events||{})[x];const pz=z&&(z.v==='caused'||(z.s2&&z.s2.v==='supported')||(z.lc&&z.lc.v==='proven')||otherProven(x).length>0),hz=z?(z.lc&&z.lc.hp!=null?z.lc.hp:z.hp):null;const sub=z?(pz?'Proven'+(hz!=null?` · ${own(hz)}`:''):(VERD[z.v]||[z.v])[0]+(z.hp!=null&&z.v!=='no venue'?` · ${own(z.hp)}`:'')):e?`${e.editions.length} past edition${e.editions.length>1?'s':''}`:'forecast only';
   return `<button class="chip ${x===k?'on':''}" data-k="${x}"><span class="a">${pz?'<span class="wxi l0" style="width:1em;height:1em"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></svg></span>':''}${esc(kname(x))}</span><span class="b">${sub}</span></button>`}).join('');
  $('ev-strip').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.ev=b.dataset.k;render()});const on=$('ev-strip').querySelector('.chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
 function renderEVcause(k,Z00,E,next,ks){evStrip(ks,k);
@@ -285,7 +287,9 @@ function renderEVcause(k,Z00,E,next,ks){evStrip(ks,k);
  const fk=Object.keys(fi).filter(c=>c!==Z00.h).sort((a,b)=>fi[b]-fi[a]),ek=Object.keys(em).sort((a,b)=>em[a]-em[b]);
  const row=(c,v)=>`<div class="item" data-b="${c}"><span>${esc(N[c])}${Math.abs(v)<strong?' <span class="small">smaller</span>':''}</span><span class="${v>=0?'own-up':'own-dn'}">${own(v)}</span></div>`;
  let h=`<div class="small">What the event itself adds · ${(Z00.ed||[]).length} edition${(Z00.ed||[]).length===1?'':'s'}</div><h3 style="margin:4px 0 8px;font-size:24px">${esc(kname(k))}</h3>
- <div style="margin-bottom:10px">${R.proven?'<span class="pill high">Proven</span>':'<span class="pill low">Not shown</span>'}</div>`;
+ <div style="margin-bottom:10px">${R.proven?'<span class="pill high">Proven</span>':'<span class="pill low">Not shown</span>'}${R.proven?` <span class="small">${grp==='visitors'&&Z00.v==='caused'?'by the original test, rules fixed before the real run':'by a test added after the first real run'}</span>`:''}</div>`;
+ const og=otherProven(k).filter(g=>g!==grp);
+ if(!R.proven&&og.length)h+=`<div class="banner">Proven for <b>${og.map(g=>GNAME[g]).join(', ').replace(/, ([^,]*)$/,' and $1')}</b>${k==='sant_joan'?' on the beaches, on the night of 23 June':''}. <a href="#" id="ev-og" data-g="${og[0]}">Show ${GNAME[og[0]]} →</a></div>`;
  if(Z00.h&&R.hp!=null)h+=`<div class="big">${own(R.hp)}</div><div style="margin-top:4px;color:var(--ink2)">in the venue barri, <b>${hn}</b>, vs the same weekdays just before and after</div>`;
  else if(FO.length&&R.hp!=null)h+=`<div class="big">${own(R.hp)}</div><div style="margin-top:4px;color:var(--ink2)">in ${esc(FL)} (${FO.map(c=>esc(N[c])).join(', ')}), vs the same weekdays just before and after</div>`;
  else if(!Z00.h)h+=`<p style="margin:0 0 6px">City-wide event with no single venue: every barri is tested on its own.</p>`;
@@ -297,6 +301,7 @@ function renderEVcause(k,Z00,E,next,ks){evStrip(ks,k);
  if(next)h+=`<div class="banner" style="background:var(--accent2);border-color:var(--line)"><b>Next edition:</b> ${esc(short(next))}, ${dl(next.start)}${next.end!==next.start?'–'+dl(next.end):''} · sealed forecast <span class="pill ${next.conf}">${next.conf}</span>. <a href="#" id="ev-plan">Open in the forecast →</a></div>`;
  if(R.proven){const big=fk.filter(c=>fi[c]>=strong);h+=`<h4 style="margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)">Plan for the next edition</h4><ul style="margin:0;padding-left:18px">${measures(3,'event_host').map(x=>`<li>${esc(x)}</li>`).join('')}${big.length?`<li>Extend cleaning and transport reinforcement to ${big.slice(0,3).map(c=>esc(N[c])).join(', ')}${big.length>3?' and the rest of the footprint':''}.</li>`:''}${ek.length?`<li>Expect fewer people than usual in ${ek.slice(0,3).map(c=>esc(N[c])).join(', ')}: a window for works or deliveries there.</li>`:''}</ul>`}
  $('ev-side').innerHTML=h;$('ev-side').querySelectorAll('.item').forEach(e=>e.onclick=()=>{const w=last?byT(last):next;if(w)openB(e.dataset.b,w.id)});
+ if($('ev-og'))$('ev-og').onclick=e=>{e.preventDefault();S.evg=e.target.dataset.g;render()};
  if($('ev-plan'))$('ev-plan').onclick=e=>{e.preventDefault();go('fc',{fw:next.id})}}
 // ------------------------------------------------------------ 3. my barri
 const sel=$('my-sel');Object.entries(N).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([c,n])=>{const o=document.createElement('option');o.value=c;o.textContent=n;sel.appendChild(o)});

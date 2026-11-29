@@ -1,11 +1,10 @@
 """RADAR-BCN | Fake Telefonica files in the REAL column layout, for dry-runs and tests.
 
 Nothing here is real data.  It writes a zip with an M1-style daily barrio->barrio file (columns exactly as in
-the data dictionary) so the profiler and the aggregator can be exercised before anyone touches the
+the data dictionary) so the aggregator can be exercised before anyone touches the
 confidential files.  Dry run:
 
     python -m synthetic.fixture --out /tmp/fake_movilidad.zip
-    python profile_telefonica.py /tmp/fake_movilidad.zip
     python -m data_prep.aggregate_mobility /tmp/fake_movilidad.zip --out /tmp/fake_monthly.csv
 """
 from __future__ import annotations

@@ -165,6 +165,7 @@ def build(mode: str, team: str) -> Path:
     base = ROOT / "outputs" / mode
     f1, f2, f3 = load(base / "forecast" / "forecast.json"), load(base / "forecast_v2" / "v2.json"), load(base / "forecast_v3" / "v3.json")
     ev, im = load(base / "events_product" / "events.json"), load(base / "impact" / "impact.json")
+    pev = (load(base / "people" / "people.json") or {}).get("events") or {}
     pop = pd.read_csv(ROOT / "data" / "public" / "Padro_population_by_neighbourhood_2023_2025.csv", dtype=str)
     names = pop.drop_duplicates("neighbourhood_code").set_index("neighbourhood_code")["neighbourhood_name"].to_dict()
     nm = lambda c: E(names.get(c, c))
@@ -177,9 +178,19 @@ def build(mode: str, team: str) -> Path:
     m, h = cv.get("mean") or {}, cv.get("hotspots") or {}
     c0 = (cv.get("compare") or {}).get(f"{M} - Static map") or {}
     br, rk = (f3 or {}).get("brier") or {}, (f3 or {}).get("rank_vs_b2") or {}
-    proven = lambda e: (e["verdict"] == "caused" or (e.get("second") or {}).get("verdict") == "supported"
-                        or (e.get("local") or {}).get("verdict") == "proven")
-    n_proven = sum(proven(e) for e in ((ev or {}).get("events") or {}).values())
+    groups = {"tourists": "overnight tourists"}          # an event also counts as proven when overnight tourists prove it (Sant Joan)
+    other = lambda k: [n for g, n in groups.items() if ((pev.get(g) or {}).get(k) or {}).get("verdict") == "proven"]
+
+    def proven_by(k, e):
+        """Which test proved the event: the original one (rules fixed before the real run) or one added after it."""
+        if e["verdict"] == "caused":
+            return "original test"
+        if (e.get("second") or {}).get("verdict") == "supported" or (e.get("local") or {}).get("verdict") == "proven":
+            return "test added later"
+        o = other(k)
+        return f"test added later, {' and '.join(o)}" if o else ""
+    proven = lambda k, e: bool(proven_by(k, e))
+    n_proven = sum(proven(k, e) for k, e in ((ev or {}).get("events") or {}).items())
     caused = sorted([e for e in ((ev or {}).get("events") or {}).values() if e["verdict"] == "caused" and e["host_effect_pct"] is not None],
                     key=lambda e: -e["host_effect_pct"])
     L = []
@@ -266,15 +277,15 @@ def build(mode: str, team: str) -> Path:
     if ev:
         rows = [{"event": E(e["name"]), "venue barri": nm(e["host"]) if e["host"] else "city-wide", "editions": len(e["editions"]),
                  "effect on the venue barri": f'{e["host_effect_pct"]:+.0f}%' if e["host_effect_pct"] is not None else "–",
-                 "verdict": "proven" if proven(e) else E(e["verdict"]),
+                 "verdict": "proven" if proven(k, e) else E(e["verdict"]), "proven by": proven_by(k, e) or "–",
                  "fills": len((e.get("local") or {}).get("fills") or e["footprint"] or {}),
                  "empties": len((e.get("local") or {}).get("empties") or {}),
                  "expected by chance": e["chance_footprint"] if e["chance_footprint"] is not None else "–"}
-                for e in sorted(ev["events"].values(), key=lambda e: -(e["host_effect_pct"] if e["host_effect_pct"] is not None else -1e9))]
-        R.append(table(rows, ["event", "venue barri", "editions", "effect on the venue barri", "verdict", "fills", "empties"],
+                for k, e in sorted(ev["events"].items(), key=lambda ke: -(ke[1]["host_effect_pct"] if ke[1]["host_effect_pct"] is not None else -1e9))]
+        R.append(table(rows, ["event", "venue barri", "editions", "effect on the venue barri", "verdict", "proven by", "fills", "empties"],
                        ("editions", "effect on the venue barri", "fills", "empties")))
         R.append('<p class="note">Effect = % more visitors per resident than on comparable days without the event, beyond the barris more than 5 km away, minus the placebo median. '
-                 'Proven = the venue barri (or, for a city-wide event, at least one barri) rises beyond the same weekdays in the 2 weeks before and after, more than in 60 comparable periods without the event, editions combined; fills / empties = barris listed at a 20% false-discovery rate in each direction. These rules were set after two stricter tests, kept in the event sheet.</p>')
+                 'Proven = the venue barri (or, for a city-wide event, at least one barri) rises beyond the same weekdays in the 2 weeks before and after, more than in 60 comparable periods without the event, editions combined; fills / empties = barris listed at a 20% false-discovery rate in each direction. "Original test" = rules fixed before the real run; "test added later" = the looser tests set after it (a venue at p ≤ 0.10, up to about 1 in 5 of the barris listed may be chance). All three are kept in the event sheet.</p>')
     else:
         R.append(missing("event footprints", "python -m events.run"))
     R.append("<h3>4.5 Do complaints follow the crowds?</h3>")

@@ -1,22 +1,19 @@
-"""RADAR-BCN | WBS 1.3.2 | Tourism tables T1 (municipality x month) and T4 (barrio x month) -> clean long tables.
+"""RADAR-BCN | Telefónica tourism tables, daily: T5 (barri x day) and T2 (Barcelona x day) -> clean long tables.
 
-Layout from the data dictionary (Smart Steps - Challenge 2026.pdf):
-    T4 visitantes_unicos_barrio_yearmon     : ano, mes (YYYYMM), cod_municipio, desc_municipio, cod_barrio,
-                                              origen, tipo_visitante, visitantes
-    T1 visitantes_unicos_municipio_yearmon  : ano mes (YYYYMM), cod_municipio, desc_municipio, origen,
+Layout from the data dictionary (Smart Steps - Challenge 2026.pdf, docs/DATA_DICTIONARY.md):
+    T5 visitantes_unicos_barrio_date_dt     : date_dt, cod_municipio, desc_municipio, cod_barrio, origen,
                                               tipo_visitante, visitantes
+    T2 visitantes_unicos_municipio_date_dt  : date_dt, cod_municipio, desc_municipio, origen, tipo_visitante, visitantes
 `visitantes` = UNIQUE visitors.  NA = a segment under 15 people (suppressed, NOT zero).
 
-Rules enforced here (Work Plan, requirement Rq10):
+Rules enforced here:
 * NA stays NaN; it is never turned into 0 and never imputed.
-* Unique visitors are never summed across days or across barrios.  Only the disjoint segments of ONE barrio
-  and ONE month are added together (a person has one origin and is either tourist or day-tripper that month).
-* The city total comes from T1 (a true municipality-level unique count), never from adding up barrios.
+* Unique visitors are never summed across days or across barris.  Only the disjoint segments of ONE barri and ONE
+  day are added together (a person has one origin and is either tourist or day-tripper).
+* The city total comes from T2 (a true municipality-level unique count), never from adding up barris.
 
-T4 has no barrio names, so its codes go through the map built from the mobility file (see codes.load_codemap).
-The real delivery is one file per month (output_limite_legal/YYYYMM/visitantes_unicos_barrio_yearmon.csv, ...), so
-every file of the table is read and the months are stacked.  A (month, barrio, origen, tipo) that appears twice
-is an error, never summed.
+T5 has no barri names, so its codes go through the map built from the mobility file (see codes.load_codemap).
+The delivery has one file per month, so every file of the table is read and the days are stacked.
 """
 from __future__ import annotations
 
@@ -29,13 +26,13 @@ from shared import telefonica_io as T
 
 ORIGINS = ("Internacional", "Nacional", "Regional")
 TYPES = ("Turista", "Excursionista")
-# Regional visitors are always day-trippers, so the segments that can exist per barrio-month are 5, not 6
+# Regional visitors are always day-trippers, so the segments that can exist per barri and day are 5, not 6
 EXPECTED_SEGMENTS = 5
 MIN_BARRIOS = 70                       # >= 95% of 73
 
 
 def _pick(members, prefix: str, wanted: Optional[str]) -> list:
-    """All files of one table (T4 or T1), sorted by name; the real delivery has one file per month."""
+    """All files of one table (T5 or T2), sorted by name; the real delivery has one file per month."""
     readable = [m for m in members if m.opener is not None]
     if wanted:
         hit = sorted((m for m in readable if wanted.lower() in m.name.lower()), key=lambda m: m.name)
@@ -50,7 +47,7 @@ def _pick(members, prefix: str, wanted: Optional[str]) -> list:
         except ValueError:
             continue
     if not hits:
-        raise ValueError(f"no {prefix} table found among {len(readable)} files; run profile_telefonica.py")
+        raise ValueError(f"no {prefix} table found among {len(readable)} files; check the files in data/telefonica/")
     kinds = {m.name.rsplit("/", 1)[-1] for m in hits}
     if len(kinds) > 1:
         raise ValueError(f"several different {prefix}-like files: {sorted(kinds)}; pass member=")
@@ -62,45 +59,6 @@ def _read(member) -> tuple[pd.DataFrame, T.Sniff]:
     with member.open() as fh:
         df = pd.read_csv(fh, sep=sn.sep, encoding=sn.encoding, dtype=str, keep_default_na=False)
     return df, sn
-
-
-def _standardise(df: pd.DataFrame, sn: T.Sniff) -> pd.DataFrame:
-    need = {k: sn.col(k) for k in ("origen", "tipo_visitante", "visitantes", "cod_municipio")}
-    miss = [k for k, v in need.items() if v is None]
-    if miss:
-        raise ValueError(f"missing columns {miss}; header is {sn.columns}")
-    out = pd.DataFrame({
-        "ym": T.parse_yearmon(df, sn),
-        "muni": pd.to_numeric(df[need["cod_municipio"]], errors="coerce"),
-        "origen": df[need["origen"]].str.strip(),
-        "tipo": df[need["tipo_visitante"]].str.strip(),
-        "visitors": pd.to_numeric(df[need["visitantes"]], errors="coerce"),   # 'NA' / '' -> NaN (suppressed)
-    })
-    cb = sn.col("cod_barrio")
-    if cb:
-        out["raw_barrio"] = df[cb]
-    out = out[out["muni"] == 8019].drop(columns="muni")                      # Barcelona only
-    out = out[out["ym"].notna()].copy()
-    out["month"] = pd.to_datetime(out["ym"] + "-01")
-    return out.drop(columns="ym")
-
-
-def segment_totals(tv: pd.DataFrame, by: str = "barrio") -> pd.DataFrame:
-    """One row per (month, area): visitors summed over the disjoint segments of that area and month.
-
-    Columns: visitors, intl, tourist (visitors in those segments), n_segments_ok, completeness.
-    NaN segments are skipped, so `visitors` is a LOWER BOUND when completeness < 1.
-    """
-    keys = ["month"] if by == "city" else ["month", by]
-    ok = tv.dropna(subset=["visitors"])
-    g = ok.groupby(keys)
-    tot = g["visitors"].sum().rename("visitors")
-    intl = ok[ok["origen"] == "Internacional"].groupby(keys)["visitors"].sum().rename("intl")
-    tour = ok[ok["tipo"] == "Turista"].groupby(keys)["visitors"].sum().rename("tourist")
-    nseg = g.size().rename("n_segments_ok")
-    out = pd.concat([tot, intl, tour, nseg], axis=1).fillna({"intl": 0, "tourist": 0}).reset_index()
-    out["completeness"] = (out["n_segments_ok"] / EXPECTED_SEGMENTS).clip(upper=1.0)
-    return out
 
 
 # --------------------------------------------------------------------------- daily tables (T5 barri x day, T2 city x day)
@@ -157,7 +115,7 @@ def load_city_day(source, member: Optional[str] = None) -> pd.DataFrame:
 
 
 def day_totals(td: pd.DataFrame, by: str = "barrio", expected_segments: Optional[int] = None) -> pd.DataFrame:
-    """Daily version of segment_totals: one row per (day[, barrio]) with visitors, intl, tourist, completeness."""
+    """One row per (day[, barrio]) with visitors, intl, tourist, completeness."""
     keys = ["day"] if by == "city" else ["day", by]
     ok = td.dropna(subset=["visitors"])
     g = ok.groupby(keys)

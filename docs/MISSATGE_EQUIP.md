@@ -15,7 +15,7 @@ Ei equip! Resum ràpid de com ha quedat RADAR·BCN (ja està tot a GitHub, branc
 
 **Com sabem si un esdeveniment causa més (o menys) gent:** per a cada barri comparem els dies de l'esdeveniment amb els mateixos dies de la setmana de les 2 setmanes d'abans i de després. Després repetim exactament el mateix càlcul en 60 "falsos esdeveniments", dies normals de la mateixa època. Si el dia real queda per sobre (o per sota) de gairebé tots els falsos, hi ha efecte. Les edicions es combinen (Fisher) i es controlen els falsos positius (com a molt 1 de cada 5). L'esdeveniment queda provat si puja el barri de la seu, o la zona on passa (les platges a Sant Joan, el recorregut a la Marató). Si la seu no puja, les pujades d'altres barris es marquen com a "no vinculades".
 
-**Provats (12):** MWC +145% a la Marina de Port, Primavera Sound +139% al Besòs, Gràcia +75%, ISE +65%, Godó +24%, Sants +12%, i també Cruïlla, Sónar, Marató, Sant Jordi, Smart City i Sant Joan (turistes a les platges la nit del 23).
+**Provats (12):** MWC +145% a la Marina de Port, Primavera Sound +139% al Besòs, Gràcia +75%, ISE +65%, Godó +24%, Sants +12%, tots sis amb el test fixat abans de veure cap resultat. Sis més amb tests afegits després (més permissius: fins a 1 de cada 5 barris llistats pot ser casualitat): Cruïlla, Sónar, Marató, Sant Jordi, Smart City i Sant Joan (turistes que fan nit, a les platges, la nit del 23 de juny).
 
 **Residents:** on pugen els turistes també pugen els residents (correlació +0,46): els pics són compartits.
 

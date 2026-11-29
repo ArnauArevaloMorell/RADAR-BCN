@@ -13,11 +13,11 @@ before presenting.
 | Time | Say | Show |
 |---|---|---|
 | 0:00 | "Barcelona plans tourist pressure from habit: more cleaning and police in the centre, every peak. But every peak lands somewhere different." | **Why RADAR** · The problem |
-| 0:30 | "Events reshape the map, and we can prove it: each edition is compared with comparable days without the event. MWC adds +145% visitors to la Marina de Port, Primavera Sound +139% to el Besòs, Festa de Gràcia +75%. Christmas fills residential barris like la Salut. No static map shows that." | **Events** → MWC, then Primavera Sound |
+| 0:30 | "Events reshape the map, and we can prove it: each edition is compared with comparable days without the event. Twelve events are proven, six of them by the test we fixed before seeing any result. MWC adds +145% visitors to la Marina de Port, Primavera Sound +139% to el Besòs, Festa de Gràcia +75%. Christmas fills residential barris like la Salut. No static map shows that." | **Events** → MWC, then Primavera Sound |
 | 1:00 | "Year-on-year growth does not repeat. **Where and when the peaks land does.** So we forecast peaks, like a weather forecast." | **Why RADAR** · The insight |
 | 1:20 | "This is the next peak. Each barri gets crowd weather (calm, watch, prepare, act), how much busier than its own average day, and the measures. Every Monday the district gets this briefing." | **Forecast** → click a barri → *Print briefing* |
 | 1:50 | "If you are a district, a trader or a resident, this is your barri's calendar." | **My barri** → pick one |
-| 2:10 | "Does it work? If the city can reinforce 10 barris before each peak and picks them with RADAR two weeks ahead, it gets **84% of the best possible choice**: as good as 84% of what you would pick knowing the answer. Reinforcing the usual busiest barris gets 62%. On hotspots RADAR gets **76% of the best possible**; the usual map 27%. That is 21 of 26 peaks of 2024–25, each forecast with only the data available at the time, with rules we fixed and published before running it." | **Proof** → the coverage card, then pick Summer 2025 |
+| 2:10 | "Does it work? If the city can reinforce 10 barris before each peak and picks them with RADAR two weeks ahead, it gets **84% of the best possible choice**: as good as 84% of what you would pick knowing the answer. Reinforcing the usual busiest barris gets 62%. On hotspots RADAR gets **77% of the best possible**; the usual map 27%. That is 21 of 26 peaks of 2024–25, each forecast with only the data available at the time, with rules we fixed and published before running it." | **Proof** → the coverage card, then pick Summer 2025 |
 | 2:40 | "We also sealed forecasts for September 2025 to August 2026 with a public fingerprint, before the dates. Telefónica can score us on data we have never seen. One forecast, three customers: the Ajuntament, Telefónica, and the neighbourhoods and their businesses." | **Why RADAR** · Proof you can check, Who pays |
 
 ## Who buys it and why
@@ -42,13 +42,16 @@ before presenting.
   measures and a briefing.
 - **"You tuned it until it worked."** The rules for model v2 and the coverage measure were committed before the
   single real run, and the sheet flags any change since. The forecasts for September 2025 to August 2026 are sealed
-  with a public fingerprint: Telefónica can score them on data we have never seen.
+  with a public fingerprint: Telefónica can score them on data we have never seen. For events we say exactly what
+  happened: 6 were proven by the test fixed before the run; it was too strict for one-day and city-wide events, so we
+  added looser tests afterwards and 6 more pass. Those tests accept a venue at p ≤ 0.10 and up to about 1 in 5 of the
+  barris they list may be chance; the dashboard labels which test proved each event.
 - **"Privacy?"** No counts leave the platform: only ratios versus each barri's own average day, ranks and levels.
 - **"What about residents?"** Telefónica's mobility data shows them too: at a peak, residents rise in the same barris as
   tourists (correlation +0.46 across barris), so the peaks are shared and the plan must serve both. Complaints (IRIS) do
   not track the peaks, so waiting for complaints means reacting late.
-- **"Sant Joan?"** Proven for overnight tourists on the beaches (la Barceloneta, el Poblenou, la Vila Olímpica), read
-  on 23 June, the night of the revetlla. Residents' trips fall across the rest of the city that night (a long weekend,
+- **"Sant Joan?"** Proven for overnight tourists on the beaches (la Barceloneta, el Poblenou, la Vila Olímpica) on
+  the night of 23 June, the revetlla. Residents' trips fall across the rest of the city that night (a long weekend,
   and a party that runs past midnight, which daily data splits over two days), so we show who fills the beach, not a
   bigger number than the data supports.
 - **"Data problems?"** Eight barris on the northern edge have breaks in the mobile data. They are flagged and left

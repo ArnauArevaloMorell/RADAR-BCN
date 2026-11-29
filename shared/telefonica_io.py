@@ -7,7 +7,6 @@ needs: trips per MONTH x visitor segment x origin barrio x destination barrio.
 Layout assumptions come from the data dictionary (Smart Steps - Challenge 2026.pdf).  Everything the PDF
 does not say (delimiter, encoding, date format, whether the zip holds M1 only or M1+M3, how the 4 code
 digits work) is detected from the file or validated against names, and reported - never assumed silently.
-Run ``profile_telefonica.py`` first to see what the files really look like.
 
 Confidentiality (risk R10): nothing here prints trip or visitor counts; reports contain structure only.
 """
@@ -185,19 +184,6 @@ def day_to_ym(days: pd.Series, fmt: str, explicit: Optional[str] = None) -> pd.S
     else:
         ym = pd.to_datetime(s, format=explicit, errors="coerce").dt.strftime("%Y-%m")
     return ym.where(ym.str.fullmatch(_YM_OK.pattern), other=None)
-
-
-def parse_yearmon(df: pd.DataFrame, sn: Sniff) -> pd.Series:
-    """Tourism 'ano'/'mes' columns -> 'YYYY-MM'. The PDF says `mes` is YYYYMM; also accepts (ano, 1..12)."""
-    mes, ano = sn.col("mes", "anomes", "ano_mes", "yearmon"), sn.col("ano", "anio", "year")
-    m = df[mes].astype(str).str.strip()
-    if m.str.fullmatch(r"\d{6}").all():
-        out = m.str.slice(0, 4) + "-" + m.str.slice(4, 6)
-    elif ano is not None and m.str.fullmatch(r"\d{1,2}").all():
-        out = df[ano].astype(str).str.strip().str.slice(0, 4) + "-" + m.str.zfill(2)
-    else:
-        raise ValueError(f"cannot read year-month from columns {mes!r}/{ano!r}; examples: {m.head(3).tolist()}")
-    return out.where(out.str.fullmatch(_YM_OK.pattern), other=None)
 
 
 # --------------------------------------------------------------------------- categorical helpers

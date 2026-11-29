@@ -1,26 +1,16 @@
-"""RADAR-BCN | New approach after the Iteration 3 mentor session: critical periods instead of half-years.
+"""RADAR-BCN | Days, peaks and daily panels: the common ground of every analysis.
 
-Why: the 2023-2024 weight check and the 2025 validation showed that half-year averages over all barris blur the
-signal (years look alike because summer grows and other months compensate). The mentors asked to
-  * catalogue the data (classify days and periods before analysing),
-  * look at shorter periods (months, weeks, days) and at the critical ones: Christmas, Easter, summer, events,
-  * compare periods within the same year (e.g. Christmas vs an ordinary day), not only year against year.
-
-This module works on DAILY data:
+Works on DAILY data:
   T5  unique visitors per barri and day (origin x tourist/day-tripper)      -> tourism.load_barrio_day
   T2  unique visitors in the city per day                                    -> tourism.load_city_day
-  M1  daily barri-to-barri trips by visitor segment (optional, for flows)   -> data_prep/aggregate_mobility_daily.py
 
-and produces, for each barri:
-  1. a day catalogue (weekday / weekend / holiday / critical period / event) shared by every analysis
-  2. window statistics: visitors per resident in each critical window and its UPLIFT over weekday-matched
-     ordinary days around it (within-year contrast, removes the barri's size and its normal level)
-  3. cross-year change of each window (Easter 2024 vs Easter 2023, ...), relative to the city
-  4. a barri catalogue: what drives each barri's peaks (summer, Christmas, Easter, a specific event, weekends)
-  5. weekly pressure profiles (heatmap)
-  6. a signal check: does growth in critical windows 2023->2024 anticipate growth in the same windows 2024->2025,
-     better than the current peak pressure and than the old half-year growth? (k hits vs chance)
-  7. (with daily mobility) where the extra trips come from during each window
+and provides:
+  * the calendar (holidays, critical periods such as Christmas, Easter and summer, and events) and a day catalogue
+    (weekday / weekend / holiday / period / event) shared by every analysis;
+  * daily panels: visitors, international visitors and tourists per resident, per barri and per day;
+  * window statistics: visitors per resident in each window and its UPLIFT over weekday-matched ordinary days
+    around it (a within-year contrast that removes the barri's size and its normal level).
+The settings are in config/periods_config.json.
 """
 from __future__ import annotations
 
@@ -30,7 +20,6 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
-from scipy.stats import hypergeom, spearmanr
 
 from shared import barris as sp
 
@@ -229,58 +218,3 @@ def relative_to_city(ws_b: pd.DataFrame, ws_c: Optional[pd.DataFrame]) -> pd.Dat
     out["city_level"] = out["window"].map(c["level"])
     out["rel_uplift"] = out["uplift"] - out["city_uplift"]
     return out
-
-
-# =========================================================================== 3. cross-year change
-
-
-# =========================================================================== 4. barri catalogue
-def robust_z(s: pd.Series) -> pd.Series:
-    med = s.median()
-    mad = (s - med).abs().median() * 1.4826
-    return (s - med) / (mad if mad and np.isfinite(mad) else (s.std() or 1.0))
-
-
-# =========================================================================== 5. weekly profiles
-
-
-# =========================================================================== 6. signal check
-def signal_check(cy: pd.DataFrame, ws: pd.DataFrame, annual: pd.DataFrame, eligible: list, sc: dict) -> dict:
-    """Predictor: mean relative change of the predictor windows (year Y vs Y-1). Outcome: same for the outcome
-    windows one year later. Compared with two baselines: the barri's level in those windows in year Y (current
-    peak pressure) and the old half-year view (Jan-Aug growth Y vs Y-1). Hits = barris in the top quantile of the
-    outcome; reported with chance and the hypergeometric p-value."""
-    py, oy, k, q = sc["predictor_year"], sc["outcome_year"], int(sc["k"]), float(sc["hit_quantile"])
-    pred = (cy[(cy["year"] == py) & cy["key"].isin(sc["predictor_keys"])]
-            .groupby("unit")["d_level_rel"].mean())
-    outc = (cy[(cy["year"] == oy) & cy["key"].isin(sc["outcome_keys"])]
-            .groupby("unit")["d_level_rel"].mean())
-    lvl = (ws[(ws["year"] == py) & ws["key"].isin(sc["predictor_keys"])]
-           .assign(ll=lambda d: np.log(d["level"])).groupby("unit")["ll"].mean())
-    ann = annual[annual["year"] == py].set_index("unit")["d_level_rel"]
-    u = sorted(set(eligible) & set(pred.dropna().index) & set(outc.dropna().index) & set(lvl.dropna().index))
-    if len(u) < 3 * k:
-        return {"run": False, "reason": f"only {len(u)} barris have both years of the windows"}
-    outc = outc.reindex(u)
-    hits = outc >= outc.quantile(q)
-    n_hit = int(hits.sum())
-    methods = {"critical-window growth (new)": pred.reindex(u), "peak level (baseline)": lvl.reindex(u),
-               "Jan-Aug growth (old view)": ann.reindex(u)}
-    rows = []
-    for name, s in methods.items():
-        s = s.dropna()
-        top = list(s.nlargest(k).index)
-        h = int(hits.reindex(top).sum())
-        rows.append({"method": name, "hits": h, "k": k, "precision": h / k,
-                     "chance_hits": k * n_hit / len(u),
-                     "p_value": float(hypergeom.sf(h - 1, len(u), n_hit, k)),
-                     "spearman_vs_outcome": float(spearmanr(s, outc.reindex(s.index))[0]), "top": top})
-    return {"run": True, "universe": len(u), "n_hits_possible": n_hit, "table": pd.DataFrame(rows),
-            "hits": list(hits[hits].index), "predictor_year": py, "outcome_year": oy,
-            "predictor_keys": sc["predictor_keys"], "outcome_keys": sc["outcome_keys"]}
-
-
-# =========================================================================== 7. flows in critical windows
-
-
-# =========================================================================== event sanity check
