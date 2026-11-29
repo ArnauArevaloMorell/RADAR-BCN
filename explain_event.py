@@ -43,6 +43,8 @@ def main():
     ap.add_argument("--event", required=True, help="event key, e.g. sant_joan, primavera, mwc")
     ap.add_argument("--barris", nargs="*", default=None, help="barri names or codes (default: the 4 that rise most and the 4 that fall most)")
     ap.add_argument("--ref-days", type=int, default=5)
+    ap.add_argument("--keep-holiday", action="store_true",
+                    help="keep the event's own public holiday in the window (default: cut it off, e.g. Sant Joan = 23 June only)")
     ap.add_argument("--mode", choices=("real", "synthetic"), default="real")
     a = ap.parse_args()
     base = PR.load_config(ROOT / "periods_config.json")
@@ -57,7 +59,7 @@ def main():
     tb, tc = TM.load_barrio_day(paths["tourism_zip"], cmap), TM.load_city_day(paths["tourism_zip"])
     geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")
     reg = EV.load_register(ROOT / "data" / "public" / "event_register.csv")
-    inst = RE.trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=True)
+    inst = RE.trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=a.keep_holiday)
     inst = inst[inst["key"] == a.event]
     if inst.empty:
         raise SystemExit(f"No event '{a.event}'. Keys: {', '.join(sorted(EV.event_instances(cal, reg, geo)['key'].unique()))}")

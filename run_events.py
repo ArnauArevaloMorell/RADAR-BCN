@@ -162,8 +162,8 @@ def local_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> di
 
 def run_local(tb_all, tc_all, pop, cal, reg, geo, eligible, base, rated, cfg, vis_panels=None) -> dict:
     """The local test on the event visitors (or on given panels: {name: (b, c)})."""
-    inst = trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=True)
     lt = cfg["local_test"]
+    inst = trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=lt.get("keep_own_holiday", False))
     cfgl = dict(cfg, ref_days=lt["ref_days"], n_placebo=lt["placebos"])
     if vis_panels is None:
         b, c = PR.daily_panel(PR.filter_visitors(tb_all, cfg["visitors"]), PR.filter_visitors(tc_all, cfg["visitors"]), pop)
