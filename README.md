@@ -66,6 +66,7 @@ Add `--mode synthetic` to any runner to check it end to end on fake data.
 | `python run_impact.py` | do IRIS complaints follow the crowds? |
 | `python build_dashboard.py` | the product: `outputs/<mode>/dashboard/RADAR-BCN.html` (one offline file, Present mode) |
 | `python build_report.py` | optional written report generated from the same results |
+| `python explain_event.py --event sant_joan` | one event broken down: which visitor groups (international, national, regional, overnight) rise or fall in which barris, and on which days |
 | `python score_sealed.py` | scores the sealed forecasts on Smart Steps data after August 2025 (for Telefónica) |
 | `python open_data.py` | downloads IRIS from Open Data BCN and writes `data/public/open/iris_barri_day.csv.gz` |
 
@@ -85,7 +86,7 @@ Real-data inputs in `data/telefonica/`, made once:
 | Days, peaks and panels | `periods.py` + `periods_config.json` (calendar, day types, daily panels, window statistics) |
 | Forecast models | `forecast.py` + `run_forecast.py` + `forecast_config.json` + `live_config.json` (v1) · `forecast_v2.py` + `run_forecast_v2.py` + `forecast_v2_config.json` · `forecast_v3.py` + `run_forecast_v3.py` + `forecast_v3_config.json` · `SEALED_FORECASTS.md` · `score_sealed.py` |
 | Alerts and measures | `actions.py` + `action_config.json` |
-| Events | `events.py` (venue → host barri, placebo test) + `run_events.py` + `event_config.json` · venue rule in `docs/EVENT_VENUES.md` |
+| Events | `events.py` (venue → host barri, placebo test) + `run_events.py` + `event_config.json` · `explain_event.py` · venue rule in `docs/EVENT_VENUES.md` |
 | Who makes the crowd | `people.py` + `run_people.py` + `people_config.json` |
 | Complaints (IRIS) | `open_data.py` · `impact.py` + `run_impact.py` + `impact_config.json` |
 | Product | `build_dashboard.py` + `dashboard_template.html` · `build_report.py` · `run_all.py` · `common.py` (shared helpers) |
