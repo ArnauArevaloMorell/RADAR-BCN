@@ -85,18 +85,11 @@ def main():
     dp = PE.displacement(T)
     log(f"    peaks, crowding-out and trends in {time.time() - t0:.0f} s")
 
-    # events, read on residents and on everyone (second-test design of event_config.json)
+    # events, read on residents and on everyone (the local test of event_config.json: +-5 days, both directions)
     geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")
     reg = EV.load_register(ROOT / "data" / "public" / "event_register.csv")
-    inst = RE.trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=True)
-    ecfg2 = dict(ecfg, n_placebo=ecfg["second_test"]["changes"]["placebos"])
-    ev = {}
-    for grp in ("residents", "everyone"):
-        if grp not in panels:
-            continue
-        b, c = panels[grp]
-        Ug, _ = RE.analyse_all(b, c, cat, inst, geo, eligible, base, ecfg2, no_venue_benchmark="none")
-        ev[grp] = RE.second_test(Ug, inst, set(rated), ecfg) if len(Ug) else {}
+    ev = RE.run_local(None, None, pop, cal, reg, geo, eligible, base, set(rated), ecfg,
+                      vis_panels={g: panels[g] for g in ("residents", "everyone") if g in panels})
     log(f"    events by group in {time.time() - t0:.0f} s")
 
     # sheet
@@ -123,14 +116,15 @@ def main():
         top = tp.reindex(tp.get("tourists", pd.Series(dtype=float)).sort_values(ascending=False).index).head(12)
         L += [X.md_table(top.assign(barri=top.index.map(lambda b: names.get(b, b))).reset_index(drop=True)
                          .assign(**{g: top[g].map(P).to_numpy() for g in PE.GROUPS if g in top})[["barri"] + [g for g in PE.GROUPS if g in top]]), ""]
-    L += ["## Events, read on residents and on everyone (second-test design)", ""]
+    L += ["## Events, read on residents and on everyone (local test: +-5 days, both directions)", ""]
     rows = []
     for k in sorted(set().union(*[set(v) for v in ev.values()]) if ev else []):
         r = {"event": k}
         for grp in ("residents", "everyone"):
             e = ev.get(grp, {}).get(k)
             r[grp] = "–" if e is None else e["verdict"] + (f" ({e['host_effect_pct']:+.0f}% at the venue)" if e["host_effect_pct"] is not None else "") \
-                + (f"; fills {', '.join(names.get(b, b) for b in list(e['footprint'])[:4])}" if e["footprint"] else "")
+                + (f"; fills {', '.join(names.get(b, b) for b in list(e['fills'])[:4])}" if e["fills"] else "") \
+                + (f"; empties {', '.join(names.get(b, b) for b in list(e['empties'])[:4])}" if e["empties"] else "")
         rows.append(r)
     L += [X.md_table(pd.DataFrame(rows)) if rows else "none", "",
           "Percentages, correlations and p-values only; no visitor or trip counts. Derived from confidential data: share only "
@@ -142,14 +136,15 @@ def main():
         "crowding_out": co,
         "trends": {b: {g: round(float(pct(v)), 1) for g, v in row.items() if v == v} for b, row in tp.iterrows()},
         "displacement": dp.round(1).to_dict(orient="records"),
-        "events": {grp: {k: {"verdict": e["verdict"], "host_effect_pct": e["host_effect_pct"], "footprint": e["footprint"]}
+        "events": {grp: {k: {"verdict": e["verdict"], "host_effect_pct": e["host_effect_pct"], "fills": e["fills"], "empties": e["empties"]}
                          for k, e in v.items()} for grp, v in ev.items()},
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     if co.get("n"):
         log(f"Residents vs tourists across barris: {co['mean']:+.3f} [{co['ci90'][0]:+.3f}, {co['ci90'][1]:+.3f}]")
     sj = ev.get("residents", {}).get("sant_joan")
     if sj:
-        log(f"Sant Joan, residents: {sj['verdict']}" + (f"; fills {', '.join(names.get(b, b) for b in sj['footprint'])}" if sj["footprint"] else ""))
+        log(f"Sant Joan, residents: {sj['verdict']}" + (f"; fills {', '.join(names.get(b, b) for b in sj['fills'])}" if sj["fills"] else "")
+            + (f"; empties {', '.join(names.get(b, b) for b in sj['empties'])}" if sj["empties"] else ""))
     log(f"Done in {time.time() - t0:.0f} s. Read {out / 'PEOPLE_SHEET.md'}")
     if not syn:
         log("Derived from confidential Telefonica data: share it only as agreed (risk R10).")

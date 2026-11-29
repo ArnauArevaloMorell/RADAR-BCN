@@ -38,8 +38,9 @@ def test_runner_finds_the_planted_sant_joan_residents_at_the_beach():
     assert r.returncode == 0, r.stderr[-2000:]
     j = json.loads((ROOT / "outputs" / "synthetic" / "people" / "people.json").read_text())
     sj = j["events"]["residents"]["sant_joan"]
-    assert sj["verdict"] == "supported" and set(sj["footprint"]) <= {"03", "67", "68"} and len(sj["footprint"]) >= 2
-    assert j["events"]["residents"]["sonar"]["verdict"] != "supported"
+    assert sj["verdict"] == "proven" and {"03", "67", "68"} <= set(sj["fills"])          # the planted beach crowd
+    assert list(sj["fills"])[:3] == sorted(list(sj["fills"])[:3], key=lambda b: -sj["fills"][b])
+    assert j["events"]["residents"]["sonar"]["verdict"] != "proven"
     assert "SYNTHETIC" in (ROOT / "outputs" / "synthetic" / "people" / "PEOPLE_SHEET.md").read_text()
     vals = [v for row in j["trends"].values() for v in row.values()]
     assert vals and all(abs(v) < 1000 for v in vals)          # percentages, never counts

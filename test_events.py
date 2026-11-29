@@ -165,6 +165,11 @@ def test_run_events_finds_the_planted_events_and_not_the_control():
     for k in ("primavera", "festa_gracia", "mwc"):           # the second test keeps what the first proved
         assert E[k]["second"]["verdict"] == "supported", k
     assert E["sonar"]["second"]["verdict"] != "supported"   # and still rejects the control
+    for k in ("primavera", "festa_gracia", "mwc"):           # the local test (+-5 days, both directions) too
+        assert E[k]["local"]["verdict"] == "proven", k
+    assert E["sonar"]["local"]["verdict"] != "proven"
+    assert all(v < 0 for e in E.values() for v in e["local"]["empties"].values())
+    assert all(v > 0 for e in E.values() for v in e["local"]["fills"].values())
     assert E["sonar"]["footprint"] == {}
     # primavera's footprint is near the venue: every footprint barri closer than 5 km
     geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")

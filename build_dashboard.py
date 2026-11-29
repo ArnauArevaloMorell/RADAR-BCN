@@ -285,12 +285,15 @@ def build(mode: str, model: str = "auto") -> Path:
                       "p": [round(x, 2) for x in e["host_p"]], "fp": e["footprint"], "tn": e["tentative"], "ef": e["effect"],
                       "hit": e["hits"], "ed": e["editions"], "ch": e["chance_footprint"],
                       "s2": {"v": e["second"]["verdict"], "hp": _r(e["second"]["host_effect_pct"], 0) if e["second"]["host_effect_pct"] is not None else None,
-                             "fp": e["second"]["footprint"], "ef": e["second"]["effect"]} if e.get("second") else None}
+                             "fp": e["second"]["footprint"], "ef": e["second"]["effect"]} if e.get("second") else None,
+                      "lc": {"v": e["local"]["verdict"], "hp": _r(e["local"]["host_effect_pct"], 0) if e["local"]["host_effect_pct"] is not None else None,
+                             "fi": e["local"]["fills"], "em": e["local"]["empties"]} if e.get("local") else None}
                   for k, e in ej["events"].items()}
         causal = {"ev": causal, "hit_p": ej["hit_p"], "n_placebo": ej["n_placebo"]}
     pj = load_json(ROOT / "outputs" / mode / "people" / "people.json") or {}
     people = {"ev": {g: {k: {"v": e["verdict"], "hp": _r(e["host_effect_pct"], 0) if e["host_effect_pct"] is not None else None,
-                             "fp": e["footprint"]} for k, e in v.items()} for g, v in (pj.get("events") or {}).items()},
+                             "fp": e.get("fills", e.get("footprint", {})), "em": e.get("empties", {})} for k, e in v.items()}
+                     for g, v in (pj.get("events") or {}).items()},
               "trends": {b: {("outside" if g == "visitors" else g): v for g, v in r.items()} for b, r in (pj.get("trends") or {}).items()},
               "disp": [{"barri": r["barri"], "t": r["tourists_pct"], "r": r["residents_pct"]} for r in pj.get("displacement") or []],
               "co": {k: v for k, v in (pj.get("crowding_out") or {}).items() if k != "per_window"},

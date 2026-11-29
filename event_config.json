@@ -36,5 +36,23 @@
     },
     "host_alpha": 0.05,
     "fdr_q": 0.1
+  },
+  "local_test": {
+    "fixed_on": "2026-11-28",
+    "status": "Third design, set AFTER the first and second tests had run on real data (both kept in the sheet). It is what the dashboard shows. Its looser rules let more real effects through, at the price of more chance findings, bounded by the false-discovery rate below.",
+    "why": "Requested after the real runs: the +-35-day reference mixes in weeks far from the event, the +10% minimum hid real but smaller effects, and decreases were never tested.",
+    "ref_days": 5,
+    "_ref_days": "reference = the barri's ordinary days within 5 days before and after the event (same weekdays where available); the placebo windows get the same +-5-day reference",
+    "placebos": 60,
+    "benchmark": "none: each barri on its own (the +-5-day reference and the placebos handle season and weekday)",
+    "directions": "both: fills (the event day is higher than on the placebo windows) and empties (lower)",
+    "combine_editions": "Fisher's method, separately for each direction",
+    "host_alpha": 0.1,
+    "fdr_q": 0.2,
+    "_fdr": "Benjamini-Hochberg over the rated barris of the event, per direction, at q = 0.20: at most about 1 in 5 of the barris shown is expected to be a chance finding",
+    "min_effect_pct": 0,
+    "strong_pct": 10,
+    "_strong": "a barri at +10% or more (or -10% or less) is 'strong'; smaller ones are shown as 'smaller but real'",
+    "verdict_rule": "an event is proven if its venue barri fills (combined p <= host_alpha), or, for city-wide events, if at least one barri fills"
   }
 }

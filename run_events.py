@@ -116,6 +116,76 @@ def second_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> d
     return out
 
 
+def _bh(p: pd.Series, q: float) -> set:
+    """Benjamini-Hochberg: the barris whose p passes at false-discovery rate q."""
+    p = p.dropna().sort_values()
+    m = len(p)
+    if not m:
+        return set()
+    ok = p.to_numpy() <= q * np.arange(1, m + 1) / m
+    return set(p.index[: int(np.flatnonzero(ok).max()) + 1]) if ok.any() else set()
+
+
+def local_test(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> dict:
+    """Local design (event_config.json, local_test): +-5-day reference, both directions, editions combined with
+    Fisher's method, Benjamini-Hochberg at q per direction, no minimum size; strong = |effect| >= strong_pct."""
+    from scipy.stats import chi2
+    lt = cfg["local_test"]
+    meta = inst.drop_duplicates("key").set_index("key")
+    out = {}
+    for key, g in U.groupby("key"):
+        g = g.dropna(subset=["p_value", "p_low", "excess"])
+        if g.empty:
+            continue
+        per = g.groupby("barri").agg(k=("p_value", "size"), lu=("p_value", lambda v: float(np.log(v).sum())),
+                                     ld=("p_low", lambda v: float(np.log(v).sum())), excess=("excess", "mean"))
+        per["p_up"] = chi2.sf(-2 * per["lu"], 2 * per["k"])
+        per["p_down"] = chi2.sf(-2 * per["ld"], 2 * per["k"])
+        host = str(meta.loc[key, "host"]) if key in meta.index and pd.notna(meta.loc[key, "host"]) else ""
+        cand = per[per.index.isin(rated) & (per.index != host)]
+        up = _bh(cand["p_up"], lt["fdr_q"]) & set(cand.index[cand["excess"] > 0])
+        down = _bh(cand["p_down"], lt["fdr_q"]) & set(cand.index[cand["excess"] < 0])
+        fills = per.loc[sorted(up)].sort_values("excess", ascending=False)
+        empties = per.loc[sorted(down)].sort_values("excess")
+        if host and host in per.index:
+            hp, heff = float(per.loc[host, "p_up"]), float(pct(per.loc[host, "excess"]))
+            verdict = "proven" if hp <= lt["host_alpha"] and per.loc[host, "excess"] > 0 else "not shown"
+        else:
+            hp, heff = None, None
+            verdict = "proven" if len(fills) else "not shown"
+        out[key] = {"verdict": verdict, "host_p": hp, "host_effect_pct": heff, "editions": sorted(g["window"].unique()),
+                    "fills": {b: round(float(pct(r.excess)), 0) for b, r in fills.iterrows()},
+                    "empties": {b: round(float(pct(r.excess)), 0) for b, r in empties.iterrows()},
+                    "effect": {b: round(float(pct(r.excess)), 0) for b, r in per.iterrows() if np.isfinite(r.excess)}}
+    return out
+
+
+def run_local(tb_all, tc_all, pop, cal, reg, geo, eligible, base, rated, cfg, vis_panels=None) -> dict:
+    """The local test on the event visitors (or on given panels: {name: (b, c)})."""
+    inst = trim_holidays(EV.event_instances(cal, reg, geo), cal, keep_own=True)
+    lt = cfg["local_test"]
+    cfgl = dict(cfg, ref_days=lt["ref_days"], n_placebo=lt["placebos"])
+    if vis_panels is None:
+        b, c = PR.daily_panel(PR.filter_visitors(tb_all, cfg["visitors"]), PR.filter_visitors(tc_all, cfg["visitors"]), pop)
+        vis_panels = {"visitors": (b, c)}
+    res = {}
+    for name, (b, c) in vis_panels.items():
+        cat = PR.day_catalogue(pd.DatetimeIndex(b["day"].unique()), cal)
+        params = {k: cfgl[k] for k in ("ref_days", "min_window_coverage", "n_placebo", "min_placebo")}
+        params["ring_edges_km"] = list(EV.RING_EDGES_KM)
+        rng = np.random.default_rng(cfg["seed"])
+        rows = []
+        for _, ev in inst.iterrows():
+            r = EV.analyse_event(b, c, cat, ev, None, eligible, dict(base, **params, benchmark="none"), rng)
+            u = r.get("units")
+            if u is None or r["status"] != "ok":
+                continue
+            rows.append(u.assign(window=ev["window"], key=ev["key"]))
+        U = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+        res[name] = local_test(U, inst, rated, cfg) if len(U) else {}
+    return res
+
+
 def footprints(U: pd.DataFrame, inst: pd.DataFrame, rated: set, cfg: dict) -> dict:
     """Per event key: host verdict, footprint barris (rule fixed in event_config.json), effect per barri."""
     out = {}
@@ -211,6 +281,13 @@ def main():
             if k in E:
                 E[k]["second"] = v
         log(f"    second test done in {time.time() - t0:.0f} s")
+    LT = {}
+    if "local_test" in cfg:
+        LT = run_local(tb_all, tc_all, pop, cal, reg, geo, eligible, base, rated, cfg)["visitors"]
+        for k, v in LT.items():
+            if k in E:
+                E[k]["local"] = v
+        log(f"    local test (+-{cfg['local_test']['ref_days']} days, both directions) done in {time.time() - t0:.0f} s")
     sens = {}
     if not args.no_sensitivity:
         U2, _ = run(cfg["visitors_sensitivity"])
@@ -259,6 +336,14 @@ def main():
                                         "footprint barris": len(v["footprint"]),
                                         "footprint": ", ".join(f"{names.get(b, b)} {x:+.0f}%" for b, x in list(v["footprint"].items())[:6])}
                                        for k, v in S2.items()])), ""]
+    if LT:
+        L += ["", f"## Local test (shown in the dashboard; designed after the first two runs)", "", cfg["local_test"]["status"], "",
+              X.md_table(pd.DataFrame([{"event": E[k]["name"] if k in E else k, "verdict": v["verdict"],
+                                        "venue effect": f"{v['host_effect_pct']:+.0f}%" if v["host_effect_pct"] is not None else "–",
+                                        "venue combined p": f"{v['host_p']:.3f}" if v["host_p"] is not None else "–",
+                                        "fills": ", ".join(f"{names.get(b, b)} {x:+.0f}%" for b, x in list(v["fills"].items())[:6]) or "–",
+                                        "empties": ", ".join(f"{names.get(b, b)} {x:+.0f}%" for b, x in list(v["empties"].items())[:6]) or "–"}
+                                       for k, v in LT.items()])), ""]
     L += ["", "Log ratios, percentages and p-values only; no visitor counts. Derived from confidential data: share only as "
           "agreed (risk R10).", ""]
     (out / "EVENTS_SHEET.md").write_text("\n".join(L), encoding="utf-8")
@@ -268,10 +353,13 @@ def main():
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     shown = [v["name"] for v in E.values() if v["verdict"] == "caused"]
     sup = [v["name"] for v in E.values() if v.get("second", {}).get("verdict") == "supported" and v["verdict"] != "caused"]
+    loc = [v["name"] for v in E.values() if v.get("local", {}).get("verdict") == "proven"]
     log(f"Host effect shown for {len(shown)} of {sum(v['verdict'] != 'no venue' for v in E.values())} events with a venue: "
         + ", ".join(shown))
     if S2:
         log(f"Second test (designed after the first run) also supports: {', '.join(sup) or 'no other event'}")
+    if LT:
+        log(f"Local test (shown in the dashboard) proves: {', '.join(loc) or 'none'}")
     log(f"Done in {time.time() - t0:.0f} s. Read {out / 'EVENTS_SHEET.md'}")
     if not syn:
         log("Derived from confidential Telefonica data: share it only as agreed (risk R10).")

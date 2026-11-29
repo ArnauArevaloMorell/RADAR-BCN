@@ -259,10 +259,11 @@ def analyse_event(b, c, cat, ev: pd.Series, dist: Optional[pd.DataFrame], eligib
     if n_pl:
         nn = null.notna().sum(axis=1)
         units["p_value"] = ((1 + null.ge(o, axis=0).sum(axis=1)) / (1 + nn)).where(nn > 0)
+        units["p_low"] = ((1 + null.le(o, axis=0).sum(axis=1)) / (1 + nn)).where(nn > 0)     # for decreases
         units["null_p95"] = null.quantile(0.95, axis=1)
         units["n_placebo"] = nn
     else:
-        units["p_value"], units["null_p95"], units["n_placebo"] = np.nan, np.nan, 0
+        units["p_value"], units["p_low"], units["null_p95"], units["n_placebo"] = np.nan, np.nan, np.nan, 0
     if dist is not None:
         ring = assign_rings(dist, cfg["ring_edges_km"])
         units = units.join(dist[["host", "dist_km", "centroid_km"]]).join(ring)

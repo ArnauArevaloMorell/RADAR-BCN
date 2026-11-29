@@ -177,7 +177,8 @@ def build(mode: str, team: str) -> Path:
     m, h = cv.get("mean") or {}, cv.get("hotspots") or {}
     c0 = (cv.get("compare") or {}).get(f"{M} - Static map") or {}
     br, rk = (f3 or {}).get("brier") or {}, (f3 or {}).get("rank_vs_b2") or {}
-    proven = lambda e: e["verdict"] == "caused" or (e.get("second") or {}).get("verdict") == "supported"
+    proven = lambda e: (e["verdict"] == "caused" or (e.get("second") or {}).get("verdict") == "supported"
+                        or (e.get("local") or {}).get("verdict") == "proven")
     n_proven = sum(proven(e) for e in ((ev or {}).get("events") or {}).values())
     caused = sorted([e for e in ((ev or {}).get("events") or {}).values() if e["verdict"] == "caused" and e["host_effect_pct"] is not None],
                     key=lambda e: -e["host_effect_pct"])
@@ -267,14 +268,14 @@ def build(mode: str, team: str) -> Path:
         rows = [{"event": E(e["name"]), "venue barri": nm(e["host"]) if e["host"] else "city-wide", "editions": len(e["editions"]),
                  "effect on the venue barri": f'{e["host_effect_pct"]:+.0f}%' if e["host_effect_pct"] is not None else "–",
                  "verdict": "proven" if proven(e) else E(e["verdict"]),
-                 "test": "every edition" if e["verdict"] == "caused" else "combined" if proven(e) else "–",
-                 "footprint barris": len(e["footprint"] or (e.get("second") or {}).get("footprint") or {}),
+                 "fills": len((e.get("local") or {}).get("fills") or e["footprint"] or {}),
+                 "empties": len((e.get("local") or {}).get("empties") or {}),
                  "expected by chance": e["chance_footprint"] if e["chance_footprint"] is not None else "–"}
                 for e in sorted(ev["events"].values(), key=lambda e: -(e["host_effect_pct"] if e["host_effect_pct"] is not None else -1e9))]
-        R.append(table(rows, ["event", "venue barri", "editions", "effect on the venue barri", "verdict", "test", "footprint barris", "expected by chance"],
-                       ("editions", "effect on the venue barri", "footprint barris", "expected by chance")))
+        R.append(table(rows, ["event", "venue barri", "editions", "effect on the venue barri", "verdict", "fills", "empties"],
+                       ("editions", "effect on the venue barri", "fills", "empties")))
         R.append('<p class="note">Effect = % more visitors per resident than on comparable days without the event, beyond the barris more than 5 km away, minus the placebo median. '
-                 'Test: "every edition" = stands out separately in every edition (rules fixed before the run); "combined" = editions pooled with Fisher\'s method at a 10% false-discovery rate, city-wide events read on their own, added after the first run.</p>')
+                 'Proven = the venue barri (or, for a city-wide event, at least one barri) rises beyond ordinary days in the 5 days before and after, more than in 60 comparable periods without the event, editions combined; fills / empties = barris listed at a 20% false-discovery rate in each direction. These rules were set after two stricter tests, kept in the event sheet.</p>')
     else:
         R.append(missing("event footprints", "python run_events.py"))
     R.append("<h3>4.5 Do complaints follow the crowds?</h3>")
