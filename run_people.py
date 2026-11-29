@@ -143,6 +143,9 @@ def main():
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")
     if co.get("n"):
         log(f"Residents vs tourists across barris: {co['mean']:+.3f} [{co['ci90'][0]:+.3f}, {co['ci90'][1]:+.3f}]")
+    st = ev.get("tourists", {}).get("sant_joan")
+    if st:
+        log(f"Sant Joan, overnight tourists: {st['verdict']}" + (f"; fills {', '.join(names.get(b, b) for b in list(st['fills'])[:8])}" if st["fills"] else ""))
     sj = ev.get("residents", {}).get("sant_joan")
     if sj:
         log(f"Sant Joan, residents: {sj['verdict']}" + (f"; fills {', '.join(names.get(b, b) for b in sj['fills'])}" if sj["fills"] else "")
