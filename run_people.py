@@ -89,7 +89,7 @@ def main():
     geo = EV.load_geometry(ROOT / "data" / "public" / "barris.geojson")
     reg = EV.load_register(ROOT / "data" / "public" / "event_register.csv")
     ev = RE.run_local(None, None, pop, cal, reg, geo, eligible, base, set(rated), ecfg,
-                      vis_panels={g: panels[g] for g in ("residents", "everyone") if g in panels})
+                      vis_panels={g: panels[g] for g in ("residents", "everyone", "tourists") if g in panels})
     log(f"    events by group in {time.time() - t0:.0f} s")
 
     # sheet
@@ -136,6 +136,8 @@ def main():
         "crowding_out": co,
         "trends": {b: {g: round(float(pct(v)), 1) for g, v in row.items() if v == v} for b, row in tp.iterrows()},
         "displacement": dp.round(1).to_dict(orient="records"),
+        "busy": {k: {g: {b: round(float(pct(v)), 0) for b, v in gg.groupby("barri")["uplift"].mean().items() if v == v}
+                     for g, gg in kk.groupby("group")} for k, kk in U[U["barri"].isin(set(rated))].groupby("key")},
         "events": {grp: {k: {"verdict": e["verdict"], "host_effect_pct": e["host_effect_pct"], "fills": e["fills"], "empties": e["empties"]}
                          for k, e in v.items()} for grp, v in ev.items()},
         "runtime_s": round(time.time() - t0, 1)}), indent=2), encoding="utf-8")

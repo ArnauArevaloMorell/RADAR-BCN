@@ -297,7 +297,8 @@ def build(mode: str, model: str = "auto") -> Path:
               "trends": {b: {("outside" if g == "visitors" else g): v for g, v in r.items()} for b, r in (pj.get("trends") or {}).items()},
               "disp": [{"barri": r["barri"], "t": r["tourists_pct"], "r": r["residents_pct"]} for r in pj.get("displacement") or []],
               "co": {k: v for k, v in (pj.get("crowding_out") or {}).items() if k != "per_window"},
-              "drivers": {k: {("outside" if g == "visitors" else g): v for g, v in r.items()} for k, r in (pj.get("drivers") or {}).items()}} if pj else {}
+              "drivers": {k: {("outside" if g == "visitors" else g): v for g, v in r.items()} for k, r in (pj.get("drivers") or {}).items()},
+              "busy": {k: {("outside" if g == "visitors" else g): v for g, v in r.items()} for k, r in (pj.get("busy") or {}).items()}} if pj else {}
     imp_path = ROOT / "outputs" / mode / "impact" / "impact.json"
     impact = {}
     if imp_path.exists():

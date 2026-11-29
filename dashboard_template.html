@@ -106,7 +106,7 @@ body.presenting{padding-bottom:190px}footer{color:var(--ink3);font-size:12px;pad
 
 <section class="tab" id="tab-ev"><h2 class="t">Event footprints</h2><p class="lead">Pick an event and see which barris it fills, and by how much: what the permits office, the organiser, TMB and street cleaning need to plan the next edition.</p>
  <div class="strip" id="ev-strip"></div>
- <div class="tools" id="ev-tools"><span class="seg" id="ev-mode"><button data-v="cause">Caused by the event</button><button data-v="busy">Busy vs average day</button></span><span class="seg" id="ev-who"><button data-g="visitors">Visitors</button><button data-g="residents">Residents</button><button data-g="everyone">Everyone</button></span><span class="small" id="ev-mode-note"></span></div>
+ <div class="tools" id="ev-tools"><span class="seg" id="ev-mode"><button data-v="cause">Caused by the event</button><button data-v="busy">Busy vs average day</button></span><span class="seg" id="ev-who"><button data-g="visitors">Visitors</button><button data-g="tourists">Tourists</button><button data-g="residents">Residents</button><button data-g="everyone">Everyone</button></span><span class="small" id="ev-mode-note"></span></div>
  <div class="grid2"><div class="card"><svg class="map" id="map-ev" role="img" aria-label="Event footprint map"></svg><div class="legend" id="ev-legend"></div></div><div class="card" id="ev-side"></div></div></section>
 
 <section class="tab" id="tab-my"><h2 class="t">My barri</h2><p class="lead">Every barri has its own tourism calendar. Pick one to see when it peaks, how strongly, and what to do next time.</p>
@@ -228,13 +228,17 @@ const CZ=(D.causal||{}).ev||{};
 const PEO=D.people||{},PEV=PEO.ev||{};
 const VERD={supported:['Proven','ok'],caused:['Proven','ok'],tentative:['Tentative (one edition)','md'],'not shown':['Not shown','lo'],'no venue':['City-wide, no single venue','lo']};
 function evList(){const keys=new Set(Object.keys(D.events||{}).concat(Object.keys(CZ)));sealedWins().filter(w=>w.kind==='event').forEach(w=>keys.add(w.key));return [...keys].sort((a,b)=>kname(a).localeCompare(kname(b)))}
-function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.includes('primavera')?'primavera':ks[0];const k=S.ev,E=(D.events||{})[k],next=sealedWins().find(w=>w.key===k),Z=CZ[k];
+function renderEV(){const ks=evList();if(!S.ev||!ks.includes(S.ev))S.ev=ks.includes('primavera')?'primavera':ks[0];const k=S.ev,next=sealedWins().find(w=>w.key===k),Z=CZ[k];let E=(D.events||{})[k];
  const mode=Z&&S.evm!=='busy'?'cause':'busy';$('ev-tools').style.display=Z?'':'none';
  $('ev-mode').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===mode);b.onclick=()=>{S.evm=b.dataset.v;render()}});
  if(mode==='cause'){renderEVcause(k,Z,E,next,ks);return}
- $('ev-mode-note').textContent='Everything that happened in those days, event or not.';
+ const BZ=(PEO.busy||{})[k]||{},hasG=Object.keys(BZ).length>0,grp=hasG?(S.evg||'visitors'):'visitors';
+ $('ev-who').style.display=hasG?'':'none';$('ev-who').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.g===grp);b.onclick=()=>{S.evg=b.dataset.g;render()}});
+ const GB={tourists:'tourists',residents:'residents',everyone:'everyone'}[grp];
+ if(GB&&BZ[GB]&&E)E=Object.assign({},E,{oa:BZ[GB],city:(()=>{const v=Object.values(BZ[GB]).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:null})()});
+ $('ev-mode-note').textContent=(grp==='tourists'?'Overnight tourists':grp==='residents'?'Barcelona residents coming from other barris (mobility data)':grp==='everyone'?'Everyone coming from other barris (mobility data)':'Visitors from outside Barcelona')+': everything that happened in those days, event or not'+(GB?', vs ordinary days around them.':'.');
  evStrip(ks,k);
- const m=makeMap('map-ev',c=>{const w=E?byT(E.editions[E.editions.length-1]):next;if(w)openB(c,w.id)},c=>`<b>${esc(N[c])}</b><br>${E?`${own(E.oa[c])} vs its average day (average of past editions)`:`forecast ${own(ld(next).ov?.[c])}`}`);
+ const m=makeMap('map-ev',c=>{const w=E?byT(E.editions[E.editions.length-1]):next;if(w)openB(c,w.id)},c=>`<b>${esc(N[c])}</b><br>${E?`${own(E.oa[c])} ${GB?'vs ordinary days around it':'vs its average day'} (average of past editions)`:`forecast ${own(ld(next).ov?.[c])}`}`);
  const host=E?E.host:(next?next.host:[]);
  if(E)paintOwn(m,c=>E.oa[c],host);else if(next)paintOwn(m,c=>ld(next).ov?.[c],host);legendOwn($('ev-legend'));
  const src=E?E.oa:(next?ld(next).ov:{}),top=Object.keys(src).filter(RATED).filter(c=>src[c]!=null).sort((a,b)=>src[b]-src[a]);
@@ -257,12 +261,12 @@ function renderEVcause(k,Z00,E,next,ks){evStrip(ks,k);
  const LC=Z00.lc,G=grp!=='visitors'?(PEV[grp]||{})[k]:null;
  const anyProven=Z00.v==='caused'||(Z00.s2&&Z00.s2.v==='supported')||(LC&&LC.v==='proven');
  // what we show: the local test (short weekday-matched reference, both directions) when it exists, else the first test
- const R=grp!=='visitors'?{proven:!!G&&G.v==='proven',hp:G?G.hp:null,fi:G?G.fp:{},em:G?G.em||{}:{}}
+ const R=grp!=='visitors'?{proven:!!G&&G.v==='proven',hp:G?G.hp:null,fi:G?G.fp||{}:{},em:G?G.em||{}:{}}
    :LC?{proven:anyProven,hp:LC.hp??Z00.hp,fi:LC.fi||{},em:LC.em||{}}
    :{proven:anyProven,hp:Z00.hp,fi:Z00.fp||{},em:{}};
  const fi=R.fi,em=R.em,hn=Z00.h?esc(N[Z00.h]||Z00.h):'',last=(Z00.ed||[]).slice(-1)[0],strong=10;
  const val=c=>fi[c]!=null?fi[c]:em[c]!=null?em[c]:(c===Z00.h&&R.hp!=null&&R.proven?R.hp:0);
- $('ev-mode-note').textContent=(grp==='residents'?'Barcelona residents coming from other barris (mobility data)':grp==='everyone'?'Everyone coming from other barris, residents and visitors (mobility data)':'Visitors from outside Barcelona')+': each edition compared with the same weekdays in the 2 weeks before and after it, and with 60 comparable periods without the event.';
+ $('ev-mode-note').textContent=(grp==='tourists'?'Overnight tourists':grp==='residents'?'Barcelona residents coming from other barris (mobility data)':grp==='everyone'?'Everyone coming from other barris, residents and visitors (mobility data)':'Visitors from outside Barcelona')+': each edition compared with the same weekdays in the 2 weeks before and after it, and with 60 comparable periods without the event.';
  const m=makeMap('map-ev',c=>{const w=last?byT(last):next;if(w)openB(c,w.id)},c=>{const v=val(c);return `<b>${esc(N[c])}</b><br>${fi[c]!=null?`fills: ${own(v)}`:em[c]!=null?`empties: ${own(v)}`:c===Z00.h&&R.hp!=null?`venue: ${own(R.hp)}`:'no change beyond comparable days'}`});
  paintOwn(m,val,Z00.h?[Z00.h]:[]);
  $('ev-legend').innerHTML=`<span class="small">empties</span><span style="display:inline-block;width:180px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--down),var(--mid) 33%,var(--up))"></span><span class="small">fills · grey: no change beyond comparable days · outlined: venue barri</span>`;
